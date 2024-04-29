@@ -6,9 +6,11 @@
   "license": "UNLICENSED",
   "private": true,
   "dependencies": {
+    "@sap-cloud-sdk/http-client": "^3.14.0",
+    "@sap-cloud-sdk/resilience": "^3.14.0",
     "@sap/cds": "^7",
-    "express": "^4",
-    "@sap/xssec": "^3"
+    "@sap/xssec": "^3",
+    "express": "^4"
   },
   "devDependencies": {
     "@cap-js/sqlite": "^1",
@@ -22,16 +24,12 @@
       "[production]": {
         "auth": "xsuaa"
       },
-      "Workflow": {
+      "API_BPA_WORKFLOW": {
         "kind": "rest",
-        "model": "srv/external/SPA_Workflow_Runtime_API_spec",
-        "[production]": {
-          "credentials": {
-            "destination": "spa_process_destination_generic",
-            "path": "/v1"
-          }
-        }     
-      }
+        "credentials": {
+          "destination": "spa_process_destination_generic"
+        }
+      }           
     }
   }
 }

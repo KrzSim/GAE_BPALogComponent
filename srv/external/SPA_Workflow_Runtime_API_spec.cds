@@ -38,7 +38,7 @@ function Workflow.v1_task_instances(
   ```
   @openapi.in : 'query'
   @openapi.name : '$skip'
-  _skip : Integer default 0,
+  _skip : Integer, // default 0,
   @description : ```
   The number of records you want to show.
   You can get at most 1000 records per API call. To indicate a result range that starts, for example, at 1001, combine the \$top with the \$skip parameter.
@@ -47,7 +47,7 @@ function Workflow.v1_task_instances(
   ```
   @openapi.in : 'query'
   @openapi.name : '$top'
-  _top : Integer default 100,
+  _top : Integer, // default 100,
   @description : `Specify whether the total count of the task instances, which match the search criteria, should be returned as a value
 of the X-Total-Count response header. To enable the header, use the 'allpages' setting. To disable the header, use the 'none' setting.
 The values are case-sensitive. You can use this parameter only once.`
@@ -57,7 +57,7 @@ The values are case-sensitive. You can use this parameter only once.`
   _inlinecount : String enum {
     allpages;
     none;
-  } default 'none',
+  }, // default 'none',
   @description : `You can request custom task attributes to become part of the task output by specifying the value 'attributes' for the '\$expand' parameter.
 Otherwise, if the '\$expand' parameter is not specified, the 'attributes' field is not included into task output. Note that labels as well as the order of the custom task attributes in which they are returned, are taken from the latest versions of the workflow definitions where these attributes are present.
 `
@@ -129,7 +129,7 @@ Otherwise, if the '\$expand' parameter is not specified, the 'attributes' field 
     workflowInstanceId_desc = 'workflowInstanceId desc';
     priority_asc = 'priority asc';
     priority_desc = 'priority desc';
-  } default 'createdAt asc',
+  }, // default 'createdAt asc',
   @description : 'The workflow instance ID for which the user task instances are returned. The workflow instance ID is 36 characters long.'
   @openapi.in : 'query'
   workflowInstanceId : String(36),
@@ -514,7 +514,7 @@ function Workflow.v1_task_definitions(
   ```
   @openapi.in : 'query'
   @openapi.name : '$skip'
-  _skip : Integer default 0,
+  _skip : Integer, // default 0,
   @description : ```
   The number of records you want to show.
   You can get at most 1000 records per API call. To indicate a result range that starts, for example, at 1001, combine the \$top with the \$skip parameter.
@@ -523,7 +523,7 @@ function Workflow.v1_task_definitions(
   ```
   @openapi.in : 'query'
   @openapi.name : '$top'
-  _top : Integer default 100,
+  _top : Integer, // default 100,
   @description : `Specify whether the total count of the task definitions should be returned as a value of the X-Total-Count response header.
 To enable the header, use the 'allpages' setting. To disable the header, use the 'none' setting.
 The values are case-sensitive. You can use this parameter only once.`
@@ -533,7 +533,7 @@ The values are case-sensitive. You can use this parameter only once.`
   _inlinecount : String enum {
     allpages;
     none;
-  } default 'none',
+  }, // default 'none',
   @description : `You can request custom task attributes to become part of the task output by specifying the value 'attributeDefinitions' for the '\$expand' parameter.
 Otherwise, if the '\$expand' parameter is not specified, the 'attributeDefinitions' field is not included into the output. Note that labels as well as the order of the custom task attributes in which they are returned, are taken from the latest versions of the workflow definitions where the corresponding task definition exists.`
   @assert.range : true
@@ -601,7 +601,7 @@ function Workflow.v1_workflow_instances(
     subject_desc = 'subject desc';
     businessKey_asc = 'businessKey asc';
     businessKey_desc = 'businessKey desc';
-  } default 'startedAt desc',
+  }, // default 'startedAt desc',
   @description : ```
   Specify the number of records you want to skip from the beginning.
   You can skip at most 4000 records. To indicate a result range that starts, for example, at 1001, combine the \$skip with the \$top parameter.
@@ -610,7 +610,7 @@ function Workflow.v1_workflow_instances(
   ```
   @openapi.in : 'query'
   @openapi.name : '$skip'
-  _skip : Integer default 0,
+  _skip : Integer, // default 0,
   @description : ```
   Specify the number of records you want to show.
   You can get at most 1000 records per API call. To indicate a result range that starts, for example, at 1001, combine the \$top with the \$skip parameter.
@@ -619,7 +619,7 @@ function Workflow.v1_workflow_instances(
   ```
   @openapi.in : 'query'
   @openapi.name : '$top'
-  _top : Integer default 100,
+  _top : Integer, // default 100,
   @description : ```
   Specify whether the total count of the workflow instances, which match the search criteria, should be returned as a value
   of the X-Total-Count response header. To enable the header, use the 'allpages' setting. To disable the header, use the 'none' setting.
@@ -632,7 +632,7 @@ function Workflow.v1_workflow_instances(
   _inlinecount : String enum {
     allpages;
     none;
-  } default 'none',
+  }, // default 'none',
   @description : ```
   You can request custom workflow attributes to become part of the workflow instance output by specifying the value 'attributes' for the '\$expand' parameter.
   Otherwise, if the '\$expand' parameter is not specified, the 'attributes' field is not included into the output of the workflow instance. Note that labels

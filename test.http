@@ -1,3 +1,21 @@
 
 # Get Workflow instances - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstance
+
+
+# Get Workflow instances via own function - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/getWorkflowInstances()
+
+### BPA call via destination
+GET http://spa_process_destination_generic.dest/v1/workflow-instances?%24format=json
+Content-Type: application/json
+
+### BPA call via destination
+GET http://spa_process_destination_generic.dest
+Content-Type: application/json
+
+
+
+
+
+
