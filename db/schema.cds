@@ -6,7 +6,7 @@ entity WorkflowInstance {
         definitionId        : String;
         definitionVersion   : Integer;
         subject             : String;
-//        status              : String; // "RUNNING",
+        status              : String; // "RUNNING",
         businessKey         : String;
         parentInstanceId    : String;
         rootInstanceId      : String;
@@ -17,6 +17,89 @@ entity WorkflowInstance {
         completedAt         : String; // null or timestamp "2024-04-15T08:29:29.386Z" 
         startedAt           : String; // "2024-04-15T08:29:29.386Z"
 }
+
+@cds.persistence.skip
+entity TaskInstance: Workflow_types.TaskInstance {
+/*        id                  : String;
+        definitionId        : String;
+        definitionVersion   : Integer;
+        subject             : String;
+        status              : String; // "RUNNING",
+        businessKey         : String;
+        parentInstanceId    : String;
+        rootInstanceId      : String;
+        applicationScope    : String;
+        projectId           : String; // "eu10.tse-dev-eu10.davidformlinks",
+        projectVersion      : String; // "1.0.1",
+        startedBy           : String; 
+        completedAt         : String; // null or timestamp "2024-04-15T08:29:29.386Z" 
+        startedAt           : String; // "2024-04-15T08:29:29.386Z"
+        */
+}
+
+
+type Workflow_types.TaskInstance {
+  @description : 'The definition ID of the user task instance. The ID is at most 255 characters long.'
+  activityId : String(255);
+  @description : 'The time when the user task instance was claimed and its status changed to RESERVED.'
+  claimedAt : Timestamp;
+  @description : 'The time when the user task instance status changed to COMPLETED.'
+  completedAt : Timestamp;
+  @description : 'The time when the user task instance was created.'
+  createdAt : Timestamp;
+  @description : 'The user who created the user task instance. The user ID is at most 255 characters long.'
+  createdBy : String(255);
+  @description : 'The last time the user task instance was changed.'
+  lastChangedAt : Timestamp;
+  @description : 'The description of the user task instance.'
+  description : String;
+  @description : 'The ID of the user task instance. The ID is at least 36 characters long.'
+  id : String(255);
+  @description : 'The priority of the user task instance.'
+  @assert.range : true
+  priority : String enum {
+    VERY_HIGH;
+    HIGH;
+    MEDIUM;
+    LOW;
+  };
+  @description : 'The time when the user task instance is or was due to be COMPLETED.'
+  dueDate : Timestamp;
+  @description : 'The user who is processing (has claimed) the user task instance. The user ID is at most 255 characters long.'
+  processor : String(255);
+  @description : 'The recipient users of the user task instance.'
+  recipientUsers : many Workflow.anonymous.type0;
+  @description : 'The recipient groups of the user task instance.'
+  recipientGroups : many Workflow.anonymous.type1;
+  @description : 'The status of the user task instance.'
+  @assert.range : true
+  status : String enum {
+    READY;
+    RESERVED;
+    CANCELED;
+    COMPLETED;
+  };
+  @description : 'The subject of the user task instance. The subject is at most 255 characters long.'
+  subject : String(255);
+  @description : 'The definition ID of the workflow the user task instance belongs to. The ID is at most 64 characters long.'
+  workflowDefinitionId : String(64);
+  @description : 'The instance ID of the workflow the user task instance belongs to. The ID is at least 36 characters long.'
+  workflowInstanceId : String(255);
+  @description : 'Attributes of the user task instance. Present only if the $expand parameter in the query has the value "attributes".'
+  attributes : many Workflow_types.CustomAttribute;
+  @description : `The definition ID of the user task.
+It consists of the ID of the task defined in the workflow definition (task definition ID) as well as the workflow definition ID delimited by an '@' sign.
+`
+  definitionId : String(511);
+  @description : 'The scope to which the definition belongs. Either "own", "shared" or a named scope.'
+  applicationScope : String;
+};
+
+@description : 'The ID of the user. The user ID is at most 255 characters long.'
+type Workflow.anonymous.type0 : String(255);
+
+@description : 'The ID of the group. The group ID is at most 255 characters long.'
+type Workflow.anonymous.type1 : String(255);
 
 type Workflow_types.WorkflowInstance {
   @description : 'The ID of the workflow definition for which the instance was started. The ID is at most 64 characters long.'

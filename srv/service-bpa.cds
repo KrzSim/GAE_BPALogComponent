@@ -6,6 +6,8 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 {
     entity WorkflowInstance as projection on db.WorkflowInstance;
 
+    entity TaskInstance as projection on db.TaskInstance;
+
 //    function getWorkflowInstances() returns many db.Workflow_types.WorkflowInstance;
 
     //entity BPAInstances as projection on external.v1_task_instances;

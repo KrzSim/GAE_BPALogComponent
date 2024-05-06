@@ -1,9 +1,12 @@
 
-# Get Workflow instances - (GETLIST)
+### Get Workflow instances - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstance
 
+### Get Task instances - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstance
 
-# Get Workflow instances via own function - (GETLIST)
+
+### DOES NOT WORK - Get Workflow instances via own function - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/getWorkflowInstances()
 
 ### BPA call via destination
