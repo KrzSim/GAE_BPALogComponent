@@ -19,22 +19,36 @@ entity WorkflowInstance {
 }
 
 @cds.persistence.skip
-entity TaskInstance: Workflow_types.TaskInstance {
-/*        id                  : String;
+entity TaskInstance {
+        id                  : String;
+        activityId          : String;
         definitionId        : String;
         definitionVersion   : Integer;
+        description         : String; 
         subject             : String;
         status              : String; // "RUNNING",
-        businessKey         : String;
-        parentInstanceId    : String;
-        rootInstanceId      : String;
+        processor           : String;
+        priority            : String;
         applicationScope    : String;
-        projectId           : String; // "eu10.tse-dev-eu10.davidformlinks",
-        projectVersion      : String; // "1.0.1",
-        startedBy           : String; 
+        createdBy           : String; 
+        createdAt           : String; // "2024-04-15T08:29:29.386Z"
+        claimedAt           : String;
+        lastChangedAt       : String;
         completedAt         : String; // null or timestamp "2024-04-15T08:29:29.386Z" 
-        startedAt           : String; // "2024-04-15T08:29:29.386Z"
-        */
+        dueDate             : Timestamp;
+        workflowInstanceId  : String;
+        workflowDefinitionId: String; 
+
+/*  @description : 'The recipient users of the user task instance.'
+  recipientUsers : many Workflow.anonymous.type0;
+  @description : 'The recipient groups of the user task instance.'
+  recipientGroups : many Workflow.anonymous.type1;        */
+
+}
+
+@cds.persistence.skip
+entity TaskInstanceUsingApiType: Workflow_types.TaskInstance {
+
 }
 
 

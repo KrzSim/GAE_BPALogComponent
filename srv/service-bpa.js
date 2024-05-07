@@ -12,8 +12,16 @@ module.exports = cds.service.impl(async function() {
     const { TaskInstance } = this.entities.TaskInstance;
 //    const bpa_api = await cds.connect.to('API_BPA_WORKFLOW');
 
-    this.on("READ", WorkflowInstance, getWorkflowInstances);
-    this.on("READ", TaskInstance, getTaskInstances);
+//    this.on("READ", WorkflowInstance, getWorkflowInstances);
+//    this.on("READ", TaskInstance, getTaskInstances);
+
+    this.on('READ', 'WorkflowInstance', async req => {
+        return await getWorkflowInstances(req)
+    });
+
+    this.on('READ', 'TaskInstance', async req => {
+        return await getTaskInstances(req)
+      });
 
 /*    this.on('getWorkflowInstances', async(req)=>{
       getWorkflowInstances(req);  
@@ -22,7 +30,8 @@ module.exports = cds.service.impl(async function() {
 
 })
 
-const getWorkflowInstances = async () => {
+const getWorkflowInstances = async (req) => {
+    console.log("    entered getWorkflowInstances");
     const bpa_api = await cds.connect.to("API_BPA_WORKFLOW")
     const response = await bpa_api.send({
         method: "GET",
@@ -34,11 +43,12 @@ const getWorkflowInstances = async () => {
             "Content-Type": "application/json"
         },
     })
-    console.log("getWorkflowInstances - response: ", response)
+//    console.log("getWorkflowInstances - response: ", response)
     return response
 }
 
-const getTaskInstances = async () => {
+const getTaskInstances = async (req) => {
+    console.log("    entered getTaskInstances");
     const bpa_api = await cds.connect.to("API_BPA_WORKFLOW")
     const response = await bpa_api.send({
         method: "GET",

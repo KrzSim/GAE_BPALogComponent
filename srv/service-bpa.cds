@@ -4,9 +4,17 @@ using { bpamonitor.db as db } from '../db/schema';
 
 service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 {
+
+    // *** RAW DATA exposure *** 
     entity WorkflowInstance as projection on db.WorkflowInstance;
 
     entity TaskInstance as projection on db.TaskInstance;
+
+
+
+    // TODO: *** NORMALIZED DATA exposure ***
+
+
 
 //    function getWorkflowInstances() returns many db.Workflow_types.WorkflowInstance;
 
