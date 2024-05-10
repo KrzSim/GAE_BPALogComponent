@@ -41,6 +41,40 @@ const getTaskInstances = async (req) => {
     return response
 }
 
+const getTaskInstanceContext = async (req) => {
+    console.log("    entered getTaskInstanceContext");
+    const bpa_api = await cds.connect.to("API_BPA_WORKFLOW")
+    const response = await bpa_api.send({
+        method: "GET",
+        path: `/v1/task-instances/675ed1b1-5d09-11ee-96d6-eeee0a8805c0/context`,
+        headers: {
+            "DataServiceVersion": "2.0",
+            "Accept": "application/json",
+            "Content-Type": "application/json"
+        },
+    })
+
+    console.log("getTaskInstanceContext - response: ", response)
+    return response
+}
+
+const getTaskInstanceAttributes = async (req) => {
+    console.log("    entered getTaskInstanceAttributes");
+    const bpa_api = await cds.connect.to("API_BPA_WORKFLOW")
+    const response = await bpa_api.send({
+        method: "GET",
+        path: `/v1/task-instances/675ed1b1-5d09-11ee-96d6-eeee0a8805c0/attributes`,
+        headers: {
+            "DataServiceVersion": "2.0",
+            "Accept": "application/json",
+            "Content-Type": "application/json"
+        },
+    })
+
+    console.log("getTaskInstanceAttributes - response: ", response)
+    return response
+}
+
 //***************************************************
 
 module.exports = cds.service.impl(async function() {
@@ -57,9 +91,17 @@ module.exports = cds.service.impl(async function() {
     });
 
     this.on('READ', 'TaskInstance', async req => {
-        return await getTaskInstances(req)
+        return await getTaskInstanceContext(req)
       });
 
+    this.on('READ', 'TaskInstanceContext', async req => {
+        return await getTaskInstanceContext(req)
+    });
+
+    // NOTE: Task attributes seem to be empty both in TSE BPA and NN BPA
+    this.on('READ', 'TaskInstanceAttributes', async req => {
+        return await getTaskInstanceAttributes(req)
+    });
 })
 
 //**********************************************

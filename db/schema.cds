@@ -3,8 +3,8 @@ namespace bpamonitor.db;
 
 // ****** Entities for Raw log data already stored in DB *********
 
-entity WorkflowInstanceRawDB : managed {
-        key ID              : String;
+entity WorkflowInstanceRawDB {
+        key id              : String;
         definitionId        : String;
         definitionVersion   : Integer;
         subject             : String;
@@ -18,10 +18,20 @@ entity WorkflowInstanceRawDB : managed {
         startedBy           : String; 
         completedAt         : String; // null or timestamp "2024-04-15T08:29:29.386Z" 
         startedAt           : String; // "2024-04-15T08:29:29.386Z"
+        attributes          : Association to many WorkflowAttributesRawDB on attributes.workflow = $self;        
 }
 
-entity TaskInstanceRawDB : managed {
-        key ID              : String;
+// TODO: link this to WF entity
+entity WorkflowAttributesRawDB {
+    key workflow  : Association to WorkflowInstanceRawDB;
+    key id      : String;
+    label       : String;
+    type        : String;
+    value       : String;
+}
+
+entity TaskInstanceRawDB {
+        key id              : String;
         activityId          : String;
         definitionId        : String;
         definitionVersion   : Integer;
@@ -44,6 +54,27 @@ entity TaskInstanceRawDB : managed {
         recipientGroups : array of String;
 
 }
+
+
+// TODO: As context is very custom from flow to flow, consider:
+//    - for RAW: need to store generic, maybe serialized or similar?
+//    - for normalized: flow specific, from top level WF id's we know how to build 
+//      a hierarchy so we only include custom flow specific artifacts that we know how is structured...
+//      !!! Challenge is that this fixates the flow: What if new variables are added in the flow???
+//        but maybe we can make it as generic as possible in the normalized version also?
+
+/*
+entity WorkflowContextRawDB {
+
+}
+*/
+
+/*
+entity TaskContextRawDB {
+
+}
+*/
+
 
 /** Hierarchically organized Code List for Genres */
 /* entity Genres : sap.common.CodeList {
