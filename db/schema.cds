@@ -1,9 +1,10 @@
+using { managed, sap } from '@sap/cds/common';
 namespace bpamonitor.db;
 
 // ****** Entities for Raw log data already stored in DB *********
 
-entity WorkflowInstanceRawDB {
-        id                  : String;
+entity WorkflowInstanceRawDB : managed {
+        key ID              : String;
         definitionId        : String;
         definitionVersion   : Integer;
         subject             : String;
@@ -19,8 +20,8 @@ entity WorkflowInstanceRawDB {
         startedAt           : String; // "2024-04-15T08:29:29.386Z"
 }
 
-entity TaskInstanceRawDB {
-        id                  : String;
+entity TaskInstanceRawDB : managed {
+        key ID              : String;
         activityId          : String;
         definitionId        : String;
         definitionVersion   : Integer;
@@ -37,12 +38,19 @@ entity TaskInstanceRawDB {
         completedAt         : String; // null or timestamp "2024-04-15T08:29:29.386Z" 
         dueDate             : Timestamp;
         workflowInstanceId  : String;
-        workflow : Association to WorkflowInstance on workflow.id = workflowInstanceId;
         workflowDefinitionId: String; 
+        workflow : Association to WorkflowInstanceRawDB; // on workflow.id = workflowInstanceId;
         recipientUsers : array of String;
         recipientGroups : array of String;
 
 }
+
+/** Hierarchically organized Code List for Genres */
+/* entity Genres : sap.common.CodeList {
+  key ID   : Integer;
+  parent   : Association to Genres;
+  children : Composition of many Genres on children.parent = $self;
+} */
 
 // ****** Entities for Live reading via API in event handlers *********
 

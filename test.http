@@ -15,7 +15,7 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawDB
 
 ### Get Task instances and referenced workflow instance - (GETLIST) - DOES NOT WORK CURRENTLY
-GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawDB/workflow
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawDB?$expand=workflow
 
 
 #*******************************************
