@@ -6,30 +6,6 @@ dotenv.config();
 const uri = process.env.BPA_CONNECTION_STRING;
 
 
-module.exports = cds.service.impl(async function() {
-    console.log("BPA API uri: ",uri);
-    const { WorkflowInstance } = this.entities.WorkflowInstance;
-    const { TaskInstance } = this.entities.TaskInstance;
-//    const bpa_api = await cds.connect.to('API_BPA_WORKFLOW');
-
-//    this.on("READ", WorkflowInstance, getWorkflowInstances);
-//    this.on("READ", TaskInstance, getTaskInstances);
-
-    this.on('READ', 'WorkflowInstance', async req => {
-        return await getWorkflowInstances(req)
-    });
-
-    this.on('READ', 'TaskInstance', async req => {
-        return await getTaskInstances(req)
-      });
-
-/*    this.on('getWorkflowInstances', async(req)=>{
-      getWorkflowInstances(req);  
-      return req.data;
-    }) */
-
-})
-
 const getWorkflowInstances = async (req) => {
     console.log("    entered getWorkflowInstances");
     const bpa_api = await cds.connect.to("API_BPA_WORKFLOW")
@@ -52,6 +28,7 @@ const getTaskInstances = async (req) => {
     const bpa_api = await cds.connect.to("API_BPA_WORKFLOW")
     const response = await bpa_api.send({
         method: "GET",
+//        path: `/v1/task-instances/675ed1b1-5d09-11ee-96d6-eeee0a8805c0`,
         path: `/v1/task-instances`,
         headers: {
             "DataServiceVersion": "2.0",
@@ -59,9 +36,33 @@ const getTaskInstances = async (req) => {
             "Content-Type": "application/json"
         },
     })
+
     console.log("getTaskInstances - response: ", response)
     return response
 }
+
+//***************************************************
+
+module.exports = cds.service.impl(async function() {
+    console.log("BPA API uri: ",uri);
+//    const { WorkflowInstance } = this.entities.WorkflowInstance;
+//    const { TaskInstance } = this.entities.TaskInstance;
+//    const bpa_api = await cds.connect.to('API_BPA_WORKFLOW');
+
+//    this.on("READ", WorkflowInstance, getWorkflowInstances);
+//    this.on("READ", TaskInstance, getTaskInstances);
+
+    this.on('READ', 'WorkflowInstance', async req => {
+        return await getWorkflowInstances(req)
+    });
+
+    this.on('READ', 'TaskInstance', async req => {
+        return await getTaskInstances(req)
+      });
+
+})
+
+//**********************************************
 
 /*
 async function _getWorkflowInstances(req) {

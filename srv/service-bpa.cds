@@ -5,11 +5,14 @@ using { bpamonitor.db as db } from '../db/schema';
 service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 {
 
-    // *** RAW DATA exposure *** 
+    // *** RAW DATA Live API Read exposure *** 
     entity WorkflowInstance as projection on db.WorkflowInstance;
-
     entity TaskInstance as projection on db.TaskInstance;
 
+
+    // *** RAW DATA Live API Read exposure *** 
+    entity WorkflowInstanceRawDB as projection on db.WorkflowInstanceRawDB;
+    entity TaskInstanceRawDB as projection on db.TaskInstanceRawDB;
 
 
     // TODO: *** NORMALIZED DATA exposure ***
