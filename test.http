@@ -14,7 +14,7 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB
 ### Get stored Raw Workflow Attributes - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesRaw
 
-### Get stored Raw Workflow instances - (GETLIST)
+### Get stored Raw Workflow Attributes expand - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$expand=attributes
 
 

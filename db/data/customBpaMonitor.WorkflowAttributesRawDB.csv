@@ -1,2 +1,6 @@
 workflow_ID,id,label,type,value
 1,createdBy,CreatedBy,string,ZDVR
+1,areacode,AreaCode,string,MMPO
+1,businessKey,BusinessKey,string,MMPO_12345678
+2,createdBy,CreatedBy,string,XPRY
+2,businessKey,BusinessKey,string,MMPO_99345699

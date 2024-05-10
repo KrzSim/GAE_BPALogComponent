@@ -4,24 +4,23 @@ namespace bpamonitor.db;
 // ****** Entities for Raw log data already stored in DB *********
 
 entity WorkflowInstanceRawDB {
-        key id              : String;
-        definitionId        : String;
-        definitionVersion   : Integer;
-        subject             : String;
-        status              : String; // "RUNNING",
-        businessKey         : String;
-        parentInstanceId    : String;
-        rootInstanceId      : String;
-        applicationScope    : String;
-        projectId           : String; // "eu10.tse-dev-eu10.davidformlinks",
-        projectVersion      : String; // "1.0.1",
-        startedBy           : String; 
-        completedAt         : String; // null or timestamp "2024-04-15T08:29:29.386Z" 
-        startedAt           : String; // "2024-04-15T08:29:29.386Z"
-        attributes          : Association to many WorkflowAttributesRawDB on attributes.workflow = $self;        
+    key id              : String;
+    definitionId        : String;
+    definitionVersion   : Integer;
+    subject             : String;
+    status              : String; // "RUNNING",
+    businessKey         : String;
+    parentInstanceId    : String;
+    rootInstanceId      : String;
+    applicationScope    : String;
+    projectId           : String; // "eu10.tse-dev-eu10.davidformlinks",
+    projectVersion      : String; // "1.0.1",
+    startedBy           : String; 
+    completedAt         : String; // null or timestamp "2024-04-15T08:29:29.386Z" 
+    startedAt           : String; // "2024-04-15T08:29:29.386Z"
+    attributes          : Association to many WorkflowAttributesRawDB on attributes.workflow = $self;        
 }
 
-// TODO: link this to WF entity
 entity WorkflowAttributesRawDB {
     key workflow  : Association to WorkflowInstanceRawDB;
     key id      : String;
@@ -31,30 +30,28 @@ entity WorkflowAttributesRawDB {
 }
 
 entity TaskInstanceRawDB {
-        key id              : String;
-        activityId          : String;
-        definitionId        : String;
-        definitionVersion   : Integer;
-        description         : String; 
-        subject             : String;
-        status              : String; // "RUNNING",
-        processor           : String;
-        priority            : String;
-        applicationScope    : String;
-        createdBy           : String; 
-        createdAt           : String; // "2024-04-15T08:29:29.386Z"
-        claimedAt           : String;
-        lastChangedAt       : String;
-        completedAt         : String; // null or timestamp "2024-04-15T08:29:29.386Z" 
-        dueDate             : Timestamp;
-        workflowInstanceId  : String;
-        workflowDefinitionId: String; 
-        workflow : Association to WorkflowInstanceRawDB; // on workflow.id = workflowInstanceId;
-        recipientUsers : array of String;
-        recipientGroups : array of String;
-
+    key id              : String;
+    activityId          : String;
+    definitionId        : String;
+    definitionVersion   : Integer;
+    description         : String; 
+    subject             : String;
+    status              : String; // "RUNNING",
+    processor           : String;
+    priority            : String;
+    applicationScope    : String;
+    createdBy           : String; 
+    createdAt           : String; // "2024-04-15T08:29:29.386Z"
+    claimedAt           : String;
+    lastChangedAt       : String;
+    completedAt         : String; // null or timestamp "2024-04-15T08:29:29.386Z" 
+    dueDate             : Timestamp;
+    workflowInstanceId  : String;
+    workflowDefinitionId: String; 
+    workflow : Association to WorkflowInstanceRawDB; // on workflow.id = workflowInstanceId;
+    recipientUsers : array of String;
+    recipientGroups : array of String;
 }
-
 
 // TODO: As context is very custom from flow to flow, consider:
 //    - for RAW: need to store generic, maybe serialized or similar?
