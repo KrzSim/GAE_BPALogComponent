@@ -18,7 +18,8 @@ entity WorkflowInstanceRawDB {
     startedBy           : String; 
     completedAt         : String; // null or timestamp "2024-04-15T08:29:29.386Z" 
     startedAt           : String; // "2024-04-15T08:29:29.386Z"
-    attributes          : Association to many WorkflowAttributesRawDB on attributes.workflow = $self;        
+    attributes          : Association to many WorkflowAttributesRawDB on attributes.workflow = $self;     
+    WFcontext           : Association to many WorkflowContextRawDB on WFcontext.workflow = $self;   
 }
 
 entity WorkflowAttributesRawDB {
@@ -36,11 +37,13 @@ entity WorkflowAttributesRawDB {
 //      !!! Challenge is that this fixates the flow: What if new variables are added in the flow???
 //        but maybe we can make it as generic as possible in the normalized version also?
 
-/*
+@open
 entity WorkflowContextRawDB {
-
+  key workflow  : Association to WorkflowInstanceRawDB;
+  startEvent : String;
+  custom: String;
 }
-*/
+
 
 
 entity TaskInstanceRawDB {
@@ -137,7 +140,7 @@ entity TaskInstanceRawLive {
 entity WorkflowInstanceContextRawLive {
   startEvent : String;
   custom: String;
-  decision_setInitialFormVariables_1: String;  // custom property from WF in Trifork system 
+  decision_setInitialFormVariables_1: String;  // example, custom property from WF in Trifork system 
 }
 
 

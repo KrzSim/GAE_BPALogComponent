@@ -6,7 +6,7 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawLive
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceContextRawLive
 
 
-### Get Workflow instance - LIVE FROM API
+### DOES NOT WORK !!! Get Workflow instance - LIVE FROM API
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawLive/46f2618f-fb02-11ee-a858-eeee0a84866a
 
 
@@ -24,6 +24,10 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesRawDB
 
 ### Get stored Raw Workflow Attributes expand - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$expand=attributes
+
+### Get stored Raw Workflow Context expand - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$expand=WFcontext
+
 
 
 ### Get stored Raw Task instances - (GETLIST)
