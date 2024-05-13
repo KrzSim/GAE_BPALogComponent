@@ -12,7 +12,7 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstance
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB
 
 ### Get stored Raw Workflow Attributes - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesRaw
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesRawDB
 
 ### Get stored Raw Workflow Attributes expand - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$expand=attributes
@@ -29,6 +29,7 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawDB?$expand=w
 
 
 
+#*******************************************
 #*******************************************
 
 ### DOES NOT WORK - Get Workflow instances via own function - (GETLIST)
