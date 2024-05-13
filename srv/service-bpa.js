@@ -6,25 +6,44 @@ dotenv.config();
 const uri = process.env.BPA_CONNECTION_STRING;
 
 
-const getWorkflowInstances = async (req) => {
-    console.log("    entered getWorkflowInstances");
+const getWorkflowInstancesRawLive = async (req) => {
+    console.log("    entered getWorkflowInstancesRawLive");
     const bpa_api = await cds.connect.to("API_BPA_WORKFLOW")
     const response = await bpa_api.send({
         method: "GET",
-//        path: `/workflow/rest/v1/workflow-instances?definitionId=${SPA_WF_ID}&status=RUNNING`,
-        path: `/v1/workflow-instances`,
+////        path: `/v1/workflow-instances?definitionId=${SPA_WF_ID}&status=RUNNING`,
+//        path: `/v1/workflow-instances/46f2618f-fb02-11ee-a858-eeee0a84866a/context`,
+path: `/v1/workflow-instances`,
         headers: {
             "DataServiceVersion": "2.0",
             "Accept": "application/json",
             "Content-Type": "application/json"
         },
     })
-//    console.log("getWorkflowInstances - response: ", response)
+//    console.log("getWorkflowInstancesRawLive - response: ", response)
     return response
 }
 
-const getTaskInstances = async (req) => {
-    console.log("    entered getTaskInstances");
+const getWorkflowInstanceContextRawLive = async (req) => {
+    console.log("    entered getWorkflowInstanceContextRawLive");
+    const bpa_api = await cds.connect.to("API_BPA_WORKFLOW")
+    const response = await bpa_api.send({
+        method: "GET",
+////        path: `/v1/workflow-instances?definitionId=${SPA_WF_ID}&status=RUNNING`,
+        path: `/v1/workflow-instances/46f2618f-fb02-11ee-a858-eeee0a84866a/context`,
+//        path: `/v1/workflow-instances/7305c844-d576-11ee-9252-eeee0a9df4e4/context`,
+        headers: {
+            "DataServiceVersion": "2.0",
+            "Accept": "application/json",
+            "Content-Type": "application/json"
+        },
+    })
+    console.log("getWorkflowInstanceContextRawLive - response: ", response)
+    return response
+}
+
+const getTaskInstancesRawLive = async (req) => {
+    console.log("    entered getTaskInstancesRawLive");
     const bpa_api = await cds.connect.to("API_BPA_WORKFLOW")
     const response = await bpa_api.send({
         method: "GET",
@@ -37,12 +56,12 @@ const getTaskInstances = async (req) => {
         },
     })
 
-    console.log("getTaskInstances - response: ", response)
+//    console.log("getTaskInstancesRawLive - response: ", response)
     return response
 }
 
-const getTaskInstanceContext = async (req) => {
-    console.log("    entered getTaskInstanceContext");
+const getTaskInstanceContextRawLive = async (req) => {
+    console.log("    entered getTaskInstanceContextRawLive");
     const bpa_api = await cds.connect.to("API_BPA_WORKFLOW")
     const response = await bpa_api.send({
         method: "GET",
@@ -54,12 +73,12 @@ const getTaskInstanceContext = async (req) => {
         },
     })
 
-    console.log("getTaskInstanceContext - response: ", response)
+    console.log("getTaskInstanceContextRawLive - response: ", response)
     return response
 }
 
-const getTaskInstanceAttributes = async (req) => {
-    console.log("    entered getTaskInstanceAttributes");
+const getTaskInstanceAttributesRawLive = async (req) => {
+    console.log("    entered getTaskInstanceAttributesRawLive");
     const bpa_api = await cds.connect.to("API_BPA_WORKFLOW")
     const response = await bpa_api.send({
         method: "GET",
@@ -71,7 +90,7 @@ const getTaskInstanceAttributes = async (req) => {
         },
     })
 
-    console.log("getTaskInstanceAttributes - response: ", response)
+    console.log("getTaskInstanceAttributesRawLive - response: ", response)
     return response
 }
 
@@ -86,21 +105,28 @@ module.exports = cds.service.impl(async function() {
 //    this.on("READ", WorkflowInstance, getWorkflowInstances);
 //    this.on("READ", TaskInstance, getTaskInstances);
 
-    this.on('READ', 'WorkflowInstance', async req => {
-        return await getWorkflowInstances(req)
+    this.on('READ', 'WorkflowInstanceRawLive', async req => {
+//        return await getWorkflowInstancesRawLive(req)
+        return await getWorkflowInstancesRawLive(req)
     });
 
-    this.on('READ', 'TaskInstance', async req => {
-        return await getTaskInstanceContext(req)
+    this.on('READ', 'WorkflowInstanceContextRawLive', async req => {
+        return await getWorkflowInstanceContextRawLive(req)
+    });
+
+
+    this.on('READ', 'TaskInstanceRawLive', async req => {
+        return await getTaskInstancesRawLive(req)
       });
 
-    this.on('READ', 'TaskInstanceContext', async req => {
-        return await getTaskInstanceContext(req)
+    this.on('READ', 'TaskInstanceContextRawLive', async req => {
+        return await getTaskInstanceContextRawLive(req)
     });
 
-    // NOTE: Task attributes seem to be empty both in TSE BPA and NN BPA
-    this.on('READ', 'TaskInstanceAttributes', async req => {
-        return await getTaskInstanceAttributes(req)
+
+    // NOTE !!!: Task attributes seem to be empty both in TSE BPA and NN BPA
+    this.on('READ', 'TaskInstanceAttributesRawLive', async req => {
+        return await getTaskInstanceAttributesRawLive(req)
     });
 })
 

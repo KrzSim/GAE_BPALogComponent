@@ -29,6 +29,20 @@ entity WorkflowAttributesRawDB {
     value       : String;
 }
 
+// TODO: As context is very custom from flow to flow, consider:
+//    - for RAW: need to store generic, maybe serialized or similar?
+//    - for normalized: flow specific, from top level WF id's we know how to build 
+//      a hierarchy so we only include custom flow specific artifacts that we know how is structured...
+//      !!! Challenge is that this fixates the flow: What if new variables are added in the flow???
+//        but maybe we can make it as generic as possible in the normalized version also?
+
+/*
+entity WorkflowContextRawDB {
+
+}
+*/
+
+
 entity TaskInstanceRawDB {
     key id              : String;
     activityId          : String;
@@ -53,18 +67,6 @@ entity TaskInstanceRawDB {
     recipientGroups : array of String;
 }
 
-// TODO: As context is very custom from flow to flow, consider:
-//    - for RAW: need to store generic, maybe serialized or similar?
-//    - for normalized: flow specific, from top level WF id's we know how to build 
-//      a hierarchy so we only include custom flow specific artifacts that we know how is structured...
-//      !!! Challenge is that this fixates the flow: What if new variables are added in the flow???
-//        but maybe we can make it as generic as possible in the normalized version also?
-
-/*
-entity WorkflowContextRawDB {
-
-}
-*/
 
 /*
 entity TaskContextRawDB {
@@ -80,11 +82,11 @@ entity TaskContextRawDB {
   children : Composition of many Genres on children.parent = $self;
 } */
 
-// ****** Entities for Live reading via API in event handlers *********
+// ****** Entities for LIVE reading via API in event handlers *********
 
 @cds.persistence.skip
-entity WorkflowInstance {
-        id                  : String;
+entity WorkflowInstanceRawLive {
+        key id              : String;
         definitionId        : String;
         definitionVersion   : Integer;
         subject             : String;
@@ -101,8 +103,8 @@ entity WorkflowInstance {
 }
 
 @cds.persistence.skip
-entity TaskInstance {
-        id                  : String;
+entity TaskInstanceRawLive {
+        key id              : String;
         activityId          : String;
         definitionId        : String;
         definitionVersion   : Integer;
@@ -119,7 +121,7 @@ entity TaskInstance {
         completedAt         : String; // null or timestamp "2024-04-15T08:29:29.386Z" 
         dueDate             : Timestamp;
         workflowInstanceId  : String;
-        workflow : Association to WorkflowInstance on workflow.id = workflowInstanceId;
+        workflow : Association to WorkflowInstanceRawLive on workflow.id = workflowInstanceId;
         workflowDefinitionId: String; 
         recipientUsers : array of String;
         recipientGroups : array of String;
@@ -127,7 +129,20 @@ entity TaskInstance {
 }
 
 
-// ****** Types from API *******
+// Note - Open Type!!! The Node.js runtime currently only supports the feature for actions via REST. 
+// Full support will be available in the new OData adapter in @sap/cds^8
+// -> sap/cds 8 skulle komme omkring juni 2024 !!!
+@cds.persistence.skip
+@open // open type, see https://cap.cloud.sap/docs/advanced/odata#open-types
+entity WorkflowInstanceContextRawLive {
+  startEvent : String;
+  custom: String;
+  decision_setInitialFormVariables_1: String;  // custom property from WF in Trifork system 
+}
+
+
+
+// ****** Types from BPA API *******
 
 type Workflow_types.TaskInstance {
   @description : 'The definition ID of the user task instance. The ID is at most 255 characters long.'
