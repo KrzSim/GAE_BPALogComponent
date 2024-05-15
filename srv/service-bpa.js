@@ -42,6 +42,24 @@ const getWorkflowInstanceContextRawLive = async (req) => {
     return response
 }
 
+const getWorkflowInstanceExecutionLogRawLive = async (req) => {
+    console.log("    entered getWorkflowInstanceExecutionLogRawLive");
+    const bpa_api = await cds.connect.to("API_BPA_WORKFLOW")
+    const response = await bpa_api.send({
+        method: "GET",
+////        path: `/v1/workflow-instances?definitionId=${SPA_WF_ID}&status=RUNNING`,
+        path: `/v1/workflow-instances/46f2618f-fb02-11ee-a858-eeee0a84866a/execution-logs`,
+//        path: `/v1/workflow-instances/7305c844-d576-11ee-9252-eeee0a9df4e4/context`,
+        headers: {
+            "DataServiceVersion": "2.0",
+            "Accept": "application/json",
+            "Content-Type": "application/json"
+        },
+    })
+    console.log("getWorkflowInstanceExecutionLogRawLive - response: ", response)
+    return response
+}
+
 const getTaskInstancesRawLive = async (req) => {
     console.log("    entered getTaskInstancesRawLive");
     const bpa_api = await cds.connect.to("API_BPA_WORKFLOW")
@@ -114,6 +132,11 @@ module.exports = cds.service.impl(async function() {
         return await getWorkflowInstanceContextRawLive(req)
     });
 
+    this.on('READ', 'WorkflowInstanceExecutionLogRawLive', async req => {
+        return await getWorkflowInstanceExecutionLogRawLive(req)
+    });
+
+// ***********
 
     this.on('READ', 'TaskInstanceRawLive', async req => {
         return await getTaskInstancesRawLive(req)

@@ -5,6 +5,9 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawLive
 ### Get Workflow instance Context - LIVE FROM API 
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceContextRawLive
 
+### Get Workflow instance Context - LIVE FROM API 
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceExecutionLogRawLive
+
 
 ### DOES NOT WORK !!! Get Workflow instance - LIVE FROM API
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawLive/46f2618f-fb02-11ee-a858-eeee0a84866a
@@ -16,24 +19,28 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawLive
 #*******************************************
 
 
-### Get stored Raw Workflow instances - (GETLIST)
+### Get stored DB Raw Workflow instances - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB
 
-### Get stored Raw Workflow Attributes - (GETLIST)
+### Get stored DB Raw Workflow Attributes - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesRawDB
 
-### Get stored Raw Workflow Attributes expand - (GETLIST)
+### Get stored DB Raw Workflow Attributes expand - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$expand=attributes
 
-### Get stored Raw Workflow Context expand - (GETLIST)
+### Get stored DB Raw Workflow Context expand - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$expand=WFcontext
 
+### Get stored DB Raw Workflow Attributes - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogRawDB
 
 
-### Get stored Raw Task instances - (GETLIST)
+
+
+### Get stored DB Raw Task instances - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawDB
 
-### Get Task instances and referenced workflow instance - (GETLIST+EXPAND)
+### Get stored DB Raw Task instances and referenced workflow instance - (GETLIST+EXPAND)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawDB?$expand=workflow
 
 

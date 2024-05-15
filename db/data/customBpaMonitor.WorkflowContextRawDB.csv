@@ -1,3 +1,4 @@
-workflow_ID,startEvent,custom
+workflow_ID,startEvent,custom,misc
 1,teststartevent,dettecustom
-
+2,start2,custom: { customername: 'Jensen Engineering' },decision_setInitialFormVariables_1: { CustomerNameVal: 'Jensen Engineering' }
+3,start3,{"customername":"Jensen Engineering"}

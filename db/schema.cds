@@ -42,8 +42,25 @@ entity WorkflowContextRawDB {
   key workflow  : Association to WorkflowInstanceRawDB;
   startEvent : String;
   custom: String;
+  misc: String;
 }
 
+@open
+entity WorkflowInstanceExecutionLogRawDB {
+  key id              : String;
+  type                : String;
+  timestamp           : String;
+  referenceInstanceId : String;
+  parentInstanceId    : String;
+  activityId          : String;
+  userId              : String;
+  subject             : String;
+  subflow             : String;
+  recipientUsers      : array of String;  
+  recipientGroups     : array of String;  
+  initiatorId         : String;
+  taskId              : String;
+}
 
 
 entity TaskInstanceRawDB {
@@ -140,11 +157,30 @@ entity TaskInstanceRawLive {
 entity WorkflowInstanceContextRawLive {
   startEvent : String;
   custom: String;
-  decision_setInitialFormVariables_1: String;  // example, custom property from WF in Trifork system 
+//  decision_setInitialFormVariables_1: String;  // example, custom property from WF in Trifork system 
+  misc: String;
+}
+
+@cds.persistence.skip
+@open // open type, see https://cap.cloud.sap/docs/advanced/odata#open-types
+entity WorkflowInstanceExecutionLogRawLive {
+  key id              : String;
+  type                : String;
+  timestamp           : String;
+  referenceInstanceId : String;
+  parentInstanceId    : String;
+  activityId          : String;
+  userId              : String;
+  subject             : String;
+  subflow             : String;
+  recipientUsers      : array of String;  
+  recipientGroups     : array of String;  
+  initiatorId         : String;
+  taskId              : String;
 }
 
 
-
+// ***********************************************************************************************************
 // ****** Types from BPA API *******
 
 type Workflow_types.TaskInstance {
