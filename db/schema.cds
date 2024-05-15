@@ -6,7 +6,7 @@ namespace bpamonitor.db;
 entity WorkflowInstanceRawDB {
     key id              : String;
     definitionId        : String;
-    definitionVersion   : Integer;
+    definitionVersion   : String;
     subject             : String;
     status              : String; // "RUNNING",
     businessKey         : String;
@@ -19,7 +19,8 @@ entity WorkflowInstanceRawDB {
     completedAt         : String; // null or timestamp "2024-04-15T08:29:29.386Z" 
     startedAt           : String; // "2024-04-15T08:29:29.386Z"
     attributes          : Association to many WorkflowAttributesRawDB on attributes.workflow = $self;     
-    WFcontext           : Association to many WorkflowContextRawDB on WFcontext.workflow = $self;   
+    WFcontext           : Association to WorkflowContextRawDB on WFcontext.workflow = $self; 
+    executionLog        : Association to many WorkflowInstanceExecutionLogRawDB on executionLog.workflow = $self;   
 }
 
 entity WorkflowAttributesRawDB {
@@ -47,6 +48,7 @@ entity WorkflowContextRawDB {
 
 @open
 entity WorkflowInstanceExecutionLogRawDB {
+  key workflow        : Association to WorkflowInstanceRawDB;
   key id              : String;
   type                : String;
   timestamp           : String;

@@ -1,3 +1,4 @@
+# *************   LIVE   ****************
 
 ### Get Workflow instances - LIVE FROM API - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawLive
@@ -16,8 +17,8 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawLive/46f
 ### Get Task instances - LIVE FROM API - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawLive
 
-#*******************************************
 
+# *************   LOCAL DB   ****************
 
 ### Get stored DB Raw Workflow instances - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB
@@ -34,6 +35,27 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$expa
 ### Get stored DB Raw Workflow Attributes - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogRawDB
 
+
+### POST stored DB Raw Workflow instance - (CREATE / UPDATE)
+POST http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB
+Content-Type: application/json;IEEE754Compatible=true
+
+{
+  "id": "9",
+  "definitionId": "qwerty",
+  "definitionVersion": "1.0.1",
+  "subject": "this is creating using POST",
+  "status": "RUNNING",
+  "businessKey": "ZZ_1234",
+  "parentInstanceId": null,
+  "rootInstanceId": null,
+  "applicationScope": null,
+  "projectId": null,
+  "projectVersion": null,
+  "startedBy": null,
+  "completedAt": null,
+  "startedAt": null
+}
 
 
 
