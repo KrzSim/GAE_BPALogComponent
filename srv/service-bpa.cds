@@ -27,6 +27,16 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
 
 
+
+    // *** Transfer data Live API to DB *** 
+    @open
+    type object {};
+
+    action testOpenType(input: object) returns object;
+
+    action transferLiveToDB() returns object; // returns Integer
+
+
 //    function getWorkflowInstances() returns many db.Workflow_types.WorkflowInstance;
 
     //entity BPAInstances as projection on external.v1_task_instances;

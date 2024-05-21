@@ -27,7 +27,7 @@
       "API_BPA_WORKFLOW": {
         "kind": "rest",
         "credentials": {
-          "destination": "spa_process_destination_generic"
+          "destination": "sap_DEV_process_automation_service_generic"
         }
       }           
     }
