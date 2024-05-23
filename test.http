@@ -6,7 +6,7 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawLive
 ### Get Workflow instance Context - LIVE FROM API 
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceContextRawLive
 
-### Get Workflow instance Context - LIVE FROM API 
+### Get Workflow instance Execution Log - LIVE FROM API 
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceExecutionLogRawLive
 
 
