@@ -69,7 +69,7 @@ entity TaskInstanceRawDB {
     key id              : String;
     activityId          : String;
     definitionId        : String;
-    definitionVersion   : Integer;
+    definitionVersion   : String;
     description         : String; 
     subject             : String;
     status              : String; // "RUNNING",

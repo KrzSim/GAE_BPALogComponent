@@ -27,6 +27,15 @@ modules:
     requires:
       - name: bpamonitor-cap-auth
       - name: bpamonitor-cap-dest
+      - name: bpamonitor-cap-db      
+
+  - name: bpamonitor-cap-db-deployer
+    type: hdb
+    path: gen/db
+    parameters:
+      buildpack: nodejs_buildpack
+    requires:
+      - name: bpamonitor-cap-db
 
 resources:
   - name: bpamonitor-cap-auth
@@ -35,9 +44,6 @@ resources:
       path: ./xs-security.json
       service: xsuaa
       service-plan: application
-      service-name: bpamonitor-cap-auth
-      service-keys:
-        - name: bpamonitor-cap-auth-key
       config:
         xsappname: bpamonitor-cap-${org}-${space}
         tenant-mode: dedicated
@@ -46,6 +52,8 @@ resources:
     parameters:
       service: destination
       service-plan: lite
-      service-name: bpamonitor-cap-dest
-      service-keys:
-        - name: bpamonitor-cap-dest-key
+  - name: bpamonitor-cap-db
+    type: com.sap.xs.hdi-container
+    parameters:
+      service: hana
+      service-plan: hdi-shared        

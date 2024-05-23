@@ -5,12 +5,17 @@
   "repository": "<Add your repository here>",
   "license": "UNLICENSED",
   "private": true,
+  "engines": {
+    "node": "^20"
+  },
   "dependencies": {
     "@sap-cloud-sdk/http-client": "^3.14.0",
     "@sap-cloud-sdk/resilience": "^3.14.0",
     "@sap/cds": "^7",
     "@sap/xssec": "^3",
-    "express": "^4"
+    "express": "^4",
+    "@sap/cds-hana": "^2",
+    "dotenv":"^16"    
   },
   "devDependencies": {
     "@cap-js/sqlite": "^1",
@@ -21,8 +26,10 @@
   },
   "cds": {
     "requires": {
+      "auth": "xsuaa",      
       "[production]": {
-        "auth": "xsuaa"
+        "auth": "xsuaa",
+        "db": "hana"
       },
       "API_BPA_WORKFLOW": {
         "kind": "rest",
