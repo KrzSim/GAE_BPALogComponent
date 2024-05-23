@@ -36,7 +36,7 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$expa
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogRawDB
 
 
-### POST stored DB Raw Workflow instance - (CREATE / UPDATE)
+### POST store DB Raw Workflow instance - (CREATE / UPDATE)
 POST http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB
 Content-Type: application/json;IEEE754Compatible=true
 
@@ -57,7 +57,15 @@ Content-Type: application/json;IEEE754Compatible=true
   "startedAt": null
 }
 
+### Transfer WF instances from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferLiveToDB
+Content-Type: application/json
 
+{
+}
+
+
+******
 
 ### Get stored DB Raw Task instances - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawDB

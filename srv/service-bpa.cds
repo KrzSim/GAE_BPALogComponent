@@ -15,7 +15,7 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     entity WorkflowInstanceExecutionLogRawLive as projection on db.WorkflowInstanceExecutionLogRawLive;
 
 
-    // *** RAW DATA Live API Read exposure *** 
+    // *** RAW DATA DB API Read exposure *** 
     entity WorkflowInstanceRawDB as projection on db.WorkflowInstanceRawDB;
     entity WorkflowExecutionLogRawDB as projection on db.WorkflowInstanceExecutionLogRawDB;
     entity WorkflowAttributesRawDB as projection on db.WorkflowAttributesRawDB;
@@ -25,6 +25,16 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     // TODO: *** NORMALIZED DATA exposure ***
 
+
+
+
+    // *** Transfer data Live API to DB *** 
+    @open
+    type object {};
+
+    action testOpenType(input: object) returns object;
+
+    action transferLiveToDB() returns object; // returns Integer
 
 
 //    function getWorkflowInstances() returns many db.Workflow_types.WorkflowInstance;

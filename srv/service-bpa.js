@@ -6,6 +6,113 @@ dotenv.config();
 const uri = process.env.BPA_CONNECTION_STRING;
 
 
+const transferWorkflowsRawLiveToDB = async (req) => {
+    console.log("    entered transferWorkflowsRawLiveToDB()");
+
+    // ------ READ from LIVE API ------
+
+    const bpa_api = await cds.connect.to("API_BPA_WORKFLOW")
+    const response = await bpa_api.send({
+        method: "GET",
+////        path: `/v1/workflow-instances?definitionId=${SPA_WF_ID}&status=RUNNING`,
+        path: `/v1/workflow-instances/a29af7a1-fbf8-11ee-886f-eeee0a9620a6/`,
+        headers: {
+            "DataServiceVersion": "2.0",
+            "Accept": "application/json",
+            "Content-Type": "application/json"
+        },
+    })
+    console.log("transferWorkflowsRawLiveToDB() - response from Live API: ", response)
+
+    // ------ WRITE TO DB ------
+    const srv = await cds.connect.to("customBpaMonitor")   // cds.connect.to("customBpaMonitor")
+//    console.log("own_endpoint: ", srv)
+//    console.log("own_endpoint entities: ", srv.entities.WorkflowInstanceRawDB)
+
+// TEST 
+    const { WorkflowInstanceRawDB } = cds.entities('bpamonitor.db') 
+//    console.log("   workflows: ", WorkflowInstanceRawDB)
+    console.log("  ")    
+    console.log("  ")    
+    console.log("test READ from Raw DB: ", await SELECT.from (WorkflowInstanceRawDB, 2))
+
+    //console.log("test test test", await srv.run (SELECT.from(srv.entities.WorkflowInstanceRawDB)))
+
+//    await srv.run (UPDATE.from(srv.entities.WorkflowInstanceRawDB))
+
+console.log("  ")    
+console.log("  ")    
+
+// TODO: lave update færdig !!!
+    console.log("!!! test WRITE TO Raw DB: ", await UPSERT.into (WorkflowInstanceRawDB, [response]) )
+    //UPDATE (WorkflowInstanceRawDB, )) 
+
+console.log("  ")  
+
+//    console.log("before resp_read_test: ")
+
+/*    const resp_read_test = await srv.send({
+        method: "GET",
+        path: `/WorkflowInstanceRawDB/`,
+//        path: `/WorkflowInstanceRawDB/a29af7a1-fbf8-11ee-886f-eeee0a9620a6`,        
+        headers: {
+            "Content-Type": "application/json"
+        }
+    })
+    console.log("calling READ via own service API: ", resp_read_test) */
+
+/*    const resp_write = await srv.send({
+        method: "POST",
+
+        path: `/WorkflowInstanceRawDB/`,
+        headers: {
+            "DataServiceVersion": "2.0",
+            "Accept": "application/json",
+            "Content-Type": "application/json"
+        },
+        data: {
+            "id": "5001",
+            "definitionId": "hardcoded from ",
+            "definitionVersion": "1.0.1",
+            "subject": "this is creating using POST in JS method",
+            "status": "RUNNING",
+            "businessKey": "ZZ_1234",
+            "parentInstanceId": null,
+            "rootInstanceId": null,
+            "applicationScope": null,
+            "projectId": null,
+            "projectVersion": null,
+            "startedBy": null,
+            "completedAt": null,
+            "startedAt": null
+        }
+    })  */
+
+/*    POST http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB
+    Content-Type: application/json;IEEE754Compatible=true
+
+    {
+      "id": "9",
+      "definitionId": "qwerty",
+      "definitionVersion": "1.0.1",
+      "subject": "this is creating using POST",
+      "status": "RUNNING",
+      "businessKey": "ZZ_1234",
+      "parentInstanceId": null,
+      "rootInstanceId": null,
+      "applicationScope": null,
+      "projectId": null,
+      "projectVersion": null,
+      "startedBy": null,
+      "completedAt": null,
+      "startedAt": null
+    }   */
+
+    console.log("    LEAVING transferWorkflowsRawLiveToDB()");
+
+    return 0
+}
+
 const getWorkflowInstancesRawLive = async (req) => {
     console.log("    entered getWorkflowInstancesRawLive");
     const bpa_api = await cds.connect.to("API_BPA_WORKFLOW")
@@ -124,7 +231,6 @@ module.exports = cds.service.impl(async function() {
 //    this.on("READ", TaskInstance, getTaskInstances);
 
     this.on('READ', 'WorkflowInstanceRawLive', async req => {
-//        return await getWorkflowInstancesRawLive(req)
         return await getWorkflowInstancesRawLive(req)
     });
 
@@ -151,6 +257,18 @@ module.exports = cds.service.impl(async function() {
     this.on('READ', 'TaskInstanceAttributesRawLive', async req => {
         return await getTaskInstanceAttributesRawLive(req)
     });
+
+    this.on('transferLiveToDB', async(req)=>{
+        console.log("...  ACTION transferLiveToDB() ...");        
+        return await transferWorkflowsRawLiveToDB(req)
+    });
+
+    this.on('testOpenType', async(req)=>{
+        console.log("...  ACTION testOpenType() ...");        
+        req.data["AdditionalField"] = "AdditionalFieldValue";
+        return req.data;
+    });
+
 })
 
 //**********************************************
