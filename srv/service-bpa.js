@@ -25,29 +25,17 @@ const transferWorkflowInstanceContextLiveToDB = async (req,bpa_api, workflowInst
             "Content-Type": "application/json"
         },
     })
-    console.log("transferWorkflowInstanceContexts() - response from Live API: ", response)
 
     // ------ WRITE TO DB ------
     const srv = await cds.connect.to("customBpaMonitor")       
     const { WorkflowContextRawDB } = cds.entities('bpamonitor.db') 
-    
-    // traverse JSON - Move complete context structure into field "misc"
-    let wrappedJson = {
-        workflow_id: 51,
-        startEvent: response.startEvent,
-        custom: response.custom,
-        misc: response
-    }
-    console.log("  "); console.log(" WRAPPED JSON: -----------------: ")
-    console.log("transferWorkflowInstanceContexts() - wrappedJSON: ", wrappedJson)
 
-    console.log("  ")    
-    console.log("  --- BEFORE INSERT/UPSERT --- ")    
-    console.log("  ")    
+    let wrappedJson = {
+        workflow_id: workflowInstanceId,
+        OrgRawResponse: JSON.stringify(response)
+    }
     
     console.log("!!! test UPSERT CONTEXT to Raw DB: ", await UPSERT.into (WorkflowContextRawDB, [wrappedJson]) )
-    console.log("  ")  
-    console.log("    LEAVING transferWorkflowsRawLiveToDB()");
 
     return 0
 }

@@ -42,9 +42,9 @@ entity WorkflowAttributesRawDB {
 entity WorkflowContextRawDB {
   //key id        : String;
   key workflow  : Association to WorkflowInstanceRawDB;
-  startEvent : String;
-  custom: String;
-  misc: String;
+//  startEvent : String;
+//  custom: String;
+  OrgRawResponse: String;
 }
 
 @open
