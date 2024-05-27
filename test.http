@@ -23,6 +23,9 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawLive
 ### Get stored DB Raw Workflow instances - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB
 
+### Get stored DB Raw Workflow Context - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowContextRawDB
+
 ### Get stored DB Raw Workflow Attributes - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesRawDB
 
@@ -64,6 +67,12 @@ Content-Type: application/json
 {
 }
 
+### Transfer WF instances from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferLiveWorkflowContextToDB
+Content-Type: application/json
+
+{
+}
 
 ******
 

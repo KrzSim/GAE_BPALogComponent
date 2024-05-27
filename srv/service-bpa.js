@@ -6,11 +6,56 @@ dotenv.config();
 const uri = process.env.BPA_CONNECTION_STRING;  // TODO: should we use this instead?
 
 
-const transferWorkflowsRawLiveToDB = async (req,bpa_api) => {
-    console.log("    entered transferWorkflowsRawLiveToDB()");
+const transferWorkflowInstances = async (req,bpa_api) => {
+
+}
+
+const transferWorkflowInstanceContextLiveToDB = async (req,bpa_api, workflowInstanceId) => {
+
+    let path = "/workflow/rest/v1/workflow-instances/" + workflowInstanceId + "/context"
 
     // ------ READ from LIVE API ------
+    const response = await bpa_api.send({
+        method: "GET",
+        path: path,      
+//        path: `/workflow/rest/v1/workflow-instances/f132e47b-0ead-11ef-a499-eeee0a9946ac/context`,
+        headers: {
+            "DataServiceVersion": "2.0",
+            "Accept": "application/json",
+            "Content-Type": "application/json"
+        },
+    })
+    console.log("transferWorkflowInstanceContexts() - response from Live API: ", response)
 
+    // ------ WRITE TO DB ------
+    const srv = await cds.connect.to("customBpaMonitor")       
+    const { WorkflowContextRawDB } = cds.entities('bpamonitor.db') 
+    
+    // traverse JSON - Move complete context structure into field "misc"
+    let wrappedJson = {
+        workflow_id: 51,
+        startEvent: response.startEvent,
+        custom: response.custom,
+        misc: response
+    }
+    console.log("  "); console.log(" WRAPPED JSON: -----------------: ")
+    console.log("transferWorkflowInstanceContexts() - wrappedJSON: ", wrappedJson)
+
+    console.log("  ")    
+    console.log("  --- BEFORE INSERT/UPSERT --- ")    
+    console.log("  ")    
+    
+    console.log("!!! test UPSERT CONTEXT to Raw DB: ", await UPSERT.into (WorkflowContextRawDB, [wrappedJson]) )
+    console.log("  ")  
+    console.log("    LEAVING transferWorkflowsRawLiveToDB()");
+
+    return 0
+}
+
+
+const transferWorkflowsRawLiveToDB = async (req,bpa_api) => {
+
+    // ------ READ from LIVE API ------
     const response = await bpa_api.send({
         method: "GET",
         path: `/workflow/rest/v1/workflow-instances/a29af7a1-fbf8-11ee-886f-eeee0a9620a6/`,
@@ -22,14 +67,10 @@ const transferWorkflowsRawLiveToDB = async (req,bpa_api) => {
     })
     console.log("transferWorkflowsRawLiveToDB() - response from Live API: ", response)
 
-
     // ------ WRITE TO DB ------
-
     const srv = await cds.connect.to("customBpaMonitor")   
-//    console.log("own_endpoint: ", srv)
-//    console.log("own_endpoint entities: ", srv.entities.WorkflowInstanceRawDB)
+//    console.log("own_endpoint: ", srv)  //    console.log("own_endpoint entities: ", srv.entities.WorkflowInstanceRawDB)
 
-// TEST 
     const { WorkflowInstanceRawDB } = cds.entities('bpamonitor.db') 
     console.log("  ")    
     console.log("  ")    
@@ -85,8 +126,9 @@ console.log("  ")
     console.log("    LEAVING transferWorkflowsRawLiveToDB()");
 
     return 0
-}
+} 
 
+//*****************************************************************************************
 const getWorkflowInstancesRawLive = async (req,bpa_api) => {
     console.log("    entered getWorkflowInstancesRawLive");
     const response = await bpa_api.send({
@@ -108,8 +150,9 @@ const getWorkflowInstanceContextRawLive = async (req,bpa_api) => {
     console.log("    entered getWorkflowInstanceContextRawLive");
     const response = await bpa_api.send({
         method: "GET",
-//        path: `/workflow/rest/v1/workflow-instances/46f2618f-fb02-11ee-a858-eeee0a84866a/context`,
-        path: `/workflow/rest/v1/workflow-instances/cc167b39-1363-11ef-a99e-eeee0a8e69bd/context`,
+        path: `/workflow/rest/v1/workflow-instances/f132e47b-0ead-11ef-a499-eeee0a9946ac/context`,
+//        path: `/workflow/rest/v1/workflow-instances/cc167b39-1363-11ef-a99e-eeee0a8e69bd/context`,
+//        path: `/workflow/rest/v1/workflow-instances/a29af7a1-fbf8-11ee-886f-eeee0a9620a6/context`,
         headers: {
             "DataServiceVersion": "2.0",
             "Accept": "application/json",
@@ -219,6 +262,12 @@ module.exports = cds.service.impl(async function() {
         console.log("...  ACTION transferLiveToDB() ...");        
         return await transferWorkflowsRawLiveToDB(req,bpa_api)
     });
+
+    this.on('transferLiveWorkflowContextToDB', async(req)=>{
+        console.log("...  ACTION transferLiveWorkflowContextToDB() ...");        
+        return await transferWorkflowInstanceContextLiveToDB(req,bpa_api,"f132e47b-0ead-11ef-a499-eeee0a9946ac")
+    });
+    
 
     this.on('testOpenType', async(req)=>{
         console.log("...  ACTION testOpenType() ...");        

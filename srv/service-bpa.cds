@@ -26,8 +26,6 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     // TODO: *** NORMALIZED DATA exposure ***
 
 
-
-
     // *** Transfer data Live API to DB *** 
     @open
     type object {};
@@ -35,6 +33,7 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     action testOpenType(input: object) returns object;
 
     action transferLiveToDB() returns object; // returns Integer
+    action transferLiveWorkflowContextToDB() returns object; // returns Integer
 
 
 //    function getWorkflowInstances() returns many db.Workflow_types.WorkflowInstance;
