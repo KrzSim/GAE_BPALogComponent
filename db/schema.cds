@@ -165,6 +165,14 @@ entity WorkflowInstanceContextRawLive {
 }
 
 @cds.persistence.skip
+entity WorkflowInstanceAttributesRawLive {
+    key id      : String;
+    label       : String;
+    type        : String;
+    value       : String;
+}
+
+@cds.persistence.skip
 @open // open type, see https://cap.cloud.sap/docs/advanced/odata#open-types
 entity WorkflowInstanceExecutionLogRawLive {
   key id              : String;

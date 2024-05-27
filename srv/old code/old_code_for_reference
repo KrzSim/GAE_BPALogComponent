@@ -1,0 +1,55 @@
+// -----------------------------------------
+// old code saved for reference purposes...
+// -----------------------------------------
+
+//    console.log("READ from Raw DB: ", await SELECT.from (WorkflowInstanceRawDB, 2))
+
+
+
+/*    const resp_read_test = await srv.send({
+        method: "GET",
+        path: `/WorkflowInstanceRawDB/`,
+//        path: `/WorkflowInstanceRawDB/a29af7a1-fbf8-11ee-886f-eeee0a9620a6`,        
+        headers: {
+            "Content-Type": "application/json"
+        }
+    })
+    console.log("calling READ via own service API: ", resp_read_test) */
+
+/*    const resp_write = await srv.send({
+        method: "POST",
+
+        path: `/WorkflowInstanceRawDB/`,
+        headers: {
+            "DataServiceVersion": "2.0",
+            "Accept": "application/json",
+            "Content-Type": "application/json"
+        },
+        data: {
+            "id": "5001",
+            "definitionId": "hardcoded from ",
+            "definitionVersion": "1.0.1",
+            "subject": "this is creating using POST in JS method",
+            "status": "RUNNING",
+            "businessKey": "ZZ_1234",
+            "parentInstanceId": null,
+            "rootInstanceId": null,
+            "applicationScope": null,
+            "projectId": null,
+            "projectVersion": null,
+            "startedBy": null,
+            "completedAt": null,
+            "startedAt": null
+        }
+    })  */
+
+
+//**********************************************
+
+    /*
+async function _getWorkflowInstances(req) {
+    console.log("    entered __getWorkflowInstances");
+
+    return bpa_api.tx(req).get("/workflow-instances");
+} */
+

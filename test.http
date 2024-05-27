@@ -6,6 +6,9 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawLive
 ### Get Workflow instance Context - LIVE FROM API 
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceContextRawLive
 
+### Get Workflow instance Attributes - LIVE FROM API 
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceAttributesRawLive
+
 ### Get Workflow instance Execution Log - LIVE FROM API 
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceExecutionLogRawLive
 
@@ -60,15 +63,22 @@ Content-Type: application/json;IEEE754Compatible=true
   "startedAt": null
 }
 
-### Transfer WF instances from Raw Live API to Raw DB storage 
-POST http://localhost:4004/odata/bpa/customBpaMonitor/transferLiveToDB
+### Transfer WF instance from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowInstanceLiveToDB
 Content-Type: application/json
 
 {
 }
 
-### Transfer WF instances from Raw Live API to Raw DB storage 
-POST http://localhost:4004/odata/bpa/customBpaMonitor/transferLiveWorkflowContextToDB
+### Transfer WF instance Context from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowContextLiveToDB
+Content-Type: application/json
+
+{
+}
+
+### Transfer WF instance Attributes from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowAttributesLiveToDB
 Content-Type: application/json
 
 {
