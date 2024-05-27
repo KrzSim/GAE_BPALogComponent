@@ -36,6 +36,7 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     action transferWorkflowInstanceLiveToDB() returns object; // returns Integer
     action transferWorkflowContextLiveToDB() returns object; // returns Integer
     action transferWorkflowAttributesLiveToDB() returns object; // returns Integer
+    action transferWorkflowExecutionLogsLiveToDB() returns object; // returns Integer
 
 
 //    function getWorkflowInstances() returns many db.Workflow_types.WorkflowInstance;

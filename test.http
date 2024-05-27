@@ -84,6 +84,13 @@ Content-Type: application/json
 {
 }
 
+### Transfer WF instance Execution Logs from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowExecutionLogsLiveToDB
+Content-Type: application/json
+
+{
+}
+
 ******
 
 ### Get stored DB Raw Task instances - (GETLIST)
