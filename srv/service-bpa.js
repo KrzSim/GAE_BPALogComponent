@@ -9,13 +9,89 @@ dotenv.config();
 const uri = process.env.BPA_CONNECTION_STRING;  // TODO: should we use this instead?
 // ---------------------------------------------------------------------------------
 
+// TODO: for initial load, transfer everything per date range (f.ex. per month)
+const findMainWorkflowsForDateRange = async (req,bpa_api,startDate,endDate) => {
+// TODO: 
+    /*    // select from API with: parentInstanceId = null + startedFrom + startedUpTo
+    let sPath = "/workflow/rest/v1/workflow-instances?parentInstanceId=null& ... " + " ... " + "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED"
+    const response = await callGetBpaApi(req,bpa_api,sPath)   
+
+    // loop through all found main workflows and transfer everything for each
+    while (...)
+        await transferWorkflowInstanceAllArtifacts(req,bpa_api,sWorkflowInstanceId)
+
+*/
+
+}
+
+
 const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanceId) => {
     // TODO: traverse all children for one WF instance
 
+    // Transfer all WF related for Main WF instance
+/*  const response = await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
+    await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
+    await transferWorkflowInstanceAttributesLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
+    await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sWorkflowInstanceId)  */
 
+    const mainFlowResponse = await getWorkflowSingleInstanceRawLive(req,bpa_api,sWorkflowInstanceId)
+    console.log(" ");
+    console.log("MAIN workflow id: " + mainFlowResponse.id + " , subject: " + mainFlowResponse.subject);
+    console.log("transferWorkflowInstanceAllArtifacts() - WF children for parent WF: ", sWorkflowInstanceId)
+    console.log(" ")
 
+    // Find sub WF's 
+    let sPath = "/workflow/rest/v1/workflow-instances?parentInstanceId=" + sWorkflowInstanceId + "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED"
+    const workflowsFound = await callGetBpaApi(req,bpa_api,sPath)    
 
+    // Iterate max 5 levels down for recursively finding WF children ???
+    // For each list of WF 's found (each "level" of workflows): find direct related entities + related task list + sub WF list
+    let i = 0
+    while (workflowsFound[i]) {
+        let sParentWFId = workflowsFound[i].id
+        sPath = "/workflow/rest/v1/workflow-instances?parentInstanceId=" + sParentWFId + "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED"
+        var childrenResponse = await callGetBpaApi(req,bpa_api,sPath)    
+        console.log("  loop i: " + i + " -> WF parent id: " + workflowsFound[i].id + "  Subject: " + workflowsFound[i].subject);
 
+        for (let i2 = 0; i2 < childrenResponse.length; i2++) {
+            var element = childrenResponse[i2];
+            //console.log("    child:   " + element.id + " subject" + element.subject);
+
+            sPath = "/workflow/rest/v1/workflow-instances?parentInstanceId=" + element.id + "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED"
+            childrenResponse = await callGetBpaApi(req,bpa_api,sPath)    
+            console.log("      loop i2: " + i2 + " -> WF parent id: " + element.id + "  Subject: " + element.subject);
+//            console.log("        childrenResponse: ", childrenResponse)
+
+        }
+        console.log(" ")
+        i++
+    }
+
+        // for each WF find tasks. 
+}
+
+const recursiveFindWFChildren = async (req,bpa_api,sWorkflowInstanceId,numOfSpaces) => {
+    let stringWithSpaces = ' '.repeat(numOfSpaces*5);
+    numOfSpaces++
+ 
+    const mainFlowResponse = await getWorkflowSingleInstanceRawLive(req,bpa_api,sWorkflowInstanceId)
+    var sPath = "/workflow/rest/v1/workflow-instances?parentInstanceId=" + sWorkflowInstanceId + "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED"
+    var childrenResponse = await callGetBpaApi(req,bpa_api,sPath) 
+
+    if (Object.keys(childrenResponse).length === 0) {  // end condition, something like no children left
+        console.log(stringWithSpaces + "Current WF id: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' -> NO MORE CHILDREN FOUND")
+        return 
+    } 
+    console.log(stringWithSpaces + "Current WF id: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' -> Recursion on-going, " + childrenResponse.length + " children were found: ")  // , childrenResponse)
+
+    // Loop over found children
+    let i = 0;
+    while (childrenResponse[i]) {
+        console.log(stringWithSpaces + "loop i: " + i + " , childrenResponse id: " + childrenResponse[i].id)
+        await recursiveFindWFChildren(req,bpa_api,childrenResponse[i].id,numOfSpaces)
+        i++
+    }
+    console.log("  ")
 }
 
 
@@ -196,6 +272,12 @@ const getWorkflowInstancesRawLive = async (req,bpa_api) => {
     return response
 }
 
+const getWorkflowSingleInstanceRawLive = async (req,bpa_api,sWorkflowInstanceId) => {
+    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId
+    const response = await callGetBpaApi(req,bpa_api,sPath)  // /workflow/rest/v1/workflow-instances?definitionId=${SPA_WF_ID}&status=RUNNING
+    return response
+}
+
 const getWorkflowInstanceContextRawLive = async (req,bpa_api,sWorkflowInstanceId) => {
     console.log("    entered getWorkflowInstanceContextRawLive");
     let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/context"
@@ -270,7 +352,7 @@ module.exports = cds.service.impl(async function() {
 //    const { TaskInstance } = this.entities.TaskInstance;
 
 
-    // *****************   READ DATA   *****************
+    // *****************   READ LIVE DATA FROM BPA API  *****************
 
     this.on('READ', 'WorkflowInstanceRawLive', async req => {
         return await getWorkflowInstancesRawLive(req, bpa_api)
@@ -337,7 +419,19 @@ module.exports = cds.service.impl(async function() {
     });
 
 
+    // *****************   MAIN LOAD METHODS   *****************
 
+    this.on('transferWorkflowInstanceAllArtifacts', async(req)=>{
+        transferWorkflowInstanceAllArtifacts(req,bpa_api,"9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6")
+    });
+
+    this.on('recursiveFindWFChildren', async(req)=>{
+        recursiveFindWFChildren(req,bpa_api,"9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6",0)
+//        recursiveFindWFChildren(req,bpa_api,"9c657538-fbf8-11ee-a9ad-eeee0a85e4e6")
+        
+    });
+
+    // ************ MISC TESTS **********
     // test open Type
     this.on('testOpenType', async(req)=>{
         console.log("...  ACTION testOpenType() ...");        

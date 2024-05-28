@@ -1,3 +1,21 @@
+# ************   MAIN LOAD TESTS   ***********
+
+### Transfer - WF instance Execution Logs - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowInstanceAllArtifacts
+Content-Type: application/json
+
+{
+}
+
+### Recursive test
+POST http://localhost:4004/odata/bpa/customBpaMonitor/recursiveFindWFChildren
+Content-Type: application/json
+
+{
+}
+
+
+
 # *************   LIVE   ****************
 
 ### Get Workflow instances - LIVE FROM API - (GETLIST)
