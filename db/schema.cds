@@ -1,9 +1,9 @@
 using { managed, sap } from '@sap/cds/common';
 namespace bpamonitor.db;
 
-// ****** Entities for Raw log data already stored in DB *********
+// ****** Entities for Raw log data in HANA DB *********
 
-entity WorkflowInstanceRawDB {
+/* entity WorkflowInstanceRawDB {
     key id              : String;
     definitionId        : String;
     definitionVersion   : String;
@@ -20,15 +20,17 @@ entity WorkflowInstanceRawDB {
     startedAt           : String; // "2024-04-15T08:29:29.386Z"
     attributes          : Association to many WorkflowAttributesRawDB on attributes.workflow = $self;     
     WFcontext           : Association to WorkflowContextRawDB on WFcontext.workflow = $self; 
-    executionLog        : Association to many WorkflowInstanceExecutionLogRawDB on executionLog.workflow = $self;   
+    executionLog        : Association to many WorkflowExecutionLogsRawDB on executionLog.workflow = $self;   
+}  */
+
+entity WorkflowInstanceRawDB {
+  key id          : String;
+  OrgRawResponse  : String;
 }
 
 entity WorkflowAttributesRawDB {
-    key workflow  : Association to WorkflowInstanceRawDB;
-    key id      : String;
-    label       : String;
-    type        : String;
-    value       : String;
+  key workflow    : Association to WorkflowInstanceRawDB;
+  OrgRawResponse  : String;
 }
 
 // TODO: As context is very custom from flow to flow, consider:
@@ -40,16 +42,58 @@ entity WorkflowAttributesRawDB {
 
 @open
 entity WorkflowContextRawDB {
-  //key id        : String;
-  key workflow  : Association to WorkflowInstanceRawDB;
-//  startEvent : String;
-//  custom: String;
-  OrgRawResponse: String;
+  key workflow    : Association to WorkflowInstanceRawDB;
+  OrgRawResponse  : String;
 }
 
 @open
-entity WorkflowInstanceExecutionLogRawDB {
-  key workflow        : Association to WorkflowInstanceRawDB;
+entity WorkflowExecutionLogsRawDB {
+  key workflow    : Association to WorkflowInstanceRawDB;
+  OrgRawResponse  : String;
+}
+
+
+// *******************  NORMALIZED ENTITIES  *********************
+
+entity WorkflowInstanceNormDB {
+    key id              : String;
+    definitionId        : String;
+    definitionVersion   : String;
+    subject             : String;
+    status              : String; // "RUNNING",
+    businessKey         : String;
+    parentInstanceId    : String;
+    rootInstanceId      : String;
+    applicationScope    : String;
+    projectId           : String; // "eu10.tse-dev-eu10.davidformlinks",
+    projectVersion      : String; // "1.0.1",
+    startedBy           : String; 
+    completedAt         : String; // null or timestamp "2024-04-15T08:29:29.386Z" 
+    startedAt           : String; // "2024-04-15T08:29:29.386Z"
+    attributes          : Association to many WorkflowAttributesNormDB on attributes.workflow = $self;     
+    WFcontext           : Association to WorkflowContextNormDB on WFcontext.workflow = $self; 
+    executionLog        : Association to many WorkflowExecutionLogsNormDB on executionLog.workflow = $self;   
+}
+
+entity WorkflowAttributesNormDB {
+    key workflow  : Association to WorkflowInstanceNormDB;
+    key id      : String;
+    label       : String;
+    type        : String;
+    value       : String;
+}
+
+entity WorkflowContextNormDB { // TODO: challenge to normalize without adding custom fields directly, maybe som Key-value pair
+  //key id        : String;
+  key workflow    : Association to WorkflowInstanceNormDB;
+//  startEvent : String;
+//  custom: String;
+  OrgRawResponse  : String;
+}
+
+@open
+entity WorkflowExecutionLogsNormDB {
+  key workflow        : Association to WorkflowInstanceNormDB;
   key id              : String;
   type                : String;
   timestamp           : String;
@@ -64,7 +108,6 @@ entity WorkflowInstanceExecutionLogRawDB {
   initiatorId         : String;
   taskId              : String;
 }
-
 
 entity TaskInstanceRawDB {
     key id              : String;

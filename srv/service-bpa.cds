@@ -9,6 +9,8 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     entity WorkflowInstanceRawLive as projection on db.WorkflowInstanceRawLive;
     entity TaskInstanceRawLive as projection on db.TaskInstanceRawLive;
 
+// TODO:     entity TaskInstanceAttributesRawLive as projection on db.TaskInstance;
+
     @open
     entity WorkflowInstanceContextRawLive as projection on db.WorkflowInstanceContextRawLive;
     @open
@@ -16,27 +18,36 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     entity WorkflowInstanceAttributesRawLive as projection on db.WorkflowInstanceAttributesRawLive;
 
+
     // *** RAW DATA DB API Read exposure *** 
     entity WorkflowInstanceRawDB as projection on db.WorkflowInstanceRawDB;
-    entity WorkflowExecutionLogRawDB as projection on db.WorkflowInstanceExecutionLogRawDB;
+    entity WorkflowExecutionLogRawDB as projection on db.WorkflowExecutionLogsRawDB;
     entity WorkflowAttributesRawDB as projection on db.WorkflowAttributesRawDB;
     entity WorkflowContextRawDB as projection on db.WorkflowContextRawDB;
     entity TaskInstanceRawDB as projection on db.TaskInstanceRawDB;
 
 
     // TODO: *** NORMALIZED DATA exposure ***
+    entity WorkflowInstanceNormDB as projection on db.WorkflowInstanceNormDB;
+    entity WorkflowExecutionLogNormDB as projection on db.WorkflowExecutionLogsNormDB;
+    entity WorkflowAttributesNormDB as projection on db.WorkflowAttributesNormDB;
+    entity WorkflowContextNormDB as projection on db.WorkflowContextNormDB;
 
-
-    // *** Transfer data Live API to DB *** 
     @open
-    type object {};
-
+    type object {}; // test
     action testOpenType(input: object) returns object;
 
-    action transferWorkflowInstanceLiveToDB() returns object; // returns Integer
-    action transferWorkflowContextLiveToDB() returns object; // returns Integer
-    action transferWorkflowAttributesLiveToDB() returns object; // returns Integer
-    action transferWorkflowExecutionLogsLiveToDB() returns object; // returns Integer
+    // *** TRANSFER Live API to RAW DB *** 
+    action transferWorkflowInstanceLiveToRawDB() returns object; // returns Integer
+    action transferWorkflowInstanceContextLiveToRawDB() returns object; // returns Integer
+    action transferWorkflowInstanceAttributesLiveToRawDB() returns object; // returns Integer
+    action transferWorkflowInstanceExecutionLogsLiveToRawDB() returns object; // returns Integer
+
+
+    // *** TRANSFER Live API to NORMALIZED DB *** 
+    action transferWorkflowInstanceAttributesLiveToNormDB() returns object; // returns Integer
+    action transferWorkflowInstanceExecutionLogsLiveToNormDB() returns object; // returns Integer
+
 
 
 //    function getWorkflowInstances() returns many db.Workflow_types.WorkflowInstance;
