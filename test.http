@@ -1,6 +1,6 @@
 # ************   MAIN LOAD TESTS   ***********
 
-### Transfer - WF instance Execution Logs - from Raw Live API to Raw DB storage 
+### Transfer - ALL WORKFLOW artifacts for ONE WF instance - from Raw Live API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowInstanceAllArtifacts
 Content-Type: application/json
 
@@ -13,7 +13,6 @@ Content-Type: application/json
 
 {
 }
-
 
 
 # *************   LIVE   ****************
@@ -39,7 +38,7 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawLive/46f
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawLive
 
 ### Get Task instance Attributes - LIVE FROM API - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceAttrbutesRawLive
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceAttributesRawLive
 
 
 
@@ -54,14 +53,15 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowContextRawDB
 ### Get stored DB Raw Workflow Attributes - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesRawDB
 
+### Get stored DB Raw Workflow Execution Logs - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogRawDB
+
+
 ### Get stored DB Raw Workflow Attributes expand - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$expand=attributes
 
 ### Get stored DB Raw Workflow Context expand - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$expand=WFcontext
-
-### Get stored DB Raw Workflow Execution Logs - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogRawDB
 
 
 ### POST store DB Raw Workflow instance - (CREATE / UPDATE)

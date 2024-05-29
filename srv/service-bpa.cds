@@ -7,16 +7,14 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     // *** RAW DATA Live API Read exposure *** 
     entity WorkflowInstanceRawLive as projection on db.WorkflowInstanceRawLive;
-    entity TaskInstanceRawLive as projection on db.TaskInstanceRawLive;
-
-// TODO:     entity TaskInstanceAttributesRawLive as projection on db.TaskInstance;
-
     @open
     entity WorkflowInstanceContextRawLive as projection on db.WorkflowInstanceContextRawLive;
     @open
     entity WorkflowInstanceExecutionLogRawLive as projection on db.WorkflowInstanceExecutionLogRawLive;
-
     entity WorkflowInstanceAttributesRawLive as projection on db.WorkflowInstanceAttributesRawLive;
+
+    entity TaskInstanceRawLive as projection on db.TaskInstanceRawLive;
+//    entity TaskInstanceAttributesRawLive as projection on db.TaskAttributes;
 
 
     // *** RAW DATA DB API Read exposure *** 
