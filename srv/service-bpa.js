@@ -36,11 +36,8 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
     let response = await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
 //    console.log(".... response", response); console.log(" ")
     response = await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
-//    console.log(".... response", response); console.log(" ")
     response = await transferWorkflowInstanceAttributesLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
-//    console.log(".... response", response); console.log(" ")
     response = await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sWorkflowInstanceId)  
-//    console.log(".... response", response); console.log(" ")
     console.log(" ")
 
     // *** Transfer all Tasks related for Main WF instance ***
@@ -92,6 +89,7 @@ const recursiveFindWFChildren = async (req,bpa_api,sWorkflowInstanceId,numOfSpac
 }
 
 
+// WORKFLOW
 
 const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId) => {
     // ------ READ from LIVE API ------
@@ -168,6 +166,72 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
     console.log("UPSERT WorkflowExecutionLogsRawDB " + sWorkflowInstanceId + " to Raw DB: ", result)
     return 0
 }
+
+// TASKS
+
+// transfer single task instance to Raw DB
+const transferTaskInstanceLiveToRawDB = async (req,bpa_api,sTaskInstanceId) => {
+    // ------ READ from LIVE API ------
+    let sPath = "/workflow/rest/v1/task-instances/" + sTaskInstanceId + "/"
+    const response = await callGetBpaApi(req,bpa_api,sPath)
+    console.log("transferTaskInstanceLiveToRawDB() - response from Live API: ", response)
+
+    // ------ WRITE TO DB ------
+    const srv = await cds.connect.to("customBpaMonitor")   
+    const { TaskInstanceRawDB } = cds.entities('bpamonitor.db') 
+
+    let wrappedJson = {
+        id: sTaskInstanceId,
+        OrgRawResponse: JSON.stringify(response)
+    }
+    const result = await UPSERT.into (TaskInstanceRawDB, [wrappedJson])
+    console.log("UPSERT TaskInstanceRawDB " + sTaskInstanceId + " to Raw DB: ", result)
+    return 0
+} 
+
+const transferTaskInstanceContextLiveToRawDB = async (req,bpa_api,sTaskInstanceId) => {
+    // ------ READ from LIVE API ------
+    let sPath = "/workflow/rest/v1/task-instances/" + sTaskInstanceId + "/context"
+    const response = await callGetBpaApi(req,bpa_api,sPath)
+    console.log("transferTaskInstanceContextLiveToRawDB() - response from Live API: ", response)
+
+    // ------ WRITE TO DB ------
+    const srv = await cds.connect.to("customBpaMonitor")   
+    const { TaskContextRawDB } = cds.entities('bpamonitor.db') 
+
+    let wrappedJson = {
+        id: sTaskInstanceId,
+        OrgRawResponse: JSON.stringify(response)
+    }
+    const result = await UPSERT.into (TaskContextRawDB, [wrappedJson])
+    console.log("UPSERT TaskContextRawDB " + sTaskInstanceId + " to Raw DB: ", result)
+    return 0
+} 
+
+const transferTaskInstanceAttributesLiveToRawDB = async (req,bpa_api,sTaskInstanceId) => {
+    // ------ READ from LIVE API ------
+    let sPath = "/workflow/rest/v1/task-instances/" + sTaskInstanceId + "/attributes"
+    const response = await callGetBpaApi(req,bpa_api,sPath)
+    console.log("transferTaskInstanceAttributesLiveToRawDB() - response from Live API: ", response)
+
+    if (Object.keys(response).length === 0) {  // response empty, dont update anything
+        console.log("  EMPTY RESPONSE ! - transferTaskInstanceAttributesLiveToRawDB()")
+        return 
+    } 
+
+    // ------ WRITE TO DB ------
+    const srv = await cds.connect.to("customBpaMonitor")   
+    const { TaskAttributesRawDB } = cds.entities('bpamonitor.db') 
+
+    let wrappedJson = {
+        id: sTaskInstanceId,
+        OrgRawResponse: JSON.stringify(response)
+    }
+    const result = await UPSERT.into (TaskAttributesRawDB, [wrappedJson])
+    console.log("UPSERT TaskAttributesRawDB " + sTaskInstanceId + " to Raw DB: ", result)
+    return 0
+} 
+
 
 
 // ************ NORM TRANSFER METHODS ************
@@ -386,11 +450,12 @@ module.exports = cds.service.impl(async function() {
     // NOTE !!!: NEED TO FIND TASK isntance ID 
     this.on('READ', 'TaskInstanceAttributesRawLive', async req => {
         // ed6ac5f5-f25a-11ee-b378-eeee0a979ac3
-        return await getTaskInstanceAttributesRawLive(req,bpa_api,"2b886e44-8959-11ee-9abd-eeee0a892602")
+        return await getTaskInstanceAttributesRawLive(req,bpa_api,"f369258b-0ead-11ef-a499-eeee0a9946ac")
     });
 
     // *****************   TRANSFER METHODS TO RAW DB  *****************
 
+    // --- WORKFLOW
     this.on('transferWorkflowInstanceLiveToRawDB', async(req)=>{   
         return await transferWorkflowInstanceLiveToRawDB(req,bpa_api,"f132e47b-0ead-11ef-a499-eeee0a9946ac")
     });
@@ -409,6 +474,18 @@ module.exports = cds.service.impl(async function() {
         return await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,"9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6")
     });
 
+    // --- TASK
+    this.on('transferTaskInstanceLiveToRawDB', async(req)=>{   
+        return await transferTaskInstanceLiveToRawDB(req,bpa_api,"f369258b-0ead-11ef-a499-eeee0a9946ac")
+    });
+
+    this.on('transferTaskInstanceContextLiveToRawDB', async(req)=>{   
+        return await transferTaskInstanceContextLiveToRawDB(req,bpa_api,"f369258b-0ead-11ef-a499-eeee0a9946ac")
+    });
+    
+    this.on('transferTaskInstanceAttributesLiveToRawDB', async(req)=>{   
+        return await transferTaskInstanceAttributesLiveToRawDB(req,bpa_api,"f369258b-0ead-11ef-a499-eeee0a9946ac")
+    });
 
     // *****************   NORMALIZED METHODS TO NORMALIZED DB   *****************
 

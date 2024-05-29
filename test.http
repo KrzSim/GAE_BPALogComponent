@@ -37,13 +37,13 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawLive/46f
 ### Get Task instances - LIVE FROM API - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstancesRawLive
 
-### Get Task instance - LIVE FROM API - (GETLIST)
+### Get Task SINGLE instance - LIVE FROM API
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskSingleInstanceRawLive
 
-### Get Task instance Context - LIVE FROM API - (GETLIST)
+### Get Task instance Context - LIVE FROM API
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceContextRawLive
 
-### Get Task instance Attributes - LIVE FROM API - (GETLIST)
+### Get Task instance Attributes - LIVE FROM API
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceAttributesRawLive
 
 
@@ -91,6 +91,20 @@ Content-Type: application/json;IEEE754Compatible=true
   "startedAt": null
 }
 
+
+# -------------- GET TASKS - LOCAL DB -------------
+
+### Get stored DB Raw Task Instance - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawDB
+
+### Get stored DB Raw Task Attributes
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskAttributesRawDB
+
+### Get stored DB Raw Task Context 
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskContextRawDB
+
+
+
 # ***************************   TRANSFER TESTS   ****************************
 # -> TO RAW DB
 
@@ -122,7 +136,31 @@ Content-Type: application/json
 {
 }
 
-# -> TO NORMALIZED DB
+### Transfer - TASK instance - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferTaskInstanceLiveToRawDB
+Content-Type: application/json
+
+{
+}
+
+### Transfer - TASK instance Context - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferTaskInstanceContextLiveToRawDB
+Content-Type: application/json
+
+{
+}
+
+### Transfer - TASK instance Attributes - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferTaskInstanceAttributesLiveToRawDB
+Content-Type: application/json
+
+{
+}
+
+
+
+
+# ******************** TRANSFER TO NORMALIZED DB *******************
 
 ### Transfer - WF instance Attributes - from Raw Live API to NORMALIZED DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowInstanceAttributesLiveToNormDB 

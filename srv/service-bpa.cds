@@ -17,7 +17,6 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     entity TaskInstancesRawLive as projection on db.TaskInstanceRawLive;
     entity TaskSingleInstanceRawLive as projection on db.TaskInstanceRawLive;
-
     entity TaskInstanceAttributesRawLive as projection on db.TaskInstanceAttributesRawLive;
     entity TaskInstanceContextRawLive as projection on db.TaskInstanceContextRawLive;
 
@@ -28,6 +27,8 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     entity WorkflowAttributesRawDB as projection on db.WorkflowAttributesRawDB;
     entity WorkflowContextRawDB as projection on db.WorkflowContextRawDB;
     entity TaskInstanceRawDB as projection on db.TaskInstanceRawDB;
+    entity TaskAttributesRawDB as projection on db.TaskAttributesRawDB;
+    entity TaskContextRawDB as projection on db.TaskContextRawDB;
 
 
     // TODO: *** NORMALIZED DATA exposure ***
@@ -45,7 +46,10 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     action transferWorkflowInstanceContextLiveToRawDB() returns object; // returns Integer
     action transferWorkflowInstanceAttributesLiveToRawDB() returns object; // returns Integer
     action transferWorkflowInstanceExecutionLogsLiveToRawDB() returns object; // returns Integer
-
+ 
+    action transferTaskInstanceLiveToRawDB() returns object; // returns Integer
+    action transferTaskInstanceContextLiveToRawDB() returns object; // returns Integer
+    action transferTaskInstanceAttributesLiveToRawDB() returns object; // returns Integer
 
     // *** TRANSFER Live API to NORMALIZED DB *** 
     action transferWorkflowInstanceAttributesLiveToNormDB() returns object; // returns Integer
