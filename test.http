@@ -15,6 +15,13 @@ Content-Type: application/json
 }
 
 
+### Transfer - ALL Tasks artifacts for ONE WF instance - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferTasksForWorklowInstance
+Content-Type: application/json
+
+{
+}
+
 # *************   LIVE   ****************
 
 ### Get Workflow instances - LIVE FROM API - (GETLIST)
@@ -48,7 +55,7 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceAttributesRawLi
 
 
 
-# *************   LOCAL DB   ****************
+# *************   GET WORKFLOWS - LOCAL DB   ****************
 
 ### Get stored DB Raw Workflow instances - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB

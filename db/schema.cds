@@ -34,6 +34,7 @@ entity WorkflowExecutionLogsRawDB {
 
 entity TaskInstanceRawDB {
   key id          : String;
+  workflowId      : String;
   OrgRawResponse  : String;
 }
 

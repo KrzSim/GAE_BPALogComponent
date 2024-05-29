@@ -5,6 +5,7 @@ const { callGetBpaApi } = require('./helper');
 const dotenv = require('dotenv');  
 const req = require("express/lib/request");
 const res = require("express/lib/response");
+const { response } = require("express");
 dotenv.config();
 const uri = process.env.BPA_CONNECTION_STRING;  // TODO: should we use this instead?
 // ---------------------------------------------------------------------------------
@@ -24,28 +25,94 @@ const findMainWorkflowsForDateRange = async (req,bpa_api,startDate,endDate) => {
 
 }
 
+const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId) => {
+    let sPath = "/workflow/rest/v1/task-instances?workflowInstanceId="+sWorkflowInstanceId
+    let responseTasks = await callGetBpaApi(req,bpa_api,sPath)
+
+    if (Object.keys(responseTasks).length === 0) {  // end condition, No tasks found
+        console.log("NO TASKS FOUND for Workflow: " + sWorkflowInstanceId)
+        return 
+    } 
+
+    // ------ WRITE TO DB ------ 
+    const { TaskInstanceRawDB, TaskContextRawDB, TaskAttributesRawDB } = cds.entities('bpamonitor.db') 
+
+    let i = 0;
+    while (responseTasks[i]) {
+        // For each task transfer header, Context, attributes
+        console.log(" "); console.log(" tasks loop i: " + i + " - responseTasks[i]: ", responseTasks[i])
+        let sTaskInstanceId = responseTasks[i].id
+
+        // HEADER
+        let wrappedJson = {
+            id: sTaskInstanceId,
+            workflowId: sWorkflowInstanceId,
+            OrgRawResponse: JSON.stringify(responseTasks[i])
+        }
+        let result = await UPSERT.into (TaskInstanceRawDB, [wrappedJson])
+        console.log("UPSERT TaskInstanceRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
+        console.log(" ")
+
+        // CONTEXT
+        let sPath = "/workflow/rest/v1/task-instances/"+sTaskInstanceId+"/context"
+        let responseContext = await callGetBpaApi(req,bpa_api,sPath)
+        console.log(" task context response: ", responseContext)
+        if (Object.keys(responseContext).length === 0) {  // end condition
+            console.log("  NO TASK CONTEXT FOUND for Task: " + sTaskInstanceId)
+            return 
+        } 
+        wrappedJson = {
+            id: sTaskInstanceId,
+            OrgRawResponse: JSON.stringify(responseContext)
+        }
+        result = await UPSERT.into (TaskContextRawDB, [wrappedJson])
+        console.log("UPSERT TaskContextRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
+        console.log(" ")
+
+        // ATTRIBUTES
+        sPath = "/workflow/rest/v1/task-instances/"+sTaskInstanceId+"/attributes"
+        let responseAttributes = await callGetBpaApi(req,bpa_api,sPath)
+        console.log(" task attributes response: ", responseAttributes)
+        if (Object.keys(responseAttributes).length === 0) {  // end condition
+            console.log("  NO TASK ATTRIBUTES FOUND for Task: " + sTaskInstanceId)
+            return 
+        } 
+        wrappedJson = {
+            id: sTaskInstanceId,
+            OrgRawResponse: JSON.stringify(responseAttributes)
+        }
+        result = await UPSERT.into (TaskAttributesRawDB, [wrappedJson])
+        console.log("UPSERT TaskAttributesRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
+        console.log(" ")
+
+        i++;
+    }
+}
+
 
 const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanceId) => {
     // TODO: traverse all children for one WF instance
+    console.log("-----------------------------------------------------------------------------------------")
     console.log("transferWorkflowInstanceAllArtifacts() - started")
     const mainFlowResponse = await getWorkflowSingleInstanceRawLive(req,bpa_api,sWorkflowInstanceId)
+    console.log("-> MAIN workflow id: " + mainFlowResponse.id + " , subject: " + mainFlowResponse.subject);
     console.log(" ");
-    console.log("MAIN workflow id: " + mainFlowResponse.id + " , subject: " + mainFlowResponse.subject);
 
     // *** Transfer all WF related for Main WF instance ***
-    let response = await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
-//    console.log(".... response", response); console.log(" ")
-    response = await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
-    response = await transferWorkflowInstanceAttributesLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
-    response = await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sWorkflowInstanceId)  
+    let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
+    response =      await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
+    response =      await transferWorkflowInstanceAttributesLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
+    response =      await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sWorkflowInstanceId)  
     console.log(" ")
 
     // *** Transfer all Tasks related for Main WF instance ***
-
+    const responseMainTasks = await transferTasksForWorklowInstance(req,bpa_api,sWorkflowInstanceId)
+    console.log(" ")
 
 
 //    console.log("transferWorkflowInstanceAllArtifacts() - WF children for parent WF: ", sWorkflowInstanceId)
 
+    const test = await recursiveFindWFChildren(req,bpa_api,sWorkflowInstanceId,0)
     // Find sub WF's 
 
     // -> for each WF transfer: 
@@ -65,7 +132,7 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
 }
 
 const recursiveFindWFChildren = async (req,bpa_api,sWorkflowInstanceId,numOfSpaces) => {
-    let stringWithSpaces = ' '.repeat(numOfSpaces*5);
+    let stringWithSpaces = ' '.repeat(numOfSpaces*4);
     numOfSpaces++
  
     const mainFlowResponse = await getWorkflowSingleInstanceRawLive(req,bpa_api,sWorkflowInstanceId)
@@ -81,7 +148,18 @@ const recursiveFindWFChildren = async (req,bpa_api,sWorkflowInstanceId,numOfSpac
     // Loop over found children
     let i = 0;
     while (childrenResponse[i]) {
-        console.log(stringWithSpaces + "loop i: " + i + " , childrenResponse id: " + childrenResponse[i].id)
+        let sChildWorkflowId = childrenResponse[i].id
+        console.log(stringWithSpaces + "loop i: " + i + " , childrenResponse id: " + sChildWorkflowId)
+
+        // *** Transfer all WF related for Main WF instance ***
+/*        let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId)
+        response =      await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sChildWorkflowId)
+        response =      await transferWorkflowInstanceAttributesLiveToRawDB(req,bpa_api,sChildWorkflowId)
+        response =      await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sChildWorkflowId)  
+
+        // TRANSFER TASK RELATED
+        const responseTasks = await transferTasksForWorklowInstance(req,bpa_api,sWorkflowInstanceId)
+*/
         await recursiveFindWFChildren(req,bpa_api,childrenResponse[i].id,numOfSpaces)
         i++
     }
@@ -97,8 +175,7 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
     const response = await callGetBpaApi(req,bpa_api,sPath)
 //    console.log("transferWorkflowInstanceLiveToRawDB() - response from Live API: ", response)
 
-    // ------ WRITE TO DB ------
-    const srv = await cds.connect.to("customBpaMonitor")   
+    // ------ WRITE TO DB ------ 
     const { WorkflowInstanceRawDB } = cds.entities('bpamonitor.db') 
 
     let wrappedJson = {
@@ -116,8 +193,7 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
     const response = await callGetBpaApi(req,bpa_api,sPath)
 //    console.log("transferWorkflowInstanceContextLiveToRawDB() - response from Live API: ", response)
 
-    // ------ WRITE TO DB ------
-    const srv = await cds.connect.to("customBpaMonitor")       
+    // ------ WRITE TO DB ------   
     const { WorkflowContextRawDB } = cds.entities('bpamonitor.db') 
 
     let wrappedJson = {
@@ -135,8 +211,7 @@ const transferWorkflowInstanceAttributesLiveToRawDB = async (req,bpa_api,sWorkfl
     const response = await callGetBpaApi(req,bpa_api,sPath)   
 //    console.log("transferWorkflowInstanceAttributesLiveToRawDB() - response from Live API: ", response) 
 
-    // ------ WRITE TO DB ------
-    const srv = await cds.connect.to("customBpaMonitor")       
+    // ------ WRITE TO DB ------    
     const { WorkflowAttributesRawDB } = cds.entities('bpamonitor.db') 
 
     let wrappedJson = {
@@ -154,8 +229,7 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
     const response = await callGetBpaApi(req,bpa_api,sPath)
 //    console.log("transferWorkflowExecutionLogsLiveToRawDB() - response from Live API: ", response)
 
-    // ------ WRITE TO DB ------
-    const srv = await cds.connect.to("customBpaMonitor")       
+    // ------ WRITE TO DB ------     
     const { WorkflowExecutionLogsRawDB } = cds.entities('bpamonitor.db') 
 
     let wrappedJson = {
@@ -176,8 +250,7 @@ const transferTaskInstanceLiveToRawDB = async (req,bpa_api,sTaskInstanceId) => {
     const response = await callGetBpaApi(req,bpa_api,sPath)
     console.log("transferTaskInstanceLiveToRawDB() - response from Live API: ", response)
 
-    // ------ WRITE TO DB ------
-    const srv = await cds.connect.to("customBpaMonitor")   
+    // ------ WRITE TO DB ------ 
     const { TaskInstanceRawDB } = cds.entities('bpamonitor.db') 
 
     let wrappedJson = {
@@ -502,14 +575,24 @@ module.exports = cds.service.impl(async function() {
     // *****************   MAIN LOAD METHODS   *****************
 
     this.on('transferWorkflowInstanceAllArtifacts', async(req)=>{
-        transferWorkflowInstanceAllArtifacts(req,bpa_api,"9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6")
+//        transferWorkflowInstanceAllArtifacts(req,bpa_api,"9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6")
+//        transferWorkflowInstanceAllArtifacts(req,bpa_api,"f132e47b-0ead-11ef-a499-eeee0a9946ac") // sub WF type 2 approval
+        transferWorkflowInstanceAllArtifacts(req,bpa_api,"eb47d866-0ead-11ef-9664-eeee0a86b688") // MAIN WF, "businessKey": "SD_0062680857"
+        
     });
 
+
+    // *** Helper methods ***
     this.on('recursiveFindWFChildren', async(req)=>{
         recursiveFindWFChildren(req,bpa_api,"9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6",0)
 //        recursiveFindWFChildren(req,bpa_api,"9c657538-fbf8-11ee-a9ad-eeee0a85e4e6")
         
     });
+
+    this.on('transferTasksForWorklowInstance', async(req)=>{
+        transferTasksForWorklowInstance(req,bpa_api,"a29af7a1-fbf8-11ee-886f-eeee0a9620a6")
+    });
+    
 
     // ************ MISC TESTS **********
     // test open Type

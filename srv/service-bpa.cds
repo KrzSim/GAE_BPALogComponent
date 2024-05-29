@@ -58,9 +58,8 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     // *** MAIN LOAD ACTIONS *** 
     action transferWorkflowInstanceAllArtifacts() returns object;
-
     action recursiveFindWFChildren() returns object;
-    
+    action transferTasksForWorklowInstance() returns object;
 
 //    function getWorkflowInstances() returns many db.Workflow_types.WorkflowInstance;
 
