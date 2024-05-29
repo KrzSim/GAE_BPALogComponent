@@ -22,15 +22,75 @@ const findMainWorkflowsForDateRange = async (req,bpa_api,startDate,endDate) => {
         await transferWorkflowInstanceAllArtifacts(req,bpa_api,sWorkflowInstanceId)
 
 */
-
 }
+
+const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanceId) => {
+    // TODO: traverse all children for one WF instance
+    console.log("-----------------------------------------------------------------------------------------")
+    console.log("transferWorkflowInstanceAllArtifacts() - started")
+    const mainFlowResponse = await getWorkflowSingleInstanceRawLive(req,bpa_api,sWorkflowInstanceId)
+    console.log("*** MAIN workflow id: " + mainFlowResponse.id + " , subject: " + mainFlowResponse.subject);
+    console.log(" ");
+
+    // *** Transfer all WF related for Main WF instance ***
+    let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
+    response =      await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
+    response =      await transferWorkflowInstanceAttributesLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
+    response =      await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sWorkflowInstanceId)  
+    console.log(" ")
+
+    // *** Transfer all Tasks related for Main WF instance ***
+    const responseMainTasks = await transferTasksForWorklowInstance(req,bpa_api,sWorkflowInstanceId)
+    console.log(" ")
+
+    // *** Find sub WF's and for each WF transfer: Header, Context,Attributes,Execution logs, Tasks
+    const responseSubWfHandling = await recursiveFindAndTransferWFChildren(req,bpa_api,sWorkflowInstanceId,0)
+
+    return 0
+}
+
+const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceId,numOfSpaces) => {
+    let stringWithSpaces = ' '.repeat(numOfSpaces*4);
+    numOfSpaces++
+ 
+    const mainFlowResponse = await getWorkflowSingleInstanceRawLive(req,bpa_api,sWorkflowInstanceId)
+    var sPath = "/workflow/rest/v1/workflow-instances?parentInstanceId=" + sWorkflowInstanceId + "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED"
+    var childrenResponse = await callGetBpaApi(req,bpa_api,sPath) 
+
+    if (Object.keys(childrenResponse).length === 0) {  // end condition, something like no children left
+        console.log(stringWithSpaces + "Current WF id: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' -> NO MORE CHILDREN FOUND")
+        return 
+    } 
+    console.log(stringWithSpaces + "Current WF id: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' -> Recursion on-going, " + childrenResponse.length + " children were found: ")  // , childrenResponse)
+
+    // Loop over found children
+    let i = 0;
+    while (childrenResponse[i]) {
+        let sChildWorkflowId = childrenResponse[i].id
+        console.log(stringWithSpaces + "loop i: " + i + " , childrenResponse id: " + sChildWorkflowId)
+
+        // *** Transfer all WF related for WF instance ***
+        let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId,sWorkflowInstanceId)
+        response =      await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sChildWorkflowId)
+        response =      await transferWorkflowInstanceAttributesLiveToRawDB(req,bpa_api,sChildWorkflowId)
+        response =      await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sChildWorkflowId)  
+
+        // *** Transfer all Task related for WF instance ***
+        const responseTasks = await transferTasksForWorklowInstance(req,bpa_api,sChildWorkflowId)
+
+        await recursiveFindAndTransferWFChildren(req,bpa_api,childrenResponse[i].id,numOfSpaces)
+        i++
+    }
+    console.log("  ")
+}
+
 
 const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId) => {
     let sPath = "/workflow/rest/v1/task-instances?workflowInstanceId="+sWorkflowInstanceId
     let responseTasks = await callGetBpaApi(req,bpa_api,sPath)
 
     if (Object.keys(responseTasks).length === 0) {  // end condition, No tasks found
-        console.log("NO TASKS FOUND for Workflow: " + sWorkflowInstanceId)
+        console.log("-> NO TASKS FOUND for Workflow: " + sWorkflowInstanceId)
         return 
     } 
 
@@ -90,86 +150,9 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId) 
 }
 
 
-const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanceId) => {
-    // TODO: traverse all children for one WF instance
-    console.log("-----------------------------------------------------------------------------------------")
-    console.log("transferWorkflowInstanceAllArtifacts() - started")
-    const mainFlowResponse = await getWorkflowSingleInstanceRawLive(req,bpa_api,sWorkflowInstanceId)
-    console.log("-> MAIN workflow id: " + mainFlowResponse.id + " , subject: " + mainFlowResponse.subject);
-    console.log(" ");
-
-    // *** Transfer all WF related for Main WF instance ***
-    let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
-    response =      await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
-    response =      await transferWorkflowInstanceAttributesLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
-    response =      await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sWorkflowInstanceId)  
-    console.log(" ")
-
-    // *** Transfer all Tasks related for Main WF instance ***
-    const responseMainTasks = await transferTasksForWorklowInstance(req,bpa_api,sWorkflowInstanceId)
-    console.log(" ")
-
-
-//    console.log("transferWorkflowInstanceAllArtifacts() - WF children for parent WF: ", sWorkflowInstanceId)
-
-    const test = await recursiveFindWFChildren(req,bpa_api,sWorkflowInstanceId,0)
-    // Find sub WF's 
-
-    // -> for each WF transfer: 
-    //    Header
-   
-    //    Context
-
-    //    Attributes
-
-
-    //    Execution logs
-    
-    //    Find task
-
-
-
-}
-
-const recursiveFindWFChildren = async (req,bpa_api,sWorkflowInstanceId,numOfSpaces) => {
-    let stringWithSpaces = ' '.repeat(numOfSpaces*4);
-    numOfSpaces++
- 
-    const mainFlowResponse = await getWorkflowSingleInstanceRawLive(req,bpa_api,sWorkflowInstanceId)
-    var sPath = "/workflow/rest/v1/workflow-instances?parentInstanceId=" + sWorkflowInstanceId + "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED"
-    var childrenResponse = await callGetBpaApi(req,bpa_api,sPath) 
-
-    if (Object.keys(childrenResponse).length === 0) {  // end condition, something like no children left
-        console.log(stringWithSpaces + "Current WF id: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' -> NO MORE CHILDREN FOUND")
-        return 
-    } 
-    console.log(stringWithSpaces + "Current WF id: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' -> Recursion on-going, " + childrenResponse.length + " children were found: ")  // , childrenResponse)
-
-    // Loop over found children
-    let i = 0;
-    while (childrenResponse[i]) {
-        let sChildWorkflowId = childrenResponse[i].id
-        console.log(stringWithSpaces + "loop i: " + i + " , childrenResponse id: " + sChildWorkflowId)
-
-        // *** Transfer all WF related for Main WF instance ***
-/*        let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId)
-        response =      await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sChildWorkflowId)
-        response =      await transferWorkflowInstanceAttributesLiveToRawDB(req,bpa_api,sChildWorkflowId)
-        response =      await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sChildWorkflowId)  
-
-        // TRANSFER TASK RELATED
-        const responseTasks = await transferTasksForWorklowInstance(req,bpa_api,sWorkflowInstanceId)
-*/
-        await recursiveFindWFChildren(req,bpa_api,childrenResponse[i].id,numOfSpaces)
-        i++
-    }
-    console.log("  ")
-}
-
-
 // WORKFLOW
 
-const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId) => {
+const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,sParentWorkflowId) => {
     // ------ READ from LIVE API ------
     let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/"
     const response = await callGetBpaApi(req,bpa_api,sPath)
@@ -180,6 +163,7 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
 
     let wrappedJson = {
         id: sWorkflowInstanceId,
+        parentWorkflowId: sParentWorkflowId,
         OrgRawResponse: JSON.stringify(response)
     }
     const result = await UPSERT.into (WorkflowInstanceRawDB, [wrappedJson])
@@ -583,9 +567,9 @@ module.exports = cds.service.impl(async function() {
 
 
     // *** Helper methods ***
-    this.on('recursiveFindWFChildren', async(req)=>{
-        recursiveFindWFChildren(req,bpa_api,"9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6",0)
-//        recursiveFindWFChildren(req,bpa_api,"9c657538-fbf8-11ee-a9ad-eeee0a85e4e6")
+    this.on('recursiveFindAndTransferWFChildren', async(req)=>{
+        recursiveFindAndTransferWFChildren(req,bpa_api,"9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6",0)
+//        recursiveFindAndTransferWFChildren(req,bpa_api,"9c657538-fbf8-11ee-a9ad-eeee0a85e4e6")
         
     });
 

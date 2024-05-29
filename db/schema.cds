@@ -4,8 +4,10 @@ namespace bpamonitor.db;
 // ****** Entities for Raw log data in HANA DB *********
 
 entity WorkflowInstanceRawDB {
-  key id          : String;
-  OrgRawResponse  : String;
+  key id            : String;
+  parentWorkflowId  : String;
+// should we consider adding rootWorkflowId here? to make selection easier/faster?  
+  OrgRawResponse    : String;
 }
 
 entity WorkflowAttributesRawDB {
