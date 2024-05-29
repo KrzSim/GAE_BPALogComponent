@@ -3,6 +3,16 @@
 // -----------------------------------------
 
 
+
+/** Hierarchically organized Code List for Genres */
+/* entity Genres : sap.common.CodeList {
+  key ID   : Integer;
+  parent   : Association to Genres;
+  children : Composition of many Genres on children.parent = $self;
+} */
+
+// ***********
+
 /*    // Iterate max 5 levels down for recursively finding WF children ???
     // For each list of WF 's found (each "level" of workflows): find direct related entities + related task list + sub WF list
     let i = 0

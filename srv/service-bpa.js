@@ -44,7 +44,7 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
     console.log(" ")
 
     // *** Transfer all Tasks related for Main WF instance ***
-    
+
 
 
 //    console.log("transferWorkflowInstanceAllArtifacts() - WF children for parent WF: ", sWorkflowInstanceId)
@@ -109,7 +109,7 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
     }
     const result = await UPSERT.into (WorkflowInstanceRawDB, [wrappedJson])
     console.log("UPSERT WorkflowInstanceRawDB " + sWorkflowInstanceId + " to Raw DB: ", result)
-    return result
+    return 0
 } 
 
 const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId) => {
@@ -128,7 +128,7 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
     }
     const result =  await UPSERT.into (WorkflowContextRawDB, [wrappedJson])
     console.log("UPSERT WorkflowContext " + sWorkflowInstanceId + " to Raw DB: ", result)
-    return result
+    return 0
 }
 
 const transferWorkflowInstanceAttributesLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId) => {
@@ -147,7 +147,7 @@ const transferWorkflowInstanceAttributesLiveToRawDB = async (req,bpa_api,sWorkfl
     }
     const result = await UPSERT.into (WorkflowAttributesRawDB, [wrappedJson])
     console.log("UPSERT WorkflowAttributes " + sWorkflowInstanceId + " to Raw DB: ", result)
-    return result
+    return 0
 }
 
 const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId) => {
@@ -166,7 +166,7 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
     }
     const result = await UPSERT.into (WorkflowExecutionLogsRawDB, [wrappedJson])
     console.log("UPSERT WorkflowExecutionLogsRawDB " + sWorkflowInstanceId + " to Raw DB: ", result)
-    return result
+    return 0
 }
 
 
@@ -262,6 +262,7 @@ const transferWorkflowInstanceExecutionLogsLiveToNormDB = async (req,bpa_api,sWo
 
 //*****************************************************************************************
 
+// --- WORKFLOWS GET
 const getWorkflowInstancesRawLive = async (req,bpa_api) => {
 //    console.log("    entered getWorkflowInstancesRawLive");
     let sPath = "/workflow/rest/v1/workflow-instances"
@@ -300,24 +301,32 @@ const getWorkflowInstanceExecutionLogRawLive = async (req,bpa_api,sWorkflowInsta
     return response
 }
 
+// --- TASKS GET
+
 const getTaskInstancesRawLive = async (req,bpa_api) => {
     let sPath = "/workflow/rest/v1/task-instances"
     const response = await callGetBpaApi(req,bpa_api,sPath)
 
+    console.log("response: ", response)
     return response
 }
 
-const getTaskInstanceContextRawLive = async (req,bpa_api) => {
+const getTaskSingleInstanceRawLive = async (req,bpa_api,sTaskInstanceId) => {
+    console.log("    entered getTaskSingleInstanceRawLive");
+    let sPath = "/workflow/rest/v1/task-instances/" + sTaskInstanceId
+    const response = await callGetBpaApi(req,bpa_api,sPath)
+
+    console.log("response: ", response)
+    return response
+}
+
+
+const getTaskInstanceContextRawLive = async (req,bpa_api,sTaskInstanceId) => {
     console.log("    entered getTaskInstanceContextRawLive");
-    const response = await bpa_api.send({
-        method: "GET",
-        path: `/workflow/rest/v1/task-instances/675ed1b1-5d09-11ee-96d6-eeee0a8805c0/context`,
-        headers: {
-            "DataServiceVersion": "2.0",
-            "Accept": "application/json",
-            "Content-Type": "application/json"
-        },
-    })
+    let sPath = "/workflow/rest/v1/task-instances/" + sTaskInstanceId + "/context"
+    const response = await callGetBpaApi(req,bpa_api,sPath)
+
+    console.log("response: ", response)
     return response
 }
 
@@ -326,16 +335,7 @@ const getTaskInstanceAttributesRawLive = async (req,bpa_api,sTaskInstanceId) => 
     let sPath = "/workflow/rest/v1/task-instances/" + sTaskInstanceId + "/attributes"
     const response = await callGetBpaApi(req,bpa_api,sPath)
 
-/*    const response = await bpa_api.send({
-        method: "GET",
-//        path: `/workflow/rest/v1/task-instances/675ed1b1-5d09-11ee-96d6-eeee0a8805c0/attributes`,
-        path: sPath,
-        headers: {
-            "DataServiceVersion": "2.0",
-            "Accept": "application/json",
-            "Content-Type": "application/json"
-        },
-    }) */
+    console.log("response: ", response)
     return response
 }
 
@@ -370,16 +370,22 @@ module.exports = cds.service.impl(async function() {
 
     // ****
 
-    this.on('READ', 'TaskInstanceRawLive', async req => {
+    this.on('READ', 'TaskInstancesRawLive', async req => {
         return await getTaskInstancesRawLive(req,bpa_api)
       });
 
-    this.on('READ', 'TaskInstanceContextRawLive', async req => {
-        return await getTaskInstanceContextRawLive(req,bpa_api)
+    this.on('READ', 'TaskSingleInstanceRawLive', async req => {
+        return await getTaskSingleInstanceRawLive(req,bpa_api,"ed6ac5f5-f25a-11ee-b378-eeee0a979ac3")
+    });
+
+
+      this.on('READ', 'TaskInstanceContextRawLive', async req => {
+        return await getTaskInstanceContextRawLive(req,bpa_api,"ed6ac5f5-f25a-11ee-b378-eeee0a979ac3")
     });
 
     // NOTE !!!: NEED TO FIND TASK isntance ID 
     this.on('READ', 'TaskInstanceAttributesRawLive', async req => {
+        // ed6ac5f5-f25a-11ee-b378-eeee0a979ac3
         return await getTaskInstanceAttributesRawLive(req,bpa_api,"2b886e44-8959-11ee-9abd-eeee0a892602")
     });
 

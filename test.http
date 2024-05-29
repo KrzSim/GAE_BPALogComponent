@@ -35,7 +35,13 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawLive/46f
 
 
 ### Get Task instances - LIVE FROM API - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawLive
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstancesRawLive
+
+### Get Task instance - LIVE FROM API - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskSingleInstanceRawLive
+
+### Get Task instance Context - LIVE FROM API - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceContextRawLive
 
 ### Get Task instance Attributes - LIVE FROM API - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceAttributesRawLive

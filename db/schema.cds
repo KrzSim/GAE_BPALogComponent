@@ -3,26 +3,6 @@ namespace bpamonitor.db;
 
 // ****** Entities for Raw log data in HANA DB *********
 
-/* entity WorkflowInstanceRawDB {
-    key id              : String;
-    definitionId        : String;
-    definitionVersion   : String;
-    subject             : String;
-    status              : String; // "RUNNING",
-    businessKey         : String;
-    parentInstanceId    : String;
-    rootInstanceId      : String;
-    applicationScope    : String;
-    projectId           : String; // "eu10.tse-dev-eu10.davidformlinks",
-    projectVersion      : String; // "1.0.1",
-    startedBy           : String; 
-    completedAt         : String; // null or timestamp "2024-04-15T08:29:29.386Z" 
-    startedAt           : String; // "2024-04-15T08:29:29.386Z"
-    attributes          : Association to many WorkflowAttributesRawDB on attributes.workflow = $self;     
-    WFcontext           : Association to WorkflowContextRawDB on WFcontext.workflow = $self; 
-    executionLog        : Association to many WorkflowExecutionLogsRawDB on executionLog.workflow = $self;   
-}  */
-
 entity WorkflowInstanceRawDB {
   key id          : String;
   OrgRawResponse  : String;
@@ -49,6 +29,21 @@ entity WorkflowContextRawDB {
 @open
 entity WorkflowExecutionLogsRawDB {
   key workflow    : Association to WorkflowInstanceRawDB;
+  OrgRawResponse  : String;
+}
+
+entity TaskInstanceRawDB {
+  key id          : String;
+  OrgRawResponse  : String;
+}
+
+entity TaskAttributesRawDB {
+  key id          : String;
+  OrgRawResponse  : String;
+}
+
+entity TaskContextRawDB {
+  key id          : String;
   OrgRawResponse  : String;
 }
 
@@ -109,7 +104,7 @@ entity WorkflowExecutionLogsNormDB {
   taskId              : String;
 }
 
-entity TaskInstanceRawDB {
+entity TaskInstanceNormDB {
     key id              : String;
     activityId          : String;
     definitionId        : String;
@@ -135,19 +130,14 @@ entity TaskInstanceRawDB {
 
 
 /*
-entity TaskContextRawDB {
+entity TaskContextNormDB {
 
 }
 */
 
 
-/** Hierarchically organized Code List for Genres */
-/* entity Genres : sap.common.CodeList {
-  key ID   : Integer;
-  parent   : Association to Genres;
-  children : Composition of many Genres on children.parent = $self;
-} */
 
+// ********************************************************************
 // ****** Entities for LIVE reading via API in event handlers *********
 
 @cds.persistence.skip
@@ -193,6 +183,18 @@ entity TaskInstanceRawLive {
         recipientGroups : array of String;
 
 }
+
+// TODO: create Task attriutes and context "RawLive" entities
+@cds.persistence.skip
+entity TaskInstanceAttributesRawLive {
+  misc: String;
+}
+
+@cds.persistence.skip
+entity TaskInstanceContextRawLive {
+  misc: String;
+} 
+
 
 
 // Note - Open Type!!! The Node.js runtime currently only supports the feature for actions via REST. 
