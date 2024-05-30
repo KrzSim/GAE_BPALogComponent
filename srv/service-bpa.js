@@ -100,7 +100,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId) 
     let i = 0;
     while (responseTasks[i]) {
         // For each task transfer header, Context, attributes
-        console.log(" "); console.log(" tasks loop i: " + i + " - responseTasks[i]: ", responseTasks[i])
+//        console.log(" "); console.log(" tasks loop i: " + i + " - responseTasks[i]: ", responseTasks[i])
         let sTaskInstanceId = responseTasks[i].id
 
         // HEADER
@@ -116,7 +116,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId) 
         // CONTEXT
         let sPath = "/workflow/rest/v1/task-instances/"+sTaskInstanceId+"/context"
         let responseContext = await callGetBpaApi(req,bpa_api,sPath)
-        console.log(" task context response: ", responseContext)
+//        console.log(" task context response: ", responseContext)
         if (Object.keys(responseContext).length === 0) {  // end condition
             console.log("  NO TASK CONTEXT FOUND for Task: " + sTaskInstanceId)
             return 
@@ -186,6 +186,11 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
     }
     const result =  await UPSERT.into (WorkflowContextRawDB, [wrappedJson])
     console.log("UPSERT WorkflowContext " + sWorkflowInstanceId + " to Raw DB: ", result)
+
+    // Write length information
+    console.log(" ")
+    console.log("  ------> CONTEXT LOG JSON.stringify(response).length: <------", JSON.stringify(response).length);
+    console.log(" ")    
     return 0
 }
 
@@ -222,6 +227,12 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
     }
     const result = await UPSERT.into (WorkflowExecutionLogsRawDB, [wrappedJson])
     console.log("UPSERT WorkflowExecutionLogsRawDB " + sWorkflowInstanceId + " to Raw DB: ", result)
+
+    // Write length information
+    console.log(" ")
+    console.log("  ------> EXECUTION LOG JSON.stringify(response).length: <------", JSON.stringify(response).length);
+    console.log(" ")
+
     return 0
 }
 
@@ -232,7 +243,7 @@ const transferTaskInstanceLiveToRawDB = async (req,bpa_api,sTaskInstanceId) => {
     // ------ READ from LIVE API ------
     let sPath = "/workflow/rest/v1/task-instances/" + sTaskInstanceId + "/"
     const response = await callGetBpaApi(req,bpa_api,sPath)
-    console.log("transferTaskInstanceLiveToRawDB() - response from Live API: ", response)
+//    console.log("transferTaskInstanceLiveToRawDB() - response from Live API: ", response)
 
     // ------ WRITE TO DB ------ 
     const { TaskInstanceRawDB } = cds.entities('bpamonitor.db') 
@@ -250,7 +261,7 @@ const transferTaskInstanceContextLiveToRawDB = async (req,bpa_api,sTaskInstanceI
     // ------ READ from LIVE API ------
     let sPath = "/workflow/rest/v1/task-instances/" + sTaskInstanceId + "/context"
     const response = await callGetBpaApi(req,bpa_api,sPath)
-    console.log("transferTaskInstanceContextLiveToRawDB() - response from Live API: ", response)
+//    console.log("transferTaskInstanceContextLiveToRawDB() - response from Live API: ", response)
 
     // ------ WRITE TO DB ------
     const srv = await cds.connect.to("customBpaMonitor")   
@@ -269,7 +280,7 @@ const transferTaskInstanceAttributesLiveToRawDB = async (req,bpa_api,sTaskInstan
     // ------ READ from LIVE API ------
     let sPath = "/workflow/rest/v1/task-instances/" + sTaskInstanceId + "/attributes"
     const response = await callGetBpaApi(req,bpa_api,sPath)
-    console.log("transferTaskInstanceAttributesLiveToRawDB() - response from Live API: ", response)
+//    console.log("transferTaskInstanceAttributesLiveToRawDB() - response from Live API: ", response)
 
     if (Object.keys(response).length === 0) {  // response empty, dont update anything
         console.log("  EMPTY RESPONSE ! - transferTaskInstanceAttributesLiveToRawDB()")
