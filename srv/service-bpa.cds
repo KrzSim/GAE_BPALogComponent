@@ -54,7 +54,7 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     // *** TRANSFER Live API to NORMALIZED DB *** 
     action transferWorkflowInstanceAttributesLiveToNormDB() returns object; // returns Integer
     action transferWorkflowInstanceExecutionLogsLiveToNormDB() returns object; // returns Integer
-
+        
 
     // *** MAIN LOAD ACTIONS *** 
     action transferWorkflowInstanceAllArtifacts(mainWorkflowId : String) returns object;
