@@ -172,25 +172,39 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
 } 
 
 const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId) => {
+    const { WorkflowContextRawDB } = cds.entities('bpamonitor.db') 
     // ------ READ from LIVE API ------
     let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/context"
     const response = await callGetBpaApi(req,bpa_api,sPath)
 //    console.log("transferWorkflowInstanceContextLiveToRawDB() - response from Live API: ", response)
 
-    // ------ WRITE TO DB ------   
-    const { WorkflowContextRawDB } = cds.entities('bpamonitor.db') 
-
-    let wrappedJson = {
-        workflow_id: sWorkflowInstanceId,
-        orgRawResponse: JSON.stringify(response)
-    }
-    const result =  await UPSERT.into (WorkflowContextRawDB, [wrappedJson])
-    console.log("UPSERT WorkflowContext " + sWorkflowInstanceId + " to Raw DB: ", result)
-
-    // Write length information
+// Write length information
     console.log(" ")
     console.log("  ------> CONTEXT LOG JSON.stringify(response).length: <------", JSON.stringify(response).length);
-    console.log(" ")    
+
+// test split
+    const nChunkSize = 5000
+    let remainingResponseLength = JSON.stringify(response).length
+
+var splitResponse = JSON.stringify(response).match(/(.{1,5000})/g)
+//console.log("b: ", b)
+
+let nCounter = 0;
+while (remainingResponseLength > 0) {
+        // ------ WRITE TO DB ------   
+        let wrappedJson = {
+            workflow_id     : sWorkflowInstanceId,
+            counter         : nCounter,
+            orgRawResponse  : splitResponse[nCounter]     // JSON.stringify(response)
+        }
+        const result =  await UPSERT.into (WorkflowContextRawDB, [wrappedJson])
+        console.log("UPSERT WorkflowContext " + sWorkflowInstanceId + " - " + nCounter + " to Raw DB: ", result)
+        remainingResponseLength = remainingResponseLength - nChunkSize;
+        console.log("remainingResponseLength: ", remainingResponseLength);        
+        nCounter++
+    }
+
+
     return 0
 }
 

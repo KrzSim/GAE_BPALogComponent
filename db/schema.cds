@@ -24,12 +24,14 @@ entity WorkflowAttributesRawDB {
 
 entity WorkflowContextRawDB {
   key workflow    : Association to WorkflowInstanceRawDB;
-  orgRawResponse  : String(5000);
+  key counter     : Integer;  // TEST SPLIT  
+  orgRawResponse  : String(200); // TODO: CHANGE BACK TO 5000 !!!
 }
 
 //
 entity WorkflowExecutionLogsRawDB {
   key workflow    : Association to WorkflowInstanceRawDB;
+//  key counter     : Integer;  // TEST SPLIT
   orgRawResponse  : String(5000);
 }
 
