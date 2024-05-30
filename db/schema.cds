@@ -12,7 +12,7 @@ entity WorkflowInstanceRawDB {
 
 entity WorkflowAttributesRawDB {
   key workflow    : Association to WorkflowInstanceRawDB;
-  //key counter     : Integer;  // TODO
+  key counter     : Integer;  // TODO
   orgRawResponse  : String(5000);
 }
 

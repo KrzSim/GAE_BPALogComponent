@@ -218,15 +218,26 @@ const transferWorkflowInstanceAttributesLiveToRawDB = async (req,bpa_api,sWorkfl
     } 
 
     // ------ WRITE TO DB ------    
-    const { WorkflowAttributesRawDB } = cds.entities('bpamonitor.db') 
-
-    let wrappedJson = {
-        workflow_id: sWorkflowInstanceId,
-        orgRawResponse: JSON.stringify(response)
-    }
-    const result = await UPSERT.into (WorkflowAttributesRawDB, [wrappedJson])
-    console.log("UPSERT WorkflowAttributes " + sWorkflowInstanceId + " to Raw DB: ", result)
     console.log("  ------> ATTRIBUTES JSON.stringify(response).length: <------", JSON.stringify(response).length);
+    const { WorkflowAttributesRawDB } = cds.entities('bpamonitor.db') 
+    const nChunkSize = 5000
+    let remainingResponseLength = JSON.stringify(response).length
+    var splitResponse = JSON.stringify(response).match(/(.{1,5000})/g)
+
+    let nCounter = 0;
+    while (remainingResponseLength > 0) {
+
+        let wrappedJson = {
+            workflow_id     : sWorkflowInstanceId,
+            counter         : nCounter,
+            orgRawResponse  : splitResponse[nCounter]     // JSON.stringify(response)
+        }
+        const result = await UPSERT.into (WorkflowAttributesRawDB, [wrappedJson])
+        console.log("UPSERT WorkflowAttributes " + sWorkflowInstanceId + " - " + nCounter + " to Raw DB: ", result)
+        remainingResponseLength = remainingResponseLength - nChunkSize;        
+        if (remainingResponseLength > 0) { console.log("remainingResponseLength: ", remainingResponseLength) };  
+        nCounter++       
+    }
 
     return 0
 }
@@ -242,8 +253,6 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
     let i = 0;
     while (response[i]) {
         let sExecutionLogId = response[i].id
-        //console.log(" response[i]: ", response[i])
-
         let wrappedJson = {
             workflow_id     : sWorkflowInstanceId,
             id              : sExecutionLogId,
@@ -255,9 +264,6 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
 
         i++
     }
-
-    // Write length information
-    //console.log("  ------> EXECUTION LOG JSON.stringify(response).length: <------", JSON.stringify(response).length);
     console.log(" ")
 
     return 0
