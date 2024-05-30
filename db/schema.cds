@@ -4,15 +4,15 @@ namespace bpamonitor.db;
 // ****** Entities for Raw log data in HANA DB *********
 
 entity WorkflowInstanceRawDB {
-  key id            : String;
-  parentWorkflowId  : String;
+  key id            : String(36);
+  parentWorkflowId  : String(36);
 // should we consider adding rootWorkflowId here? to make selection easier/faster?  
-  OrgRawResponse    : String;
+  orgRawResponse    : String(5000);  // creates a NVARCHAR(5000), which is Unicode with max length 5000. TODO: Need to check if this is sufficient
 }
 
 entity WorkflowAttributesRawDB {
   key workflow    : Association to WorkflowInstanceRawDB;
-  OrgRawResponse  : String;
+  orgRawResponse  : String(5000);
 }
 
 // TODO: As context is very custom from flow to flow, consider:
@@ -22,46 +22,45 @@ entity WorkflowAttributesRawDB {
 //      !!! Challenge is that this fixates the flow: What if new variables are added in the flow???
 //        but maybe we can make it as generic as possible in the normalized version also?
 
-@open
 entity WorkflowContextRawDB {
   key workflow    : Association to WorkflowInstanceRawDB;
-  OrgRawResponse  : String;
+  orgRawResponse  : String(5000);
 }
 
-@open
+//
 entity WorkflowExecutionLogsRawDB {
   key workflow    : Association to WorkflowInstanceRawDB;
-  OrgRawResponse  : String;
+  orgRawResponse  : String(5000);
 }
 
 entity TaskInstanceRawDB {
-  key id          : String;
-  workflowId      : String;
-  OrgRawResponse  : String;
+  key id          :String(36);
+  workflowId      : String(36);
+  orgRawResponse  : String(5000);
 }
 
 entity TaskAttributesRawDB {
-  key id          : String;
-  OrgRawResponse  : String;
+  key id          : String(36);
+  orgRawResponse  : String(5000);
 }
 
 entity TaskContextRawDB {
-  key id          : String;
-  OrgRawResponse  : String;
+  key id          : String(36);
+  orgRawResponse  : String(5000);
 }
 
 
 // *******************  NORMALIZED ENTITIES  *********************
 
 entity WorkflowInstanceNormDB {
-    key id              : String;
-    definitionId        : String;
+    key id              : String(36);
+    definitionId        : String(64);
     definitionVersion   : String;
     subject             : String;
     status              : String; // "RUNNING",
     businessKey         : String;
-    parentInstanceId    : String;
-    rootInstanceId      : String;
+    parentInstanceId    : String(36);
+    rootInstanceId      : String(36);
     applicationScope    : String;
     projectId           : String; // "eu10.tse-dev-eu10.davidformlinks",
     projectVersion      : String; // "1.0.1",
@@ -75,7 +74,7 @@ entity WorkflowInstanceNormDB {
 
 entity WorkflowAttributesNormDB {
     key workflow  : Association to WorkflowInstanceNormDB;
-    key id      : String;
+    key id      : String(36);
     label       : String;
     type        : String;
     value       : String;
@@ -86,13 +85,13 @@ entity WorkflowContextNormDB { // TODO: challenge to normalize without adding cu
   key workflow    : Association to WorkflowInstanceNormDB;
 //  startEvent : String;
 //  custom: String;
-  OrgRawResponse  : String;
+  orgRawResponse  : String;
 }
 
 @open
 entity WorkflowExecutionLogsNormDB {
   key workflow        : Association to WorkflowInstanceNormDB;
-  key id              : String;
+  key id              : String(36);
   type                : String;
   timestamp           : String;
   referenceInstanceId : String;
@@ -108,7 +107,7 @@ entity WorkflowExecutionLogsNormDB {
 }
 
 entity TaskInstanceNormDB {
-    key id              : String;
+    key id              : String(36);
     activityId          : String;
     definitionId        : String;
     definitionVersion   : String;

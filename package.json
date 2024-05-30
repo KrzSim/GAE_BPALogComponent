@@ -37,6 +37,9 @@
           "destination": "sap_process_automation_service"
         }
       }           
+    },
+    "cdsc": {
+      "defaultStringLength": 255
     }
   }
 }

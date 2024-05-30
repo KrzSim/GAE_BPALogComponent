@@ -107,7 +107,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId) 
         let wrappedJson = {
             id: sTaskInstanceId,
             workflowId: sWorkflowInstanceId,
-            OrgRawResponse: JSON.stringify(responseTasks[i])
+            orgRawResponse: JSON.stringify(responseTasks[i])
         }
         let result = await UPSERT.into (TaskInstanceRawDB, [wrappedJson])
         console.log("UPSERT TaskInstanceRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
@@ -123,7 +123,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId) 
         } 
         wrappedJson = {
             id: sTaskInstanceId,
-            OrgRawResponse: JSON.stringify(responseContext)
+            orgRawResponse: JSON.stringify(responseContext)
         }
         result = await UPSERT.into (TaskContextRawDB, [wrappedJson])
         console.log("UPSERT TaskContextRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
@@ -139,7 +139,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId) 
         } 
         wrappedJson = {
             id: sTaskInstanceId,
-            OrgRawResponse: JSON.stringify(responseAttributes)
+            orgRawResponse: JSON.stringify(responseAttributes)
         }
         result = await UPSERT.into (TaskAttributesRawDB, [wrappedJson])
         console.log("UPSERT TaskAttributesRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
@@ -164,7 +164,7 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
     let wrappedJson = {
         id: sWorkflowInstanceId,
         parentWorkflowId: sParentWorkflowId,
-        OrgRawResponse: JSON.stringify(response)
+        orgRawResponse: JSON.stringify(response)
     }
     const result = await UPSERT.into (WorkflowInstanceRawDB, [wrappedJson])
     console.log("UPSERT WorkflowInstanceRawDB " + sWorkflowInstanceId + " to Raw DB: ", result)
@@ -182,7 +182,7 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
 
     let wrappedJson = {
         workflow_id: sWorkflowInstanceId,
-        OrgRawResponse: JSON.stringify(response)
+        orgRawResponse: JSON.stringify(response)
     }
     const result =  await UPSERT.into (WorkflowContextRawDB, [wrappedJson])
     console.log("UPSERT WorkflowContext " + sWorkflowInstanceId + " to Raw DB: ", result)
@@ -200,7 +200,7 @@ const transferWorkflowInstanceAttributesLiveToRawDB = async (req,bpa_api,sWorkfl
 
     let wrappedJson = {
         workflow_id: sWorkflowInstanceId,
-        OrgRawResponse: JSON.stringify(response)
+        orgRawResponse: JSON.stringify(response)
     }
     const result = await UPSERT.into (WorkflowAttributesRawDB, [wrappedJson])
     console.log("UPSERT WorkflowAttributes " + sWorkflowInstanceId + " to Raw DB: ", result)
@@ -218,7 +218,7 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
 
     let wrappedJson = {
         workflow_id: sWorkflowInstanceId,
-        OrgRawResponse: JSON.stringify(response)
+        orgRawResponse: JSON.stringify(response)
     }
     const result = await UPSERT.into (WorkflowExecutionLogsRawDB, [wrappedJson])
     console.log("UPSERT WorkflowExecutionLogsRawDB " + sWorkflowInstanceId + " to Raw DB: ", result)
@@ -239,7 +239,7 @@ const transferTaskInstanceLiveToRawDB = async (req,bpa_api,sTaskInstanceId) => {
 
     let wrappedJson = {
         id: sTaskInstanceId,
-        OrgRawResponse: JSON.stringify(response)
+        orgRawResponse: JSON.stringify(response)
     }
     const result = await UPSERT.into (TaskInstanceRawDB, [wrappedJson])
     console.log("UPSERT TaskInstanceRawDB " + sTaskInstanceId + " to Raw DB: ", result)
@@ -258,7 +258,7 @@ const transferTaskInstanceContextLiveToRawDB = async (req,bpa_api,sTaskInstanceI
 
     let wrappedJson = {
         id: sTaskInstanceId,
-        OrgRawResponse: JSON.stringify(response)
+        orgRawResponse: JSON.stringify(response)
     }
     const result = await UPSERT.into (TaskContextRawDB, [wrappedJson])
     console.log("UPSERT TaskContextRawDB " + sTaskInstanceId + " to Raw DB: ", result)
@@ -282,7 +282,7 @@ const transferTaskInstanceAttributesLiveToRawDB = async (req,bpa_api,sTaskInstan
 
     let wrappedJson = {
         id: sTaskInstanceId,
-        OrgRawResponse: JSON.stringify(response)
+        orgRawResponse: JSON.stringify(response)
     }
     const result = await UPSERT.into (TaskAttributesRawDB, [wrappedJson])
     console.log("UPSERT TaskAttributesRawDB " + sTaskInstanceId + " to Raw DB: ", result)
@@ -558,10 +558,16 @@ module.exports = cds.service.impl(async function() {
 
     // *****************   MAIN LOAD METHODS   *****************
 
-    this.on('transferWorkflowInstanceAllArtifacts', async(req)=>{
+    this.on('transferWorkflowInstanceAllArtifacts', async(req) => {
 //        transferWorkflowInstanceAllArtifacts(req,bpa_api,"9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6")
 //        transferWorkflowInstanceAllArtifacts(req,bpa_api,"f132e47b-0ead-11ef-a499-eeee0a9946ac") // sub WF type 2 approval
-        transferWorkflowInstanceAllArtifacts(req,bpa_api,"eb47d866-0ead-11ef-9664-eeee0a86b688") // MAIN WF, "businessKey": "SD_0062680857"
+//        transferWorkflowInstanceAllArtifacts(req,bpa_api,"eb47d866-0ead-11ef-9664-eeee0a86b688") // MAIN WF, "businessKey": "SD_0062680857"
+       // transferWorkflowInstanceAllArtifacts(req,bpa_api,"3436ed67-1e01-11ef-87e7-eeee0a8767af") // MAIN WF, Kaspers BIG approval flow "businessKey": "SD_0062875376"
+
+       let sMainWorkflowId = req.data.mainWorkflowId
+       console.log("ACTION HANDLER - transferWorkflowInstanceAllArtifacts(), sMainWorkflowId: ", sMainWorkflowId);
+       transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId) // MAIN WF, Kaspers BIG approval flow "businessKey": "SD_0062875376"
+
         
     });
 
