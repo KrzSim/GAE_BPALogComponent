@@ -3,15 +3,15 @@ namespace bpamonitor.db;
 
 // ****** Entities for Raw log data in HANA DB *********
 
-entity WorkflowInstanceRawDB {
+entity WFInstanceRawDB {
   key id            : String(36);
   parentWorkflowId  : String(36);
 // should we consider adding rootWorkflowId here? to make selection easier/faster?  
   orgRawResponse    : String(5000);  // creates a NVARCHAR(5000), which is Unicode with max length 5000. TODO: Need to check if this is sufficient
 }
 
-entity WorkflowAttributesRawDB {
-  key workflow    : Association to WorkflowInstanceRawDB;
+entity WFAttributesRawDB {
+  key workflow    : Association to WFInstanceRawDB;
   key counter     : Integer;  // TODO
   orgRawResponse  : String(5000);
 }
@@ -23,32 +23,32 @@ entity WorkflowAttributesRawDB {
 //      !!! Challenge is that this fixates the flow: What if new variables are added in the flow???
 //        but maybe we can make it as generic as possible in the normalized version also?
 
-entity WorkflowContextRawDB {
-  key workflow    : Association to WorkflowInstanceRawDB;
+entity WFContextRawDB {
+  key workflow    : Association to WFInstanceRawDB;
   key counter     : Integer;   
   orgRawResponse  : String(5000); // TODO: CHANGE BACK TO 5000 !!!
 }
 
 //
-entity WorkflowExecutionLogsRawDB {
-  key workflow    : Association to WorkflowInstanceRawDB;
+entity WFExecutionLogsRawDB {
+  key workflow    : Association to WFInstanceRawDB;
   key id          : String(36);
 //  key counter     : Integer;  // TEST SPLIT
   orgRawResponse  : String(5000);
 }
 
-entity TaskInstanceRawDB {
+entity TSInstanceRawDB {
   key id          :String(36);
   workflowId      : String(36);
   orgRawResponse  : String(5000);
 }
 
-entity TaskAttributesRawDB {
+entity TSAttributesRawDB {
   key id          : String(36);
   orgRawResponse  : String(5000);
 }
 
-entity TaskContextRawDB {
+entity TSContextRawDB {
   key id          : String(36);
   orgRawResponse  : String(5000);
 }
@@ -56,7 +56,7 @@ entity TaskContextRawDB {
 
 // *******************  NORMALIZED ENTITIES  *********************
 
-entity WorkflowInstanceNormDB {
+entity WFInstanceNormDB {
     key id              : String(36);
     definitionId        : String(64);
     definitionVersion   : String;
@@ -71,30 +71,30 @@ entity WorkflowInstanceNormDB {
     startedBy           : String; 
     completedAt         : String; // null or timestamp "2024-04-15T08:29:29.386Z" 
     startedAt           : String; // "2024-04-15T08:29:29.386Z"
-    attributes          : Association to many WorkflowAttributesNormDB on attributes.workflow = $self;     
-    WFcontext           : Association to WorkflowContextNormDB on WFcontext.workflow = $self; 
-    executionLog        : Association to many WorkflowExecutionLogsNormDB on executionLog.workflow = $self;   
+    attributes          : Association to many WFAttributesNormDB on attributes.workflow = $self;     
+    WFcontext           : Association to WFContextNormDB on WFcontext.workflow = $self; 
+    executionLog        : Association to many WFExecutionLogsNormDB on executionLog.workflow = $self;   
 }
 
-entity WorkflowAttributesNormDB {
-    key workflow  : Association to WorkflowInstanceNormDB;
+entity WFAttributesNormDB {
+    key workflow  : Association to WFInstanceNormDB;
     key id      : String(36);
     label       : String;
     type        : String;
     value       : String;
 }
 
-entity WorkflowContextNormDB { // TODO: challenge to normalize without adding custom fields directly, maybe som Key-value pair
+entity WFContextNormDB { // TODO: challenge to normalize without adding custom fields directly, maybe som Key-value pair
   //key id        : String;
-  key workflow    : Association to WorkflowInstanceNormDB;
+  key workflow    : Association to WFInstanceNormDB;
 //  startEvent : String;
 //  custom: String;
   orgRawResponse  : String;
 }
 
 @open
-entity WorkflowExecutionLogsNormDB {
-  key workflow        : Association to WorkflowInstanceNormDB;
+entity WFExecutionLogsNormDB {
+  key workflow        : Association to WFInstanceNormDB;
   key id              : String(36);
   type                : String;
   timestamp           : String;
@@ -129,7 +129,7 @@ entity TaskInstanceNormDB {
     dueDate             : Timestamp;
     workflowInstanceId  : String;
     workflowDefinitionId: String; 
-    workflow : Association to WorkflowInstanceRawDB; // on workflow.id = workflowInstanceId;
+    workflow : Association to WFInstanceRawDB; // on workflow.id = workflowInstanceId;
     recipientUsers : array of String;
     recipientGroups : array of String;
 }

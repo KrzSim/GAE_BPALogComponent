@@ -79,12 +79,6 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesRawDB
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogRawDB
 
 
-### Get stored DB Raw Workflow Attributes expand - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$expand=attributes
-
-### Get stored DB Raw Workflow Context expand - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$expand=WFcontext
-
 
 ### POST store DB Raw Workflow instance - (CREATE / UPDATE)
 POST http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB
@@ -121,7 +115,7 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskContextRawDB
 
 
 
-# ***************************   TRANSFER TESTS   ****************************
+# ***************************   SINGLE TRANSFER TESTS -> RAW DB  ****************************
 # -> TO RAW DB
 
 ### Transfer - WF instance - from Raw Live API to Raw DB storage 
@@ -173,6 +167,14 @@ Content-Type: application/json
 {
 }
 
+
+# ******************** GET FROM NORMALIZED DB **************************
+
+### TODO: Use this for NORM entities instead - Get stored DB Workflow Attributes expand - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$expand=attributes
+
+### TODO: Use this for NORM entities instead - Get stored DB Raw Workflow Context expand - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$expand=WFcontext
 
 
 

@@ -22,20 +22,20 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
 
     // *** RAW DATA DB API Read exposure *** 
-    entity WorkflowInstanceRawDB as projection on db.WorkflowInstanceRawDB;
-    entity WorkflowExecutionLogRawDB as projection on db.WorkflowExecutionLogsRawDB;
-    entity WorkflowAttributesRawDB as projection on db.WorkflowAttributesRawDB;
-    entity WorkflowContextRawDB as projection on db.WorkflowContextRawDB;
-    entity TaskInstanceRawDB as projection on db.TaskInstanceRawDB;
-    entity TaskAttributesRawDB as projection on db.TaskAttributesRawDB;
-    entity TaskContextRawDB as projection on db.TaskContextRawDB;
+    entity WorkflowInstanceRawDB as projection on db.WFInstanceRawDB;
+    entity WorkflowExecutionLogRawDB as projection on db.WFExecutionLogsRawDB;
+    entity WorkflowAttributesRawDB as projection on db.WFAttributesRawDB;
+    entity WorkflowContextRawDB as projection on db.WFContextRawDB;
+    entity TaskInstanceRawDB as projection on db.TSInstanceRawDB;
+    entity TaskAttributesRawDB as projection on db.TSAttributesRawDB;
+    entity TaskContextRawDB as projection on db.TSContextRawDB;
 
 
     // TODO: *** NORMALIZED DATA exposure ***
-    entity WorkflowInstanceNormDB as projection on db.WorkflowInstanceNormDB;
-    entity WorkflowExecutionLogNormDB as projection on db.WorkflowExecutionLogsNormDB;
-    entity WorkflowAttributesNormDB as projection on db.WorkflowAttributesNormDB;
-    entity WorkflowContextNormDB as projection on db.WorkflowContextNormDB;
+    entity WorkflowInstanceNormDB as projection on db.WFInstanceNormDB;
+    entity WorkflowExecutionLogNormDB as projection on db.WFExecutionLogsNormDB;
+    entity WorkflowAttributesNormDB as projection on db.WFAttributesNormDB;
+    entity WorkflowContextNormDB as projection on db.WFContextNormDB;
 
     @open
     type object {}; // test
