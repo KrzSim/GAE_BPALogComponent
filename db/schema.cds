@@ -3,7 +3,7 @@ namespace bpamonitor.db;
 
 // ****** Entities for Raw log data in HANA DB *********
 
-entity WFInstanceRawDB {
+entity WFHeaderRawDB {
   key id            : String(36);
   parentWorkflowId  : String(36);
 // should we consider adding rootWorkflowId here? to make selection easier/faster?  
@@ -11,7 +11,7 @@ entity WFInstanceRawDB {
 }
 
 entity WFAttributesRawDB {
-  key workflow    : Association to WFInstanceRawDB;
+  key workflow    : Association to WFHeaderRawDB;
   key counter     : Integer;  // TODO
   orgRawResponse  : String(5000);
 }
@@ -24,20 +24,20 @@ entity WFAttributesRawDB {
 //        but maybe we can make it as generic as possible in the normalized version also?
 
 entity WFContextRawDB {
-  key workflow    : Association to WFInstanceRawDB;
+  key workflow    : Association to WFHeaderRawDB;
   key counter     : Integer;   
   orgRawResponse  : String(5000); // TODO: CHANGE BACK TO 5000 !!!
 }
 
 //
 entity WFExecutionLogsRawDB {
-  key workflow    : Association to WFInstanceRawDB;
+  key workflow    : Association to WFHeaderRawDB;
   key id          : String(36);
 //  key counter     : Integer;  // TEST SPLIT
   orgRawResponse  : String(5000);
 }
 
-entity TSInstanceRawDB {
+entity TSHeaderRawDB {
   key id          :String(36);
   workflowId      : String(36);
   orgRawResponse  : String(5000);
@@ -56,7 +56,7 @@ entity TSContextRawDB {
 
 // *******************  NORMALIZED ENTITIES  *********************
 
-entity WFInstanceNormDB {
+entity WFHeaderNormDB {
     key id              : String(36);
     definitionId        : String(64);
     definitionVersion   : String;
@@ -77,7 +77,7 @@ entity WFInstanceNormDB {
 }
 
 entity WFAttributesNormDB {
-    key workflow  : Association to WFInstanceNormDB;
+    key workflow  : Association to WFHeaderNormDB;
     key id      : String(36);
     label       : String;
     type        : String;
@@ -86,7 +86,7 @@ entity WFAttributesNormDB {
 
 entity WFContextNormDB { // TODO: challenge to normalize without adding custom fields directly, maybe som Key-value pair
   //key id        : String;
-  key workflow    : Association to WFInstanceNormDB;
+  key workflow    : Association to WFHeaderNormDB;
 //  startEvent : String;
 //  custom: String;
   orgRawResponse  : String;
@@ -94,7 +94,7 @@ entity WFContextNormDB { // TODO: challenge to normalize without adding custom f
 
 @open
 entity WFExecutionLogsNormDB {
-  key workflow        : Association to WFInstanceNormDB;
+  key workflow        : Association to WFHeaderNormDB;
   key id              : String(36);
   type                : String;
   timestamp           : String;
@@ -110,7 +110,7 @@ entity WFExecutionLogsNormDB {
   taskId              : String;
 }
 
-entity TaskInstanceNormDB {
+entity TaskHeaderNormDB {
     key id              : String(36);
     activityId          : String;
     definitionId        : String;
@@ -129,7 +129,7 @@ entity TaskInstanceNormDB {
     dueDate             : Timestamp;
     workflowInstanceId  : String;
     workflowDefinitionId: String; 
-    workflow : Association to WFInstanceRawDB; // on workflow.id = workflowInstanceId;
+    workflow : Association to WFHeaderRawDB; // on workflow.id = workflowInstanceId;
     recipientUsers : array of String;
     recipientGroups : array of String;
 }
