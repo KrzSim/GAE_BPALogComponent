@@ -1,4 +1,4 @@
-using { bpamonitor.db as db } from '../db/schema';
+using { bpamon.db as db } from '../db/schema';
 //using { Workflow as external } from './external/SPA_Workflow_Runtime_API_spec';
 
 

@@ -95,7 +95,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId) 
     } 
 
     // ------ WRITE TO DB ------ 
-    const { TSHeaderRawDB, TSContextRawDB, TSAttributesRawDB } = cds.entities('bpamonitor.db') 
+    const { TSHeaderRawDB, TSContextRawDB, TSAttributesRawDB } = cds.entities('bpamon.db') 
 
     let i = 0;
     while (responseTasks[i]) {
@@ -159,7 +159,7 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
 //    console.log("transferWorkflowInstanceLiveToRawDB() - response from Live API: ", response)
 
     // ------ WRITE TO DB ------ 
-    const { WFHeaderRawDB } = cds.entities('bpamonitor.db') 
+    const { WFHeaderRawDB } = cds.entities('bpamon.db') 
 
     let wrappedJson = {
         id: sWorkflowInstanceId,
@@ -183,7 +183,7 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
     console.log(" ")
     console.log("  ------> CONTEXT LOG JSON.stringify(response).length: <------", JSON.stringify(response).length);
 
-    const { WFContextRawDB } = cds.entities('bpamonitor.db') 
+    const { WFContextRawDB } = cds.entities('bpamon.db') 
     const nChunkSize = 5000
     let remainingResponseLength = JSON.stringify(response).length
     var splitResponse = JSON.stringify(response).match(/(.{1,5000})/g)
@@ -219,7 +219,7 @@ const transferWorkflowInstanceAttributesLiveToRawDB = async (req,bpa_api,sWorkfl
 
     // ------ WRITE TO DB ------    
     console.log("  ------> ATTRIBUTES JSON.stringify(response).length: <------", JSON.stringify(response).length);
-    const { WFAttributesRawDB } = cds.entities('bpamonitor.db') 
+    const { WFAttributesRawDB } = cds.entities('bpamon.db') 
     const nChunkSize = 5000
     let remainingResponseLength = JSON.stringify(response).length
     var splitResponse = JSON.stringify(response).match(/(.{1,5000})/g)
@@ -248,7 +248,7 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
     const response = await callGetBpaApi(req,bpa_api,sPath)
 
     // ------ WRITE TO DB ------     
-    const { WFExecutionLogsRawDB } = cds.entities('bpamonitor.db') 
+    const { WFExecutionLogsRawDB } = cds.entities('bpamon.db') 
 
     let i = 0;
     while (response[i]) {
@@ -279,7 +279,7 @@ const transferTaskInstanceLiveToRawDB = async (req,bpa_api,sTaskInstanceId) => {
 //    console.log("transferTaskInstanceLiveToRawDB() - response from Live API: ", response)
 
     // ------ WRITE TO DB ------ 
-    const { TSHeaderRawDB } = cds.entities('bpamonitor.db') 
+    const { TSHeaderRawDB } = cds.entities('bpamon.db') 
 
     let wrappedJson = {
         id: sTaskInstanceId,
@@ -298,7 +298,7 @@ const transferTaskInstanceContextLiveToRawDB = async (req,bpa_api,sTaskInstanceI
 
     // ------ WRITE TO DB ------
     const srv = await cds.connect.to("customBpaMonitor")   
-    const { TaskContextRawDB } = cds.entities('bpamonitor.db') 
+    const { TaskContextRawDB } = cds.entities('bpamon.db') 
 
     let wrappedJson = {
         id: sTaskInstanceId,
@@ -322,7 +322,7 @@ const transferTaskInstanceAttributesLiveToRawDB = async (req,bpa_api,sTaskInstan
 
     // ------ WRITE TO DB ------
     const srv = await cds.connect.to("customBpaMonitor")   
-    const { TaskAttributesRawDB } = cds.entities('bpamonitor.db') 
+    const { TaskAttributesRawDB } = cds.entities('bpamon.db') 
 
     let wrappedJson = {
         id: sTaskInstanceId,
@@ -347,7 +347,7 @@ const transferWorkflowInstanceLiveToNormDB = async (req,bpa_api,sWorkflowInstanc
 
     // ------ WRITE TO DB ------
     const srv = await cds.connect.to("customBpaMonitor")   
-    const { WorkflowInstanceNormDB } = cds.entities('bpamonitor.db') 
+    const { WorkflowInstanceNormDB } = cds.entities('bpamon.db') 
     console.log("UPSERT WorkflowInstanceNormDB " + sWorkflowInstanceId + " to Raw DB: ", await UPSERT.into (WorkflowInstanceNormDB, [response]) )
     return 0
 } 
@@ -359,7 +359,7 @@ const transferWorkflowInstanceAttributesLiveToNormDB = async (req,bpa_api,sWorkf
 
     // ------ WRITE TO DB ------
     const srv = await cds.connect.to("customBpaMonitor")       
-    const { WorkflowAttributesNormDB } = cds.entities('bpamonitor.db') 
+    const { WorkflowAttributesNormDB } = cds.entities('bpamon.db') 
 
     let i = 0;
     while (response[i]) {
@@ -385,7 +385,7 @@ const transferWorkflowInstanceExecutionLogsLiveToNormDB = async (req,bpa_api,sWo
 
     // ------ WRITE TO DB ------
     const srv = await cds.connect.to("customBpaMonitor")       
-    const { WorkflowExecutionLogsNormDB } = cds.entities('bpamonitor.db') 
+    const { WorkflowExecutionLogsNormDB } = cds.entities('bpamon.db') 
 
 //    var jsonArray = [];
 //    jsonArray.push({

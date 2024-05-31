@@ -1,5 +1,5 @@
 using { managed, sap } from '@sap/cds/common';
-namespace bpamonitor.db;
+namespace bpamon.db;
 
 // ****** Entities for Raw log data in HANA DB *********
 
@@ -110,7 +110,7 @@ entity WFExecutionLogsNormDB {
   taskId              : String;
 }
 
-entity TaskHeaderNormDB {
+entity TSHeaderNormDB {
     key id              : String(36);
     activityId          : String;
     definitionId        : String;
