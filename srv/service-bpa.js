@@ -256,11 +256,13 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
         let wrappedJson = {
             workflow_id     : sWorkflowInstanceId,
             id              : sExecutionLogId,
-            orgRawResponse  : response[i]
+            orgRawResponse  : JSON.stringify(response[i])   //response[i]
         }
+//        console.log("sExecutionLogId: ", sExecutionLogId)
+//        console.log("wrappedJson: ", wrappedJson)
         const result = await UPSERT.into (WFExecutionLogsRawDB, [wrappedJson])
         console.log("UPSERT WFExecutionLogsRawDB " + sWorkflowInstanceId + " - i - " + i + " to Raw DB: ", result)
-        console.log("  ------> EXECUTION LOG JSON.stringify(response[i]).length: <------", JSON.stringify(response[i]).length);
+//        console.log("  ------> EXECUTION LOG JSON.stringify(response[i]).length: <------", JSON.stringify(response[i]).length);
 
         i++
     }
