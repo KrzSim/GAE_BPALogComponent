@@ -27,7 +27,9 @@ const findMainWorkflowsForDateRange = async (req,bpa_api,startDate,endDate) => {
 const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanceId) => {
     // TODO: traverse all children for one WF instance
     console.log("-----------------------------------------------------------------------------------------")
+    console.log("-----------------------------------------------------------------------------------------")
     console.log("transferWorkflowInstanceAllArtifacts() - started")
+    const timestampStart = Date.now()
     const mainFlowResponse = await getWorkflowSingleInstanceRawLive(req,bpa_api,sWorkflowInstanceId)
     console.log("*** MAIN workflow id: " + mainFlowResponse.id + " , subject: " + mainFlowResponse.subject);
     console.log(" ");
@@ -46,6 +48,9 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
     // *** Find sub WF's and for each WF transfer: Header, Context,Attributes,Execution logs, Tasks
     const responseSubWfHandling = await recursiveFindAndTransferWFChildren(req,bpa_api,sWorkflowInstanceId,0)
 
+    const timestampEnd = Date.now()
+    console.log("******  TOTAL TIME: " + (timestampEnd-timestampStart) + " ms  ******")
+
     return 0
 }
 
@@ -58,16 +63,16 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
     var childrenResponse = await callGetBpaApi(req,bpa_api,sPath) 
 
     if (Object.keys(childrenResponse).length === 0) {  // end condition, something like no children left
-        console.log(stringWithSpaces + "Current WF id: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' -> NO MORE CHILDREN FOUND")
+        console.log(stringWithSpaces + "  Current WF id: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' -> NO MORE CHILDREN FOUND")
         return 
     } 
-    console.log(stringWithSpaces + "Current WF id: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' -> Recursion on-going, " + childrenResponse.length + " children were found: ")  // , childrenResponse)
+    console.log(stringWithSpaces + "  Current WF id: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' -> Recursion on-going, " + childrenResponse.length + " children were found: ")  // , childrenResponse)
 
     // Loop over found children
     let i = 0;
     while (childrenResponse[i]) {
         let sChildWorkflowId = childrenResponse[i].id
-        console.log(stringWithSpaces + "loop i: " + i + " , childrenResponse id: " + sChildWorkflowId)
+        console.log(stringWithSpaces + "  loop i: " + i + " , childrenResponse id: " + sChildWorkflowId)
 
         // *** Transfer all WF related for WF instance ***
         let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId,sWorkflowInstanceId)
@@ -90,7 +95,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId) 
     let responseTasks = await callGetBpaApi(req,bpa_api,sPath)
 
     if (Object.keys(responseTasks).length === 0) {  // end condition, No tasks found
-        console.log("-> NO TASKS FOUND for Workflow: " + sWorkflowInstanceId)
+        console.log("    -> NO TASKS FOUND for Workflow: " + sWorkflowInstanceId)
         return 
     } 
 
@@ -110,7 +115,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId) 
             orgRawResponse: JSON.stringify(responseTasks[i])
         }
         let result = await UPSERT.into (TSHeaderRawDB, [wrappedJson])
-        console.log("UPSERT TSHeaderRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
+        console.log("     UPSERT TSHeaderRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
         console.log(" ")
 
         // CONTEXT
@@ -126,7 +131,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId) 
             orgRawResponse: JSON.stringify(responseContext)
         }
         result = await UPSERT.into (TSContextRawDB, [wrappedJson])
-        console.log("UPSERT TSContextRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
+        console.log("     UPSERT TSContextRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
         console.log(" ")
 
         // ATTRIBUTES
@@ -142,7 +147,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId) 
             orgRawResponse: JSON.stringify(responseAttributes)
         }
         result = await UPSERT.into (TSAttributesRawDB, [wrappedJson])
-        console.log("UPSERT TSAttributesRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
+        console.log("     UPSERT TSAttributesRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
         console.log(" ")
 
         i++;
@@ -167,8 +172,8 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
         orgRawResponse: JSON.stringify(response)
     }
     const result = await UPSERT.into (WFHeaderRawDB, [wrappedJson])
-    console.log("UPSERT WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", result)
-    console.log("  ------> WF INSTANCE JSON.stringify(response).length: <------", JSON.stringify(response).length);
+    console.log("     UPSERT WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", result)
+    //console.log("  ------> WF INSTANCE JSON.stringify(response).length: <------", JSON.stringify(response).length);
 
     return 0
 } 
@@ -181,7 +186,7 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
 
     // Write length information
     console.log(" ")
-    console.log("  ------> CONTEXT LOG JSON.stringify(response).length: <------", JSON.stringify(response).length);
+    //console.log("  ------> CONTEXT LOG JSON.stringify(response).length: <------", JSON.stringify(response).length);
 
     const { WFContextRawDB } = cds.entities('bpamon.db') 
     const nChunkSize = 5000
@@ -197,7 +202,7 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
             orgRawResponse  : splitResponse[nCounter]     // JSON.stringify(response)
         }
         const result =  await UPSERT.into (WFContextRawDB, [wrappedJson])
-        console.log("UPSERT WFContextRawDB " + sWorkflowInstanceId + " - " + nCounter + " to Raw DB: ", result)
+        console.log("     UPSERT WFContextRawDB " + sWorkflowInstanceId + " - " + nCounter + " to Raw DB: ", result)
         remainingResponseLength = remainingResponseLength - nChunkSize;
         if (remainingResponseLength > 0) { console.log("remainingResponseLength: ", remainingResponseLength) };        
         nCounter++
@@ -213,12 +218,12 @@ const transferWorkflowInstanceAttributesLiveToRawDB = async (req,bpa_api,sWorkfl
 //    console.log("transferWorkflowInstanceAttributesLiveToRawDB() - response from Live API: ", response) 
 
     if (Object.keys(response).length === 0) {  // end condition, No tasks found
-        console.log("-> NO ATTRIBUTES FOUND for Workflow: " + sWorkflowInstanceId)
+        console.log("    -> NO ATTRIBUTES FOUND for Workflow: " + sWorkflowInstanceId)
         return 
     } 
 
     // ------ WRITE TO DB ------    
-    console.log("  ------> ATTRIBUTES JSON.stringify(response).length: <------", JSON.stringify(response).length);
+    //console.log("  ------> ATTRIBUTES JSON.stringify(response).length: <------", JSON.stringify(response).length);
     const { WFAttributesRawDB } = cds.entities('bpamon.db') 
     const nChunkSize = 5000
     let remainingResponseLength = JSON.stringify(response).length
@@ -233,7 +238,7 @@ const transferWorkflowInstanceAttributesLiveToRawDB = async (req,bpa_api,sWorkfl
             orgRawResponse  : splitResponse[nCounter]     // JSON.stringify(response)
         }
         const result = await UPSERT.into (WFAttributesRawDB, [wrappedJson])
-        console.log("UPSERT WFAttributesRawDB " + sWorkflowInstanceId + " - " + nCounter + " to Raw DB: ", result)
+        console.log("     UPSERT WFAttributesRawDB " + sWorkflowInstanceId + " - " + nCounter + " to Raw DB: ", result)
         remainingResponseLength = remainingResponseLength - nChunkSize;        
         if (remainingResponseLength > 0) { console.log("remainingResponseLength: ", remainingResponseLength) };  
         nCounter++       
@@ -246,6 +251,9 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
     // ------ READ from LIVE API ------
     let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/execution-logs"
     const response = await callGetBpaApi(req,bpa_api,sPath)
+
+const timestampStart = Date.now()
+
 
     // ------ WRITE TO DB ------     
     const { WFExecutionLogsRawDB } = cds.entities('bpamon.db') 
@@ -261,11 +269,14 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
 //        console.log("sExecutionLogId: ", sExecutionLogId)
 //        console.log("wrappedJson: ", wrappedJson)
         const result = await UPSERT.into (WFExecutionLogsRawDB, [wrappedJson])
-        console.log("UPSERT WFExecutionLogsRawDB " + sWorkflowInstanceId + " - i - " + i + " to Raw DB: ", result)
+        console.log("     UPSERT WFExecutionLogsRawDB " + sWorkflowInstanceId + " - i - " + i + " to Raw DB: ", result)
 //        console.log("  ------> EXECUTION LOG JSON.stringify(response[i]).length: <------", JSON.stringify(response[i]).length);
 
         i++
     }
+    const timestampEnd = Date.now()
+console.log(" ----------- UPSERT WFExecutionLogsRawDB -> TOTAL TIME: " + (timestampEnd-timestampStart) + " ms")
+
     console.log(" ")
 
     return 0
@@ -288,7 +299,7 @@ const transferTaskInstanceLiveToRawDB = async (req,bpa_api,sTaskInstanceId) => {
         orgRawResponse: JSON.stringify(response)
     }
     const result = await UPSERT.into (TSHeaderRawDB, [wrappedJson])
-    console.log("UPSERT TSHeaderRawDB " + sTaskInstanceId + " to Raw DB: ", result)
+    console.log("     UPSERT TSHeaderRawDB " + sTaskInstanceId + " to Raw DB: ", result)
     return 0
 } 
 
@@ -307,7 +318,7 @@ const transferTaskInstanceContextLiveToRawDB = async (req,bpa_api,sTaskInstanceI
         orgRawResponse: JSON.stringify(response)
     }
     const result = await UPSERT.into (TaskContextRawDB, [wrappedJson])
-    console.log("UPSERT TaskContextRawDB " + sTaskInstanceId + " to Raw DB: ", result)
+    console.log("     UPSERT TaskContextRawDB " + sTaskInstanceId + " to Raw DB: ", result)
     return 0
 } 
 
@@ -331,7 +342,7 @@ const transferTaskInstanceAttributesLiveToRawDB = async (req,bpa_api,sTaskInstan
         orgRawResponse: JSON.stringify(response)
     }
     const result = await UPSERT.into (TaskAttributesRawDB, [wrappedJson])
-    console.log("UPSERT TaskAttributesRawDB " + sTaskInstanceId + " to Raw DB: ", result)
+    console.log("     UPSERT TaskAttributesRawDB " + sTaskInstanceId + " to Raw DB: ", result)
     return 0
 } 
 
@@ -350,7 +361,7 @@ const transferWorkflowInstanceLiveToNormDB = async (req,bpa_api,sWorkflowInstanc
     // ------ WRITE TO DB ------
     const srv = await cds.connect.to("customBpaMonitor")   
     const { WorkflowInstanceNormDB } = cds.entities('bpamon.db') 
-    console.log("UPSERT WorkflowInstanceNormDB " + sWorkflowInstanceId + " to Raw DB: ", await UPSERT.into (WorkflowInstanceNormDB, [response]) )
+    console.log("     UPSERT WorkflowInstanceNormDB " + sWorkflowInstanceId + " to Raw DB: ", await UPSERT.into (WorkflowInstanceNormDB, [response]) )
     return 0
 } 
 
@@ -373,7 +384,7 @@ const transferWorkflowInstanceAttributesLiveToNormDB = async (req,bpa_api,sWorkf
             type: response[i].type,
             value: response[i].value
         }
-        console.log("UPSERT WorkflowAttributesNormDB " + sWorkflowInstanceId + " : " + i + " to Raw DB: ", await UPSERT.into (WorkflowAttributesNormDB, [wrappedJson]) )
+        console.log("     UPSERT WorkflowAttributesNormDB " + sWorkflowInstanceId + " : " + i + " to Raw DB: ", await UPSERT.into (WorkflowAttributesNormDB, [wrappedJson]) )
         i++;
     }
     return 0
@@ -416,13 +427,13 @@ const transferWorkflowInstanceExecutionLogsLiveToNormDB = async (req,bpa_api,sWo
         //        console.log(JSON.stringify(oBaseJson));
 
         // TODO: use UPSERT.entries for passing multiple records at once
-        console.log("UPSERT WorkflowExecutionLogsNormDB " + sWorkflowInstanceId + " : " + i + " to Raw DB: ")
+        console.log("     UPSERT WorkflowExecutionLogsNormDB " + sWorkflowInstanceId + " : " + i + " to Raw DB: ")
         console.log(await UPSERT.into (WorkflowExecutionLogsNormDB, [jsonArray]) )
 
         i++;
     }
 
-    //console.log("UPSERT WorkflowExecutionLog " + sWorkflowInstanceId + " to Raw DB: ", await UPSERT.into (WorkflowInstanceExecutionLogNormDB, [wrappedJson]) )
+    //console.log("     UPSERT WorkflowExecutionLog " + sWorkflowInstanceId + " to Raw DB: ", await UPSERT.into (WorkflowInstanceExecutionLogNormDB, [wrappedJson]) )
     return 0
 
 }
