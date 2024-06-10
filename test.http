@@ -5,7 +5,10 @@ POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowInstanceAl
 Content-Type: application/json
 
 {
-  "mainWorkflowId": "eb47d866-0ead-11ef-9664-eeee0a86b688"
+  "mainWorkflowId": "eb47d866-0ead-11ef-9664-eeee0a86b688",
+  "restrictWorkflowLevel": "true",
+  "numberOfWorkflowLevels": 2,
+  "detailedLog" : "false"
 }
 
 ### LARGE Transfer (Special large recurring approver test) - ALL WORKFLOW artifacts for ONE WF instance - from Raw Live API to Raw DB storage 
@@ -13,7 +16,10 @@ POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowInstanceAl
 Content-Type: application/json
 
 {
-  "mainWorkflowId": "3436ed67-1e01-11ef-87e7-eeee0a8767af"
+  "mainWorkflowId": "3436ed67-1e01-11ef-87e7-eeee0a8767af",
+  "restrictWorkflowLevel": "true",
+  "numberOfWorkflowLevels": 3,  
+  "detailedLog" : "false"  
 }
 
 ### Recursive test

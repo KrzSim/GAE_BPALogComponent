@@ -14,7 +14,7 @@ const callGetBpaApi = async (req,bpa_api,sPath) => {
     })
 
     const timestampAfter = Date.now()
-    console.log((timestampAfter-timestampBefore) + " time(ms) *** callGetBpaApi path: " + sPath)
+//    console.log((timestampAfter-timestampBefore) + " time(ms) *** callGetBpaApi path: " + sPath)
 
     return response
 }
