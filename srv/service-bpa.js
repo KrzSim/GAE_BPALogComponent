@@ -45,7 +45,7 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
 
     // *** Transfer all WF related for Main WF instance ***
     let stringWithSpaces = ''
-    let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,stringWithSpaces)
+    let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,0,stringWithSpaces)
     response =      await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
     response =      await transferWorkflowInstanceAttributesLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
     response =      await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sWorkflowInstanceId,detailedLog)  
@@ -72,13 +72,15 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
 
 //    console.log("  numOfSpaces - recursiveFindAndTransferWFChildren: ", numOfSpaces)
 //    console.log("  sRestrictWFLevel - recursiveFindAndTransferWFChildren: ", sRestrictWFLevel)
-    console.log(stringWithSpaces + "nIncludeWFlevels: " + nIncludeWFlevels + " - recursiveFindAndTransferWFChildren for WF: " + sWorkflowInstanceId)
+//    console.log(stringWithSpaces + "nIncludeWFlevels: " + nIncludeWFlevels + " - recursiveFindAndTransferWFChildren for WF: " + sWorkflowInstanceId)
 
     if ((sRestrictWFLevel === 'true') && (nIncludeWFlevels <= 0)) {
-        console.log(stringWithSpaces + "WF LEVEL LIMIT REACHED !!! SKIPPING REST (sRestrictWFLevel === true) && (nIncludeWFlevels <= 0) ")
+        let stringWithSpacesV2 = ' '.repeat(numOfSpaces*2);
+//        console.log(stringWithSpaces + "WF LEVEL LIMIT REACHED !!! SKIPPING REST (sRestrictWFLevel === true) && (nIncludeWFlevels <= 0) ")
+        console.log(stringWithSpacesV2 + "*** WF LEVEL LIMIT REACHED !!! SKIPPING potential child WF's for: ", sWorkflowInstanceId)
         return
     }
-
+    
 /*        console.log(" ENTERED CHECK (sRestrictWFLevel === true) ")
         if (nIncludeWFlevels < 0) {
             console.log(" ENTERED CHECK (sRestrictWFLevel === true) && (nIncludeWFlevels <= 0) ")
@@ -96,13 +98,14 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
         return 
     } 
     console.log(stringWithSpaces + "Current WF id: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' -> Recursion on-going, " + childrenResponse.length + " children were found: ")  // , childrenResponse)
+    stringWithSpaces = stringWithSpaces + "  "
 
     // Loop over found children
     let i = 0;
     while (childrenResponse[i]) {
         let sChildWorkflowId = childrenResponse[i].id
         console.log(" ")
-        console.log(stringWithSpaces + "  LOOP i: " + i + " , childrenResponse id: " + sChildWorkflowId + " - subject: " + childrenResponse[i].subject)
+        console.log(stringWithSpaces + "LOOP i: " + i + " , childrenResponse id: " + sChildWorkflowId + " -      subject: '" + childrenResponse[i].subject + "'")
 
         // *** Transfer all WF related for WF instance ***
         let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId,sWorkflowInstanceId,stringWithSpaces)
@@ -194,7 +197,6 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,d
 const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,sParentWorkflowId,stringWithSpaces) => {
 //    let stringWithSpaces = ' '.repeat(numOfSpaces*3);
 
-
     // ------ READ from LIVE API ------
     let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/"
     const response = await callGetBpaApi(req,bpa_api,sPath)
@@ -209,7 +211,7 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
         orgRawResponse: JSON.stringify(response)
     }
     const result = await UPSERT.into (WFHeaderRawDB, [wrappedJson])
-    console.log(stringWithSpaces + "  UPSERT WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", result)
+    console.log(stringWithSpaces + "UPSERT WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", result)
     //console.log("  ------> WF INSTANCE JSON.stringify(response).length: <------", JSON.stringify(response).length);
 
     nWFHeaderCount++
