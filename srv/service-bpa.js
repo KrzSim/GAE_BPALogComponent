@@ -14,14 +14,22 @@ let nWFHeaderCount = 0
 // **************************************************************************************
 // ---------------------------------------------------------------------------------
 
-const findMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate) => {
+const findMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate,bOnlyRoot,bExcludeCompletedCancelled) => {
 
     const timestampStart = Date.now()
 
 // example: /workflow/rest/v1/workflow-instances?
 // parentInstanceId=null&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED&startedFrom=20240412000000&startedUpTo=20240414235900
-    let sPath = "/workflow/rest/v1/workflow-instances?parentInstanceId=null&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate + "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED"
-    const response = await callGetBpaApi(req,bpa_api,sPath)   
+
+    let sPath = "/workflow/rest/v1/workflow-instances?$top=1000&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate //+ "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED"
+    let sFullPath = ""
+    if (bOnlyRoot) {
+        sPath = "/workflow/rest/v1/workflow-instances?$top=1000&parentInstanceId=null&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate //+ "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED"
+    }
+    if (bExcludeCompletedCancelled) { sFullPath = sPath + "&status=RUNNING,ERRONEOUS,SUSPENDED" } 
+    else { sFullPath = sPath + "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED" }
+    
+    const response = await callGetBpaApi(req,bpa_api,sFullPath)   
     
     console.log("findMainWorkflowsForDateRange - response: ", response)
     console.log("findMainWorkflowsForDateRange - nr of WF's: ", response.length)
@@ -31,10 +39,11 @@ const findMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate) =>
         await transferWorkflowInstanceAllArtifacts(req,bpa_api,sWorkflowInstanceId)
 
 */
-
     const timestampEnd = Date.now()
     console.log(" ")
+    console.log(" sFullPath: ", sFullPath)
     console.log("***  TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " ***")
+    console.log("***  onlyRoot: " + bOnlyRoot + " , excludeCompletedCancelled: " + bExcludeCompletedCancelled)
     console.log(" ")
 
 }
@@ -672,7 +681,9 @@ module.exports = cds.service.impl(async function() {
     this.on('transferMainWorkflowsForDateRange', async(req) => {
         let sStartDate = req.data.startDate
         let sEndDate = req.data.endDate 
-        findMainWorkflowsForDateRange(req,bpa_api,sStartDate,sEndDate) 
+        let bOnlyRoot = req.data.onlyRoot
+        let bExcludeCompletedCancelled = req.data.excludeCompletedCancelled
+        findMainWorkflowsForDateRange(req,bpa_api,sStartDate,sEndDate,bOnlyRoot,bExcludeCompletedCancelled) 
     });
 
     this.on('transferWorkflowInstanceAllArtifacts', async(req) => {

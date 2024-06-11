@@ -57,7 +57,7 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
         
 
     // *** MAIN LOAD ACTIONS *** 
-    action transferMainWorkflowsForDateRange(startDate: String, endDate: String) returns object;
+    action transferMainWorkflowsForDateRange(startDate: String, endDate: String, onlyRoot: Boolean, excludeCompletedCancelled: Boolean) returns object;
     action transferWorkflowInstanceAllArtifacts(mainWorkflowId : String, restrictWorkflowLevel : String, numberOfWorkflowLevels : Integer, detailedLog : String) returns object;
     action recursiveFindAndTransferWFChildren() returns object;
     action transferTasksForWorklowInstance() returns object;

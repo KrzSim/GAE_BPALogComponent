@@ -6,16 +6,20 @@ Content-Type: application/json
 
 {
   "startDate" : "20240412000000",
-  "endDate" : "20240414235959"
+  "endDate"   : "20240414235959",
+  "onlyRoot"  : false,
+  "excludeCompletedCancelled" : false
 }
 
-### Transfer - ONE MONTH DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
+### Transfer - LONG DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/transferMainWorkflowsForDateRange
 Content-Type: application/json
 
 {
-  "startDate" : "20240301000000",
-  "endDate"   : "20240430235959"
+  "startDate" : "20240201000000",
+  "endDate"   : "20240501235959",
+  "onlyRoot"  : true,
+  "excludeCompletedCancelled" : true
 }
 
 ### Transfer - ALL WORKFLOW artifacts for ONE WF instance - from Raw Live API to Raw DB storage 
