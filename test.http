@@ -1,5 +1,23 @@
 # ************   MAIN LOAD TESTS   ***********
 
+### Transfer - DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferMainWorkflowsForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240412000000",
+  "endDate" : "20240414235959"
+}
+
+### Transfer - ONE MONTH DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferMainWorkflowsForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240301000000",
+  "endDate"   : "20240430235959"
+}
+
 ### Transfer - ALL WORKFLOW artifacts for ONE WF instance - from Raw Live API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowInstanceAllArtifacts
 Content-Type: application/json

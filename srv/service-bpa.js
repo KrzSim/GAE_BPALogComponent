@@ -11,20 +11,32 @@ const uri = process.env.BPA_CONNECTION_STRING;  // TODO: should we use this inst
 
 let nWFHeaderCount = 0
 
+// **************************************************************************************
 // ---------------------------------------------------------------------------------
 
-// TODO: for initial load, transfer everything per date range (f.ex. per month)
-const findMainWorkflowsForDateRange = async (req,bpa_api,startDate,endDate) => {
-// TODO: 
-    /*    // select from API with: parentInstanceId = null + startedFrom + startedUpTo
-    let sPath = "/workflow/rest/v1/workflow-instances?parentInstanceId=null& ... " + " ... " + "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED"
-    const response = await callGetBpaApi(req,bpa_api,sPath)   
+const findMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate) => {
 
-    // loop through all found main workflows and transfer everything for each
-    while (...)
+    const timestampStart = Date.now()
+
+// example: /workflow/rest/v1/workflow-instances?
+// parentInstanceId=null&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED&startedFrom=20240412000000&startedUpTo=20240414235900
+    let sPath = "/workflow/rest/v1/workflow-instances?parentInstanceId=null&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate + "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED"
+    const response = await callGetBpaApi(req,bpa_api,sPath)   
+    
+    console.log("findMainWorkflowsForDateRange - response: ", response)
+    console.log("findMainWorkflowsForDateRange - nr of WF's: ", response.length)
+
+// loop through all found main workflows and transfer everything for each
+/*    while (...)
         await transferWorkflowInstanceAllArtifacts(req,bpa_api,sWorkflowInstanceId)
 
 */
+
+    const timestampEnd = Date.now()
+    console.log(" ")
+    console.log("***  TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " ***")
+    console.log(" ")
+
 }
 
 const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanceId,detailedLog,sRestrictWFLevel,nIncludeWFlevels) => {
@@ -656,6 +668,12 @@ module.exports = cds.service.impl(async function() {
 
 
     // *****************   MAIN LOAD METHODS   *****************
+
+    this.on('transferMainWorkflowsForDateRange', async(req) => {
+        let sStartDate = req.data.startDate
+        let sEndDate = req.data.endDate 
+        findMainWorkflowsForDateRange(req,bpa_api,sStartDate,sEndDate) 
+    });
 
     this.on('transferWorkflowInstanceAllArtifacts', async(req) => {
 //        transferWorkflowInstanceAllArtifacts(req,bpa_api,"9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6")
