@@ -1,14 +1,18 @@
 # ************   MAIN LOAD TESTS   ***********
 
-### Transfer - DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
+### TESTCASE 1 - Transfer with DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/transferMainWorkflowsForDateRange
 Content-Type: application/json
 
 {
   "startDate" : "20240412000000",
-  "endDate"   : "20240414235959",
-  "onlyRoot"  : false,
-  "excludeCompletedCancelled" : false
+  "endDate"   : "20240413235959",
+  "onlyRoot"  : true,
+  "excludeCompletedCancelled" : false,
+  "transferToDB" : true,
+  "restrictWorkflowLevel": "true",
+  "numberOfWorkflowLevels": 2,
+  "detailedLog" : "false"
 }
 
 ### Transfer - LONG DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
@@ -17,9 +21,13 @@ Content-Type: application/json
 
 {
   "startDate" : "20240201000000",
-  "endDate"   : "20240501235959",
+  "endDate"   : "20240320235959",
   "onlyRoot"  : true,
-  "excludeCompletedCancelled" : true
+  "excludeCompletedCancelled" : true,
+  "transferToDB" : false,  
+  "restrictWorkflowLevel": "true",
+  "numberOfWorkflowLevels": 2,
+  "detailedLog" : "false"  
 }
 
 ### Transfer - ALL WORKFLOW artifacts for ONE WF instance - from Raw Live API to Raw DB storage 
@@ -95,16 +103,16 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceAttributesRawLi
 # *************   GET WORKFLOWS - LOCAL DB   ****************
 
 ### Get stored DB Raw Workflow instances - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$count=true
 
 ### Get stored DB Raw Workflow Context - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowContextRawDB
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowContextRawDB?$count=true
 
 ### Get stored DB Raw Workflow Attributes - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesRawDB
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesRawDB?$count=true
 
 ### Get stored DB Raw Workflow Execution Logs - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogRawDB
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogRawDB?$count=true
 
 
 
