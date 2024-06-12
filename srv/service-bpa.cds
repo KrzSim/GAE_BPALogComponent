@@ -58,7 +58,7 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     // *** MAIN LOAD ACTIONS *** 
 
-    // METHOD 2: WF BULK TRANSFER
+    // METHOD 2: SKIPPED !!!! - WF BULK TRANSFER
     action massTransferWorkflowsForDateRange( 
         startDate: String, endDate: String, onlyRoot: Boolean, excludeCompletedCancelled: Boolean, transferToDB: Boolean, restrictWorkflowLevel : String, numberOfWorkflowLevels : Integer, detailedLog : String)
         returns object;

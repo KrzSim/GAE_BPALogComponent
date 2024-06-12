@@ -15,7 +15,22 @@ Content-Type: application/json
   "detailedLog" : "false"
 }
 
-### Transfer - LONG DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
+### METHOD 1 - TESTCASE 2 - Transfer with DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferMainWorkflowsForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240612075000",
+  "endDate"   : "20240612090000",
+  "onlyRoot"  : true,
+  "excludeCompletedCancelled" : false,
+  "transferToDB" : true,
+  "restrictWorkflowLevel": "true",
+  "numberOfWorkflowLevels": 2,
+  "detailedLog" : "false"
+}
+
+### MEHOTD 1 - TESTCASE LONG DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/transferMainWorkflowsForDateRange
 Content-Type: application/json
 
@@ -160,7 +175,7 @@ Content-Type: application/json;IEEE754Compatible=true
 # -------------- GET TASKS - LOCAL DB -------------
 
 ### Get stored DB Raw Task Instance - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawDB
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawDB?$count=true
 
 ### Get stored DB Raw Task Attributes
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskAttributesRawDB
