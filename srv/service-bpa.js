@@ -10,6 +10,7 @@ dotenv.config();
 const uri = process.env.BPA_CONNECTION_STRING;  // TODO: should we use this instead?
 
 let nWFHeaderCount = 0
+let nWFHeaderMassTotalCount = 0
 
 // **************************************************************************************
 // ---------------------------------------------------------------------------------
@@ -17,6 +18,7 @@ let nWFHeaderCount = 0
 const findMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate,bOnlyRoot,bExcludeCompletedCancelled,bTransferToDB,sDetailedLog,sRestrictWorkflowLevel,nIncludeWFlevels) => {
     const timestampStart = Date.now()
 
+    nWFHeaderMassTotalCount = 0
     let sPath = "/workflow/rest/v1/workflow-instances?$top=1000&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate //+ "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED"
     let sFullPath = ""
     if (bOnlyRoot) {
@@ -45,9 +47,9 @@ const findMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate,bOn
 
     const timestampEnd = Date.now()
 //    console.log(" ")
-    console.log("Initial call was - sFullPath: ", sFullPath)
-    console.log("******  TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " ***")
-    console.log("******  onlyRoot: " + bOnlyRoot + " , excludeCompletedCancelled: " + bExcludeCompletedCancelled + " , bTransferToDB: " + bTransferToDB)
+    console.log("Initial call: ", sFullPath)
+    console.log("*****  TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " Total WFs: " + nWFHeaderMassTotalCount + " ***")
+    console.log("*****  onlyRoot: " + bOnlyRoot + " , excludeCompletedCancelled: " + bExcludeCompletedCancelled + " , bTransferToDB: " + bTransferToDB)
     console.log(" ")
 
 }
@@ -55,12 +57,12 @@ const findMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate,bOn
 const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanceId,detailedLog,sRestrictWFLevel,nIncludeWFlevels) => {
     // TODO: traverse all children for one WF instance
     console.log("------------------------------------------------------------------------------------------------------------------------")
-    console.log("transferWorkflowInstanceAllArtifacts() - started")
+    //console.log("transferWorkflowInstanceAllArtifacts() - started")
     const timestampStart = Date.now()
 
 //    const mainFlowResponse = await getWorkflowSingleInstanceRawLive(req,bpa_api,sWorkflowInstanceId)
 //    console.log("*** MAIN workflow id: " + mainFlowResponse.id + " , subject: " + mainFlowResponse.subject);
-    console.log("*** MAIN workflow id: " + sWorkflowInstanceId);
+    console.log("*** transferWorkflowInstanceAllArtifacts() -> MAIN workflow id: " + sWorkflowInstanceId);
 //    console.log("*** sRestrictWorkflowLevel: ", sRestrictWFLevel) 
 //    console.log(" ");
 
@@ -187,8 +189,8 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,d
         }
         result = await UPSERT.into (TSContextRawDB, [wrappedJson])
         //console.log("     UPSERT TSContextRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
-        //console.log(" ")
 
+/* SKIPPED TASK ATTRIBUTES
         // ATTRIBUTES
         sPath = "/workflow/rest/v1/task-instances/"+sTaskInstanceId+"/attributes"
         let responseAttributes = await callGetBpaApi(req,bpa_api,sPath)
@@ -203,7 +205,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,d
         }
         result = await UPSERT.into (TSAttributesRawDB, [wrappedJson])
         //console.log("     UPSERT TSAttributesRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
-        //console.log(" ")
+*/
 
         i++;
     }
@@ -216,10 +218,12 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
 //    let stringWithSpaces = ' '.repeat(numOfSpaces*3);
 
     // ------ READ from LIVE API ------
-    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/"
-//    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "?$expand=attributes"
-    const response = await callGetBpaApi(req,bpa_api,sPath)
-//    console.log("transferWorkflowInstanceLiveToRawDB() - response from Live API: ", response)
+    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "?$expand=attributes"  //let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/"
+    const response = await callGetBpaApi(req,bpa_api,sPath)   //console.log("transferWorkflowInstanceLiveToRawDB() - response from Live API: ", response)
+
+    // Read out attributes
+    let sWFAttributes = JSON.parse(JSON.stringify(response.attributes));
+    delete response.attributes
 
     // ------ WRITE TO DB ------ 
     const { WFHeaderRawDB } = cds.entities('bpamon.db') 
@@ -232,13 +236,10 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
 //    console.log(stringWithSpaces + "UPSERT WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", result)
     //console.log("  ------> WF INSTANCE JSON.stringify(response).length: <------", JSON.stringify(response).length);
     nWFHeaderCount++
-
-
-return 
-
+    nWFHeaderMassTotalCount++
 
     // NEW 20240611 - Store attributes here from EXPAND
-    if (Object.keys(response.attributes).length === 0) {  // end condition, No tasks found
+    if (Object.keys(sWFAttributes).length === 0) {  // end condition, No tasks found
 //        console.log(stringWithSpaces + "-> NO ATTRIBUTES FOUND for Workflow: " + sWorkflowInstanceId)
         return 
     } 
@@ -247,7 +248,7 @@ return
     let wrappedJsonAttributes = {
         workflow_id     : sWorkflowInstanceId,
         counter         : 0,
-        orgRawResponse  : JSON.stringify(response.attributes)
+        orgRawResponse  : JSON.stringify(sWFAttributes)
     }
 //    console.log("response attributes: ", JSON.stringify(response.attributes))
     const resultAttributes = await UPSERT.into (WFAttributesRawDB, [wrappedJsonAttributes])    
