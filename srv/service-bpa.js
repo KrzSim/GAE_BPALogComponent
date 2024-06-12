@@ -69,8 +69,8 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
     if (sRestrictWFLevel === 'true') {     console.log("*** MAIN workflow WF Levels included: " + nIncludeWFlevels);    }
 
     // *** Transfer all WF related for Main WF instance ***
-    let stringWithSpaces = ''
-    let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,0,stringWithSpaces)
+    let stringWithSpaces = ""
+    let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,null,stringWithSpaces)
     response =      await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
     //response =      await transferWorkflowInstanceAttributesLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
     response =      await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sWorkflowInstanceId,detailedLog)  
@@ -216,8 +216,8 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
 //    let stringWithSpaces = ' '.repeat(numOfSpaces*3);
 
     // ------ READ from LIVE API ------
-//    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/"
-    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "?$expand=attributes"
+    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/"
+//    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "?$expand=attributes"
     const response = await callGetBpaApi(req,bpa_api,sPath)
 //    console.log("transferWorkflowInstanceLiveToRawDB() - response from Live API: ", response)
 
@@ -232,6 +232,10 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
 //    console.log(stringWithSpaces + "UPSERT WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", result)
     //console.log("  ------> WF INSTANCE JSON.stringify(response).length: <------", JSON.stringify(response).length);
     nWFHeaderCount++
+
+
+return 
+
 
     // NEW 20240611 - Store attributes here from EXPAND
     if (Object.keys(response.attributes).length === 0) {  // end condition, No tasks found
@@ -647,7 +651,7 @@ module.exports = cds.service.impl(async function() {
 
     // --- WORKFLOW
     this.on('transferWorkflowInstanceLiveToRawDB', async(req)=>{   
-        return await transferWorkflowInstanceLiveToRawDB(req,bpa_api,"f132e47b-0ead-11ef-a499-eeee0a9946ac",0,"")
+        return await transferWorkflowInstanceLiveToRawDB(req,bpa_api,"f132e47b-0ead-11ef-a499-eeee0a9946ac",null,"")
     });
 
     this.on('transferWorkflowInstanceContextLiveToRawDB', async(req)=>{
