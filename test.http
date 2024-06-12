@@ -1,6 +1,6 @@
 # ************   MAIN LOAD TESTS   ***********
 
-### TESTCASE 1 - Transfer with DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
+### METHOD 1 - TESTCASE 1 - Transfer with DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/transferMainWorkflowsForDateRange
 Content-Type: application/json
 
@@ -66,6 +66,25 @@ Content-Type: application/json
 
 {
 }
+
+
+### METHOD 2 - SKIP THIS, AS IT IS NOT FASTER, AND MORE UNCERTAIN AS IT DOESNT TRAVERSE PARENT CHILD RELATIONS
+### IT ONLY LOOKS AT DATE RANGE AND DOES WF BULK LOAD, if we had expand on context and execution logs we could use it
+### skipped -> METHOD 2 - TESTCASE 1 - Transfer with DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/massTransferWorkflowsForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240412000000",
+  "endDate"   : "20240413235959",
+  "onlyRoot"  : false,
+  "excludeCompletedCancelled" : false,
+  "transferToDB" : true,
+  "restrictWorkflowLevel": "true",
+  "numberOfWorkflowLevels": 2,
+  "detailedLog" : "false"
+}
+
 
 # *************   LIVE   ****************
 

@@ -57,7 +57,14 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
         
 
     // *** MAIN LOAD ACTIONS *** 
-    action transferMainWorkflowsForDateRange(
+
+    // METHOD 2: WF BULK TRANSFER
+    action massTransferWorkflowsForDateRange( 
+        startDate: String, endDate: String, onlyRoot: Boolean, excludeCompletedCancelled: Boolean, transferToDB: Boolean, restrictWorkflowLevel : String, numberOfWorkflowLevels : Integer, detailedLog : String)
+        returns object;
+
+    // METHOD 1: WF one by one thourgh child objects
+    action transferMainWorkflowsForDateRange( 
         startDate: String, endDate: String, onlyRoot: Boolean, excludeCompletedCancelled: Boolean, transferToDB: Boolean, restrictWorkflowLevel : String, numberOfWorkflowLevels : Integer, detailedLog : String)
         returns object;
     action transferWorkflowInstanceAllArtifacts(mainWorkflowId : String, restrictWorkflowLevel : String, numberOfWorkflowLevels : Integer, detailedLog : String) returns object;
