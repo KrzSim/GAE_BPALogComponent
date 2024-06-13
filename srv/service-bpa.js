@@ -89,24 +89,25 @@ const findMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate,bEx
         let i = 0;
         while (response[i]) {
             let sMainWorkflowId = response[i].id
-            console.log("looping over all ROOT workflows i: " + i + " , response id/WF id: " + sMainWorkflowId + " -   subject: '" + response[i].subject + "'")
+            console.log("looping ROOT workflows i: " + i + " , WF id: " + sMainWorkflowId + " -   subject: '" + response[i].subject + "'")
             await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels)
             i++
         }
     }
 
     const timestampEnd = Date.now()
-    let nNumberHttpCallErrors = await getNrHttpErrors()
+//    let nNumberHttpCallErrors = await getNrHttpErrors()
+    const [nNumberHttpCallErrors, nMaxRetriesPerformed] = await getNrHttpErrors()
 
     console.log("Initial call: ", sFullPath)
     console.log("*****  TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Total WFs: " + nWFHeaderMassTotalCount + " - Main WFs: " + response.length + " - " + sWfLevelText + " ***")
-    console.log("*****  Nr HTTP call errors: " + nNumberHttpCallErrors + " , excludeCompletedCancelled: " + bExcludeCompletedCancelled + " , bTransferToDB: " + bTransferToDB)
+    console.log("*****  Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed + " , excludeCompletedCancelled: " + bExcludeCompletedCancelled + " , bTransferToDB: " + bTransferToDB)
     console.log(" ")
 }
 
 const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanceId,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels) => {
     // TODO: traverse all children for one WF instance
-    console.log("------------------------------------------------------------------------------------------------------------------------")
+//    console.log("------------------------------------------------------------------------------------------------------------------------")
     const timestampStart = Date.now()
 
 //    const mainFlowResponse = await getWorkflowSingleInstanceRawLive(req,bpa_api,sWorkflowInstanceId)
@@ -130,8 +131,8 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
     const responseSubWfHandling = await recursiveFindAndTransferWFChildren(req,bpa_api,sWorkflowInstanceId,0,bDetailedLog,bRestrictWFLevel,nTechIncludeWFlevels)
 
     const timestampEnd = Date.now()
-    console.log("***  TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - Number of Workflows stored: " + nWFHeaderCount + " ***")
-    console.log(" ")
+    console.log("    ***  TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - Number of Workflows stored: " + nWFHeaderCount + " ***")
+//    console.log(" ")
 
     return 0
 }
@@ -160,7 +161,7 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
         console.log(stringWithSpaces + "Current WF id: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' -> NO MORE CHILDREN FOUND")
         return 
     } 
-    console.log(stringWithSpaces + "Current WF id: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' -> Recursion on-going, " + childrenResponse.length + " children were found: ")  // , childrenResponse)
+    console.log(stringWithSpaces + "    Current WF id: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' -> Recursion on-going, " + childrenResponse.length + " children were found: ")  // , childrenResponse)
     stringWithSpaces = stringWithSpaces + "  "
 
     // Loop over found children

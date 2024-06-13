@@ -1,9 +1,10 @@
 // calc number of HTTP errors here and provide getter 
 let nNumberHttpCallErrors = 0
+let nMaxRetriesPerformed = 0
 
 const callGetBpaApi = async (req,bpa_api,sPath) => {
 
-    const nMaxRetries = 3        
+    const nMaxRetries = 5        
     const nWaitUntilRetry = 3000
 
     const response = await callGetBpaApiInner(req,bpa_api,sPath)
@@ -20,6 +21,7 @@ const callGetBpaApi = async (req,bpa_api,sPath) => {
             const response = await callGetBpaApiInner(req,bpa_api,sPath)
             if (response !== 0) { bStillError = false } // exit loop
             nRetry++
+            if (nRetry > nMaxRetriesPerformed) { nMaxRetriesPerformed = nRetry }
         }        
     } 
 
@@ -52,7 +54,7 @@ const callGetBpaApiInner = async (req,bpa_api,sPath) => {
 }
 
 const getNrHttpErrors = async () => {
-    return nNumberHttpCallErrors
+    return [nNumberHttpCallErrors, nMaxRetriesPerformed]
 }
 
 /* async function init() {
