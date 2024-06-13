@@ -9,9 +9,9 @@ Content-Type: application/json
   "endDate"   : "20240413235959",
   "excludeCompletedCancelled" : false,
   "transferToDB" : true,
-  "restrictWorkflowLevel": "true",
+  "restrictWorkflowLevel": true,
   "numberOfWorkflowLevels": 2,
-  "detailedLog" : "false"
+  "detailedLog" : false
 }
 
 ### METHOD 1 - TESTCASE 2 - Transfer with DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
@@ -23,9 +23,9 @@ Content-Type: application/json
   "endDate"   : "20240612090000",
   "excludeCompletedCancelled" : false,
   "transferToDB" : true,
-  "restrictWorkflowLevel": "true",
+  "restrictWorkflowLevel": true,
   "numberOfWorkflowLevels": 2,
-  "detailedLog" : "false"
+  "detailedLog" : false
 }
 
 ### MEHOTD 1 - TESTCASE LONG DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
@@ -37,9 +37,9 @@ Content-Type: application/json
   "endDate"   : "20240320235959",
   "excludeCompletedCancelled" : false,
   "transferToDB" : true,  
-  "restrictWorkflowLevel": "true",
+  "restrictWorkflowLevel": true,
   "numberOfWorkflowLevels": 2,
-  "detailedLog" : "false"  
+  "detailedLog" : false 
 }
 
 ### Transfer - ALL WORKFLOW artifacts for ONE WF instance - from Raw Live API to Raw DB storage 
@@ -48,9 +48,9 @@ Content-Type: application/json
 
 {
   "mainWorkflowId": "eb47d866-0ead-11ef-9664-eeee0a86b688",
-  "restrictWorkflowLevel": "true",
+  "restrictWorkflowLevel": true,
   "numberOfWorkflowLevels": 2,
-  "detailedLog" : "false"
+  "detailedLog" : false
 }
 
 ### LARGE Transfer (Special large recurring approver test) - ALL WORKFLOW artifacts for ONE WF instance - from Raw Live API to Raw DB storage 
@@ -59,9 +59,9 @@ Content-Type: application/json
 
 {
   "mainWorkflowId": "3436ed67-1e01-11ef-87e7-eeee0a8767af",
-  "restrictWorkflowLevel": "true",
+  "restrictWorkflowLevel": true,
   "numberOfWorkflowLevels": 3,  
-  "detailedLog" : "false"  
+  "detailedLog" : false 
 }
 
 ### Recursive test
@@ -92,7 +92,7 @@ Content-Type: application/json
 #  "onlyRoot"  : false,
 #  "excludeCompletedCancelled" : false,
 #  "transferToDB" : true,
-#  "restrictWorkflowLevel": "true",
+#  "restrictWorkflowLevel": true,
 #  "numberOfWorkflowLevels": 2,
 #  "detailedLog" : "false"
 #}

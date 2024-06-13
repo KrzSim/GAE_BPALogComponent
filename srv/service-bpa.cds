@@ -60,9 +60,9 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     // METHOD 1: WF one by one thourgh child objects
     action transferMainWorkflowsForDateRange( 
-        startDate: String, endDate: String, excludeCompletedCancelled: Boolean, transferToDB: Boolean, restrictWorkflowLevel : String, numberOfWorkflowLevels : Integer, detailedLog : String)
+        startDate: String, endDate: String, excludeCompletedCancelled: Boolean, transferToDB: Boolean, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean)
         returns object;
-    action transferWorkflowInstanceAllArtifacts(mainWorkflowId : String, restrictWorkflowLevel : String, numberOfWorkflowLevels : Integer, detailedLog : String) returns object;
+    action transferWorkflowInstanceAllArtifacts(mainWorkflowId : String, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean) returns object;
     action recursiveFindAndTransferWFChildren() returns object;
     action transferTasksForWorklowInstance() returns object;
 
