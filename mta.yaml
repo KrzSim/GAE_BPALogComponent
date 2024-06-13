@@ -27,7 +27,8 @@ modules:
     requires:
       - name: bpamon-cap-auth
       - name: bpamon-cap-dest
-      - name: bpamon-cap-db      
+      - name: bpamon-cap-db
+      - name: bpamon-cap-logging
 
   - name: bpamon-cap-db-deployer
     type: hdb
@@ -46,7 +47,7 @@ resources:
       service-plan: application
       service-name: bpamon-cap-auth
       service-keys:
-        - name: bpamon-cap-auth-key      
+        - name: bpamon-cap-auth-key
       config:
         xsappname: bpamon-cap-${org}-${space}
         tenant-mode: dedicated
@@ -57,9 +58,14 @@ resources:
       service-plan: lite
       service-name: bpamon-cap-dest
       service-keys:
-        - name: bpamon-cap-dest-key      
+        - name: bpamon-cap-dest-key
   - name: bpamon-cap-db
     type: com.sap.xs.hdi-container
     parameters:
       service: hana
-      service-plan: hdi-shared        
+      service-plan: hdi-shared
+  - name: bpamon-cap-logging
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: application-logs
+      service-plan: lite
