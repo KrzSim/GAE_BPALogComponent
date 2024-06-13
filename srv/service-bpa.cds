@@ -58,11 +58,6 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     // *** MAIN LOAD ACTIONS *** 
 
-    // METHOD 2: SKIPPED !!!! - WF BULK TRANSFER
-    action massTransferWorkflowsForDateRange( 
-        startDate: String, endDate: String, onlyRoot: Boolean, excludeCompletedCancelled: Boolean, transferToDB: Boolean, restrictWorkflowLevel : String, numberOfWorkflowLevels : Integer, detailedLog : String)
-        returns object;
-
     // METHOD 1: WF one by one thourgh child objects
     action transferMainWorkflowsForDateRange( 
         startDate: String, endDate: String, onlyRoot: Boolean, excludeCompletedCancelled: Boolean, transferToDB: Boolean, restrictWorkflowLevel : String, numberOfWorkflowLevels : Integer, detailedLog : String)
@@ -71,11 +66,19 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     action recursiveFindAndTransferWFChildren() returns object;
     action transferTasksForWorklowInstance() returns object;
 
+
+    // *** MISC TESTS 
 //    function getWorkflowInstances() returns many db.Workflow_types.WorkflowInstance;
 
     //entity BPAInstances as projection on external.v1_task_instances;
 //    function test as external.v1_task_instances();
 //    function external.v1_task_instances() returns many external.Workflow_types.TaskInstance;
+
+
+    // METHOD 2: SKIPPED !!!! - WF BULK TRANSFER
+/*    action massTransferWorkflowsForDateRange( 
+        startDate: String, endDate: String, onlyRoot: Boolean, excludeCompletedCancelled: Boolean, transferToDB: Boolean, restrictWorkflowLevel : String, numberOfWorkflowLevels : Integer, detailedLog : String)
+        returns object; */
 
 }
 

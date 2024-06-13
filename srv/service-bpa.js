@@ -18,7 +18,7 @@ let nWFHeaderMassTotalCount = 0
 // *** SKIPPED - METHOD 2: TRAVERSAL from Root WF to child objects, one WF at a time
 // SKIP THIS, AS IT IS NOT FASTER, AND MORE UNCERTAIN AS IT DOESNT TRAVERSE PARENT CHILD RELATIONS
 // IT ONLY LOOKS AT DATE RANGE AND DOES WF BULK LOAD, if we had expand on context and execution logs we could use it
-const massTransferWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate,bOnlyRoot,bExcludeCompletedCancelled,bTransferToDB,sDetailedLog,sRestrictWorkflowLevel,nIncludeWFlevels) => {
+/*const massTransferWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate,bOnlyRoot,bExcludeCompletedCancelled,bTransferToDB,sDetailedLog,sRestrictWorkflowLevel,nIncludeWFlevels) => {
     const timestampStart = Date.now()
 
     nWFHeaderMassTotalCount = 0
@@ -62,7 +62,7 @@ const massTransferWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate
     console.log("*****  TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " Total WFs: " + nWFHeaderMassTotalCount + " ***")
     console.log("*****  onlyRoot: " + bOnlyRoot + " , excludeCompletedCancelled: " + bExcludeCompletedCancelled + " , bTransferToDB: " + bTransferToDB)
     console.log(" ")
-}
+} */
 
 // *** METHOD 1: TRAVERSAL from Root WF to child objects, one WF at a time
 
@@ -733,22 +733,6 @@ module.exports = cds.service.impl(async function() {
 
     // *****************   MAIN LOAD METHODS   *****************
 
-    // METHOD 2 : WF BULK LOAD
-    massTransferWorkflowsForDateRange
-    this.on('massTransferWorkflowsForDateRange', async(req) => {
-        let sStartDate = req.data.startDate
-        let sEndDate = req.data.endDate 
-        let bOnlyRoot = req.data.onlyRoot
-        let bExcludeCompletedCancelled = req.data.excludeCompletedCancelled
-
-        let bTransferToDB = req.data.transferToDB
-        let sDetailedLog = req.data.detailedLog
-        let sRestrictWorkflowLevel = req.data.restrictWorkflowLevel
-        let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
-
-        massTransferWorkflowsForDateRange(req,bpa_api,sStartDate,sEndDate,bOnlyRoot,bExcludeCompletedCancelled,bTransferToDB,sDetailedLog,sRestrictWorkflowLevel,nIncludeWFlevels) 
-    });
-
     // METHOD 1 : WF one by one with traversal through child objects
 
     this.on('transferMainWorkflowsForDateRange', async(req) => {
@@ -775,7 +759,6 @@ module.exports = cds.service.impl(async function() {
        let sRestrictWorkflowLevel = req.data.restrictWorkflowLevel
        let sDetailedLog = req.data.detailedLog
        let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
-       //let nIncludeWFlevels = 1  
 
        console.log("-----------------------------------------------------------------------------------------")
        console.log(" MAIN START - detailedLog: ", sDetailedLog)
@@ -784,7 +767,6 @@ module.exports = cds.service.impl(async function() {
 
        console.log("ACTION HANDLER - transferWorkflowInstanceAllArtifacts(), sMainWorkflowId: ", sMainWorkflowId);
        transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,sDetailedLog,sRestrictWorkflowLevel,nIncludeWFlevels) // MAIN WF, Kaspers BIG approval flow "businessKey": "SD_0062875376"
-
     });
 
 
@@ -800,13 +782,30 @@ module.exports = cds.service.impl(async function() {
     });
     
 
-    // ************ MISC TESTS **********
+
+    // ****************** MISC TESTS ****************
     // test open Type
     this.on('testOpenType', async(req)=>{
         console.log("...  ACTION testOpenType() ...");        
         req.data["AdditionalField"] = "AdditionalFieldValue";
         return req.data;
     });
+
+/*    // METHOD 2 : WF BULK LOAD
+    massTransferWorkflowsForDateRange
+    this.on('massTransferWorkflowsForDateRange', async(req) => {
+        let sStartDate = req.data.startDate
+        let sEndDate = req.data.endDate 
+        let bOnlyRoot = req.data.onlyRoot
+        let bExcludeCompletedCancelled = req.data.excludeCompletedCancelled
+
+        let bTransferToDB = req.data.transferToDB
+        let sDetailedLog = req.data.detailedLog
+        let sRestrictWorkflowLevel = req.data.restrictWorkflowLevel
+        let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
+
+        massTransferWorkflowsForDateRange(req,bpa_api,sStartDate,sEndDate,bOnlyRoot,bExcludeCompletedCancelled,bTransferToDB,sDetailedLog,sRestrictWorkflowLevel,nIncludeWFlevels) 
+    }); */
 
 })
 
