@@ -2,6 +2,31 @@
 
 const callGetBpaApi = async (req,bpa_api,sPath) => {
 
+    const nMaxRetries = 3        
+    const nWaitUntilRetry = 3000
+
+    const response = await callGetBpaApiInner(req,bpa_api,sPath)
+
+    if (response === 0) {  // -> ERROR?
+        let bStillError = true
+        let nRetry = 1  
+        
+        while ( (bStillError) && ( nRetry <= nMaxRetries ) ) {
+            console.log("!!! RETRY nr. " + nRetry + "/" + nMaxRetries + " Still error?: " + bStillError)
+            console.log("!!!   retrying call: ", sPath)
+            await sleep(nWaitUntilRetry);
+
+            const response = await callGetBpaApiInner(req,bpa_api,sPath)
+            if (response !== 0) { bStillError = false } // exit loop
+            nRetry++
+        }        
+    } 
+
+    return response
+}
+
+const callGetBpaApiInner = async (req,bpa_api,sPath) => {
+
     try {
         const timestampBefore = Date.now()
         const response = await bpa_api.send({
@@ -15,15 +40,29 @@ const callGetBpaApi = async (req,bpa_api,sPath) => {
         })
         const timestampAfter = Date.now()
     //    console.log((timestampAfter-timestampBefore) + " time(ms) *** callGetBpaApi path: " + sPath)
-        return response
-    } catch (error) {
-        console.log("!!!!!!!!!!!!!!")
-        console.log(" ERROR CATCHED:", error)
-        console.log("!!!!!!!!!!!!!!")
-        return 1
-    }
 
+        return response
+
+    } catch (error) {
+        console.log("!!!!!!!!!!!!!!!!!")
+        console.log("!!! ERROR CATCHED: ",error)
+        console.log("!!!   call that failed: ",sPath)
+
+        return 0
+    }
 }
+
+/* async function init() {
+    console.log(1);
+    await sleep(1000);
+    console.log(2);
+  } */
+  
+  function sleep(ms) {
+    return new Promise((resolve) => {
+      setTimeout(resolve, ms);
+    });
+  }
 
 module.exports = {
     callGetBpaApi

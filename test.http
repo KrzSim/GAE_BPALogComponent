@@ -38,8 +38,8 @@ Content-Type: application/json
   "startDate" : "20240201000000",
   "endDate"   : "20240320235959",
   "onlyRoot"  : true,
-  "excludeCompletedCancelled" : true,
-  "transferToDB" : false,  
+  "excludeCompletedCancelled" : false,
+  "transferToDB" : true,  
   "restrictWorkflowLevel": "true",
   "numberOfWorkflowLevels": 2,
   "detailedLog" : "false"  
