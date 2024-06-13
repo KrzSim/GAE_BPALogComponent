@@ -36,7 +36,10 @@
         "credentials": {
           "destination": "sap_process_automation_service"
         }
-      }           
+      },
+      "log": {
+        "format": "plain"
+      }                 
     },
     "cdsc": {
       "defaultStringLength": 255

@@ -6,6 +6,7 @@ const callGetBpaApi = async (req,bpa_api,sPath) => {
     const nWaitUntilRetry = 3000
 
     const response = await callGetBpaApiInner(req,bpa_api,sPath)
+//    nNumberHttpCallErrors++
 
     if (response === 0) {  // -> ERROR?
         let bStillError = true
@@ -47,7 +48,7 @@ const callGetBpaApiInner = async (req,bpa_api,sPath) => {
         console.log("!!!!!!!!!!!!!!!!!")
         console.log("!!! ERROR CATCHED: ",error)
         console.log("!!!   call that failed: ",sPath)
-
+//        nNumberHttpCallErrors++
         return 0
     }
 }

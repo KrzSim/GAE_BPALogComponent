@@ -7,7 +7,6 @@ Content-Type: application/json
 {
   "startDate" : "20240412000000",
   "endDate"   : "20240413235959",
-  "onlyRoot"  : true,
   "excludeCompletedCancelled" : false,
   "transferToDB" : true,
   "restrictWorkflowLevel": "true",
@@ -22,7 +21,6 @@ Content-Type: application/json
 {
   "startDate" : "20240612075000",
   "endDate"   : "20240612090000",
-  "onlyRoot"  : true,
   "excludeCompletedCancelled" : false,
   "transferToDB" : true,
   "restrictWorkflowLevel": "true",
@@ -37,7 +35,6 @@ Content-Type: application/json
 {
   "startDate" : "20240201000000",
   "endDate"   : "20240320235959",
-  "onlyRoot"  : true,
   "excludeCompletedCancelled" : false,
   "transferToDB" : true,  
   "restrictWorkflowLevel": "true",
