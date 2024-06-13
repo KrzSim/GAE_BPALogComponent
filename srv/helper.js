@@ -1,4 +1,5 @@
-
+// calc number of HTTP errors here and provide getter 
+let nNumberHttpCallErrors = 0
 
 const callGetBpaApi = async (req,bpa_api,sPath) => {
 
@@ -6,7 +7,6 @@ const callGetBpaApi = async (req,bpa_api,sPath) => {
     const nWaitUntilRetry = 3000
 
     const response = await callGetBpaApiInner(req,bpa_api,sPath)
-//    nNumberHttpCallErrors++
 
     if (response === 0) {  // -> ERROR?
         let bStillError = true
@@ -39,18 +39,20 @@ const callGetBpaApiInner = async (req,bpa_api,sPath) => {
                 "Content-Type": "application/json"
             },
         })
-        const timestampAfter = Date.now()
-    //    console.log((timestampAfter-timestampBefore) + " time(ms) *** callGetBpaApi path: " + sPath)
-
+        const timestampAfter = Date.now()   //    console.log((timestampAfter-timestampBefore) + " time(ms) *** callGetBpaApi path: " + sPath)
         return response
 
     } catch (error) {
-        console.log("!!!!!!!!!!!!!!!!!")
+        console.log("!!!!!!!!!!!!!!!!!!")
         console.log("!!! ERROR CATCHED: ",error)
         console.log("!!!   call that failed: ",sPath)
-//        nNumberHttpCallErrors++
+        nNumberHttpCallErrors++
         return 0
     }
+}
+
+const getNrHttpErrors = async () => {
+    return nNumberHttpCallErrors
 }
 
 /* async function init() {
@@ -66,5 +68,5 @@ const callGetBpaApiInner = async (req,bpa_api,sPath) => {
   }
 
 module.exports = {
-    callGetBpaApi
+    callGetBpaApi, getNrHttpErrors
 }

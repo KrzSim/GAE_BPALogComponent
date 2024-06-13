@@ -1,6 +1,6 @@
 const cds = require("@sap/cds");
 
-const { callGetBpaApi } = require('./helper');
+const { callGetBpaApi, getNrHttpErrors } = require('./helper');
 
 const dotenv = require('dotenv');  
 const req = require("express/lib/request");
@@ -11,7 +11,7 @@ const uri = process.env.BPA_CONNECTION_STRING;  // TODO: should we use this inst
 
 let nWFHeaderCount = 0
 let nWFHeaderMassTotalCount = 0
-let nNumberHttpCallErrors = 0
+
 
 // **************************************************************************************
 // ---------------------------------------------------------------------------------
@@ -96,8 +96,10 @@ const findMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate,bEx
     }
 
     const timestampEnd = Date.now()
+    let nNumberHttpCallErrors = await getNrHttpErrors()
+
     console.log("Initial call: ", sFullPath)
-    console.log("*****  TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Total WFs: " + nWFHeaderMassTotalCount + " - " + sWfLevelText + " ***")
+    console.log("*****  TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Total WFs: " + nWFHeaderMassTotalCount + " - Main WFs: " + response.length + " - " + sWfLevelText + " ***")
     console.log("*****  Nr HTTP call errors: " + nNumberHttpCallErrors + " , excludeCompletedCancelled: " + bExcludeCompletedCancelled + " , bTransferToDB: " + bTransferToDB)
     console.log(" ")
 }
