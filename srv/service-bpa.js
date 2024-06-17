@@ -19,25 +19,54 @@ let nWFHeaderMassTotalCount = 0
 // *** METHOD 1: TRAVERSAL from Root WF to child objects, one WF at a time
 
 // * DELTA LOAD w DATE RANGE - FETCH OPEN LIST FROM HANA DB
-const findAllOpenMainWfInDBForDateRange = async(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog) => {
-    const timestampStart = Date.now()
-
-
-//    const result = await SELECT.from ()
+const transferAllOpenMainWfInDBForDateRange = async(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) => {
+    console.log("************************************************************************************************************************")     
+    let sWfLevelText = "" 
+    if (bRestrictWorkflowLevel) {  sWfLevelText = "WF Levels included: " + nIncludeWFlevels;    } 
+    console.log("****  DELTA LOAD - WF LOG TRANSFER START - transferAllOpenMainWfInDBForDateRange() - " + sWfLevelText)
     
-//    UPSERT.into (WFExecutionLogsRawDB, [wrappedJson])
+    const timestampStart = Date.now()
+    const aOpenStatus = ["RUNNING","ERRONEOUS","SUSPENDED"]
+    const { WFHeaderRawDB } = cds.entities('bpamon.db') 
 
+    const result = await SELECT.from(WFHeaderRawDB) .where ({ status: { in: aOpenStatus}, and: { 
+        parentWorkflowId: { '=': null }    // definitionId: { '=': "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicMain" } 
+        }
+    })
+    console.log(" WF HANA DB READ result: ", result)
+
+    let aWorkflowsToUpdate = []
+    for (let i = 0; i < result.length; i++) {
+        aWorkflowsToUpdate[i] = result[i].id;        
+    }
+
+    const timestampEndHANARead = Date.now()
+    console.log("*****  DELTA - HANA DB READ TIME: " + (timestampEndHANARead-timestampStart) + " ms")
+
+    // TODO: Pass array of WF ID's to new transferWorkflows function
+    if (bTransferToDB) {
+        const resultWfTransfer = transferWorkflowsFromList(req,bpa_api,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,aWorkflowsToUpdate)
+    }
 
     const timestampEnd = Date.now()
     const [nNumberHttpCallErrors, nMaxRetriesPerformed] = await getNrHttpErrors()
 
-    console.log("Initial call: ", sFullPath)
-    console.log("*****  DELTA TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Total WFs: " + nWFHeaderMassTotalCount + " - Main WFs: " + response.length + " - " + sWfLevelText + " ***")
-    console.log("*****  Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed + " , excludeCompletedCancelled: " + bExcludeCompletedCancelled + " , bTransferToDB: " + bTransferToDB)
+    console.log("*****  DELTA TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Total WFs: " + nWFHeaderMassTotalCount + " - Main WFs: " + aWorkflowsToUpdate.length + " ***")
+    console.log("*****  Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed + " , bTransferToDB: " + bTransferToDB)
     console.log(" ")
+    return result.length
 }
 
 
+const transferWorkflowsFromList= async (req,bpa_api,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,aWorkflowsToUpdate) => {
+    console.log("transferWorkflowsFromList() - WF id's: ", aWorkflowsToUpdate)
+
+    for (let i = 0; i < aWorkflowsToUpdate.length; i++) {
+        const sMainWorkflowId = aWorkflowsToUpdate[i];
+        const result = await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels)
+    }
+
+}
 
 
 // * INITIAL LOAD w DATE RANGE - INCLUDES ALL STATUS's
@@ -244,12 +273,14 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
     delete response.attributes
 
     const sWorkflowStatus = response.status
-//    console.log("  sWorkflowStatus: ", sWorkflowStatus)
+    const sWorkflowDefinitionId = response.definitionId
+    //    console.log("  sWorkflowStatus: ", sWorkflowStatus)
 
     // ------ WRITE TO DB ------ 
     const { WFHeaderRawDB } = cds.entities('bpamon.db') 
     let wrappedJson = {
         id: sWorkflowInstanceId,
+        definitionId: sWorkflowDefinitionId,
         status: sWorkflowStatus,
         parentWorkflowId: sParentWorkflowId,
         orgRawResponse: JSON.stringify(response)
@@ -718,8 +749,20 @@ module.exports = cds.service.impl(async function() {
 
     // *****************   MAIN LOAD METHODS   *****************
 
-    // METHOD 1 : WF one by one with traversal through child objects
+    // METHOD 1 : DELTA LOAD - WF one by one with traversal through child objects
+    this.on('transferAllOpenMainWfInDBDateRange', async(req) => {
+        let sStartDate = req.data.startDate
+        let sEndDate = req.data.endDate 
 
+        let bTransferToDB = req.data.transferToDB
+        let bDetailedLog = req.data.detailedLog
+        let bRestrictWorkflowLevel = req.data.restrictWorkflowLevel
+        let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
+
+        transferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
+    });
+
+    // METHOD 1 : INITIAL LOAD - WF one by one with traversal through child objects
     this.on('transferMainWorkflowsForDateRange', async(req) => {
         let sStartDate = req.data.startDate
         let sEndDate = req.data.endDate 
@@ -765,16 +808,6 @@ module.exports = cds.service.impl(async function() {
         transferTasksForWorklowInstance(req,bpa_api,"a29af7a1-fbf8-11ee-886f-eeee0a9620a6")
     });
     
-
-    this.on('findAllOpenMainWfInDBDateRange', async(req) => {
-        let sStartDate = req.data.startDate
-        let sEndDate = req.data.endDate 
-
-        let bTransferToDB = req.data.transferToDB
-        let bDetailedLog = req.data.detailedLog
-
-        findAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog) 
-    });
 
     // ****************** MISC TESTS ****************
     // test open Type

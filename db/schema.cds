@@ -5,6 +5,7 @@ namespace bpamon.db;
 
 entity WFHeaderRawDB {
   key id            : String(36);
+  definitionId      : String(64);
   status            : String(24);
   parentWorkflowId  : String(36);
 // should we consider adding rootWorkflowId here? to make selection easier/faster?  

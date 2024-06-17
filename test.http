@@ -1,12 +1,26 @@
 # ************   MAIN LOAD TESTS   ***********
 
-### METHOD 1 - TESTCASE 1 - Transfer with DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
-POST http://localhost:4004/odata/bpa/customBpaMonitor/transferMainWorkflowsForDateRange
+### FIND HANA DB OPEN WFs - TESTCASE 1 - Transfer with DATE RANGE 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferAllOpenMainWfInDBDateRange
 Content-Type: application/json
 
 {
   "startDate" : "20240412000000",
   "endDate"   : "20240413235959",
+  "transferToDB" : true,
+  "restrictWorkflowLevel": true,
+  "numberOfWorkflowLevels": 2,
+  "detailedLog" : false
+}
+
+
+### METHOD 1 - TESTCASE 1 - Transfer with DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferMainWorkflowsForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240412080000",
+  "endDate"   : "20240412235959",
   "excludeCompletedCancelled" : false,
   "transferToDB" : true,
   "restrictWorkflowLevel": true,
@@ -19,7 +33,7 @@ POST http://localhost:4004/odata/bpa/customBpaMonitor/transferMainWorkflowsForDa
 Content-Type: application/json
 
 {
-  "startDate" : "20240612075000",
+  "startDate" : "20240612075000", 
   "endDate"   : "20240612090000",
   "excludeCompletedCancelled" : false,
   "transferToDB" : true,
