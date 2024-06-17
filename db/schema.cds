@@ -5,6 +5,7 @@ namespace bpamon.db;
 
 entity WFHeaderRawDB {
   key id            : String(36);
+  status            : String(24);
   parentWorkflowId  : String(36);
 // should we consider adding rootWorkflowId here? to make selection easier/faster?  
   orgRawResponse    : String(5000);  // creates a NVARCHAR(5000), which is Unicode with max length 5000. TODO: Need to check if this is sufficient

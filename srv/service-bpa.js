@@ -16,57 +16,31 @@ let nWFHeaderMassTotalCount = 0
 // **************************************************************************************
 // ---------------------------------------------------------------------------------
 
-// *** SKIPPED - METHOD 2: TRAVERSAL from Root WF to child objects, one WF at a time
-// SKIP THIS, AS IT IS NOT FASTER, AND MORE UNCERTAIN AS IT DOESNT TRAVERSE PARENT CHILD RELATIONS
-// IT ONLY LOOKS AT DATE RANGE AND DOES WF BULK LOAD, if we had expand on context and execution logs we could use it
-/*const massTransferWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate,bOnlyRoot,bExcludeCompletedCancelled,bTransferToDB,sDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) => {
-    const timestampStart = Date.now()
-
-    nWFHeaderMassTotalCount = 0
-    let sPath = "/workflow/rest/v1/workflow-instances?$top=1000&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate 
-    let sFullPath = ""
-    if (bOnlyRoot) { sPath = "/workflow/rest/v1/workflow-instances?$top=1000&parentInstanceId=null&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate }
-    if (bExcludeCompletedCancelled) { sFullPath = sPath + "&status=RUNNING,ERRONEOUS,SUSPENDED" } else { sFullPath = sPath + "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED" }
-    
-    const response = await callGetBpaApi(req,bpa_api,sFullPath)  
-    console.log("massTransferWorkflowsForDateRange - nr of WF's: ", response.length)
-
-    // UPSERT ALL WORKFLOWS DIRECTLY
-    if (bTransferToDB) {
-        let i = 0;
-        while (response[i]) {
-            let sWorkflowInstanceId = response[i].id
-
-            // ------ WRITE TO DB ------ 
-            const { WFHeaderRawDB } = cds.entities('bpamon.db') 
-            let wrappedJson = {
-                id: sWorkflowInstanceId,
-                parentWorkflowId: response[i].parentInstanceId,
-                orgRawResponse: JSON.stringify(response[i])
-            }
-            const result = await UPSERT.into (WFHeaderRawDB, [wrappedJson])
-            console.log("i: " + i + " , UPSERT WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: " + result + "  -  SUBJECT: '" + response[i].subject + "'")
-            nWFHeaderMassTotalCount++
-
-            const responseWfContext =       await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
-            //response =      await transferWorkflowInstanceAttributesLiveToRawDB(req,bpa_api,sWorkflowInstanceId,numOfSpaces)
-            const responseWfExecutionLogs = await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sWorkflowInstanceId,sDetailedLog)  
-            // *** Transfer all Task related for WF instance ***
-            const responseTasks = await transferTasksForWorklowInstance(req,bpa_api,sWorkflowInstanceId,sDetailedLog,0)
-
-            i++
-        }
-    }
-
-    const timestampEnd = Date.now()
-    console.log("Initial call: ", sFullPath)
-    console.log("*****  TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " Total WFs: " + nWFHeaderMassTotalCount + " ***")
-    console.log("*****  onlyRoot: " + bOnlyRoot + " , excludeCompletedCancelled: " + bExcludeCompletedCancelled + " , bTransferToDB: " + bTransferToDB)
-    console.log(" ")
-} */
-
 // *** METHOD 1: TRAVERSAL from Root WF to child objects, one WF at a time
 
+// * DELTA LOAD w DATE RANGE - FETCH OPEN LIST FROM HANA DB
+const findAllOpenMainWfInDBForDateRange = async(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog) => {
+    const timestampStart = Date.now()
+
+
+//    const result = await SELECT.from ()
+    
+//    UPSERT.into (WFExecutionLogsRawDB, [wrappedJson])
+
+
+    const timestampEnd = Date.now()
+    const [nNumberHttpCallErrors, nMaxRetriesPerformed] = await getNrHttpErrors()
+
+    console.log("Initial call: ", sFullPath)
+    console.log("*****  DELTA TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Total WFs: " + nWFHeaderMassTotalCount + " - Main WFs: " + response.length + " - " + sWfLevelText + " ***")
+    console.log("*****  Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed + " , excludeCompletedCancelled: " + bExcludeCompletedCancelled + " , bTransferToDB: " + bTransferToDB)
+    console.log(" ")
+}
+
+
+
+
+// * INITIAL LOAD w DATE RANGE - INCLUDES ALL STATUS's
 const findMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) => {
     const timestampStart = Date.now()
 
@@ -96,11 +70,10 @@ const findMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate,bEx
     }
 
     const timestampEnd = Date.now()
-//    let nNumberHttpCallErrors = await getNrHttpErrors()
     const [nNumberHttpCallErrors, nMaxRetriesPerformed] = await getNrHttpErrors()
 
     console.log("Initial call: ", sFullPath)
-    console.log("*****  TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Total WFs: " + nWFHeaderMassTotalCount + " - Main WFs: " + response.length + " - " + sWfLevelText + " ***")
+    console.log("*****  INITIAL LOAD TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + response.length + " - Total WFs: " + nWFHeaderMassTotalCount  + " - " + sWfLevelText + " ***")
     console.log("*****  Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed + " , excludeCompletedCancelled: " + bExcludeCompletedCancelled + " , bTransferToDB: " + bTransferToDB)
     console.log(" ")
 }
@@ -127,6 +100,7 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
 
     // *** Transfer all Tasks related for Main WF instance ***
     const responseMainTasks = await transferTasksForWorklowInstance(req,bpa_api,sWorkflowInstanceId,bDetailedLog)
+
     // *** Find sub WF's and for each WF transfer: Header, Context,Attributes,Execution logs, Tasks
     const responseSubWfHandling = await recursiveFindAndTransferWFChildren(req,bpa_api,sWorkflowInstanceId,0,bDetailedLog,bRestrictWFLevel,nTechIncludeWFlevels)
 
@@ -158,10 +132,11 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
     var childrenResponse = await callGetBpaApi(req,bpa_api,sPath) 
 
     if (Object.keys(childrenResponse).length === 0) {  // end condition, something like no children left
-        console.log(stringWithSpaces + "Current WF id: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' -> NO MORE CHILDREN FOUND")
+        console.log(stringWithSpaces + "Current WF: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' -> NO MORE CHILDREN FOUND")
         return 
     } 
-    console.log(stringWithSpaces + "    Current WF id: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' -> Recursion on-going, " + childrenResponse.length + " children were found: ")  // , childrenResponse)
+//    console.log(stringWithSpaces + "    Current WF: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' -> Recursion on-going, " + childrenResponse.length + " children were found: ")  // , childrenResponse)
+    console.log(stringWithSpaces + "    Current WF: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' - " + mainFlowResponse.status + " - " + childrenResponse.length + " children were found: ")  // , childrenResponse)
     stringWithSpaces = stringWithSpaces + "  "
 
     // Loop over found children
@@ -268,10 +243,14 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
     let sWFAttributes = JSON.parse(JSON.stringify(response.attributes));
     delete response.attributes
 
+    const sWorkflowStatus = response.status
+//    console.log("  sWorkflowStatus: ", sWorkflowStatus)
+
     // ------ WRITE TO DB ------ 
     const { WFHeaderRawDB } = cds.entities('bpamon.db') 
     let wrappedJson = {
         id: sWorkflowInstanceId,
+        status: sWorkflowStatus,
         parentWorkflowId: sParentWorkflowId,
         orgRawResponse: JSON.stringify(response)
     }
@@ -645,7 +624,7 @@ const getTaskInstanceAttributesRawLive = async (req,bpa_api,sTaskInstanceId) => 
 
 module.exports = cds.service.impl(async function() {
     const bpa_api = await cds.connect.to("API_BPA_WORKFLOW")
-    console.log("BPA API uri: ",uri);
+//    console.log("BPA API uri: ",uri);
 
 //    const { WorkflowInstance } = this.entities.WorkflowInstance;
 //    const { TaskInstance } = this.entities.TaskInstance;
@@ -787,6 +766,15 @@ module.exports = cds.service.impl(async function() {
     });
     
 
+    this.on('findAllOpenMainWfInDBDateRange', async(req) => {
+        let sStartDate = req.data.startDate
+        let sEndDate = req.data.endDate 
+
+        let bTransferToDB = req.data.transferToDB
+        let bDetailedLog = req.data.detailedLog
+
+        findAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog) 
+    });
 
     // ****************** MISC TESTS ****************
     // test open Type
@@ -796,21 +784,7 @@ module.exports = cds.service.impl(async function() {
         return req.data;
     });
 
-/*    // METHOD 2 : WF BULK LOAD
-    massTransferWorkflowsForDateRange
-    this.on('massTransferWorkflowsForDateRange', async(req) => {
-        let sStartDate = req.data.startDate
-        let sEndDate = req.data.endDate 
-        let bOnlyRoot = req.data.onlyRoot
-        let bExcludeCompletedCancelled = req.data.excludeCompletedCancelled
 
-        let bTransferToDB = req.data.transferToDB
-        let sDetailedLog = req.data.detailedLog
-        let bRestrictWorkflowLevel = req.data.restrictWorkflowLevel
-        let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
-
-        massTransferWorkflowsForDateRange(req,bpa_api,sStartDate,sEndDate,bOnlyRoot,bExcludeCompletedCancelled,bTransferToDB,sDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
-    }); */
 
 })
 

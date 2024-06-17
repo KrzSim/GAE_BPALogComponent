@@ -58,13 +58,19 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     // *** MAIN LOAD ACTIONS *** 
 
-    // METHOD 1: WF one by one thourgh child objects
+    // INITIAL LOAD METHOD 1: WF one by one thourgh child objects
     action transferMainWorkflowsForDateRange( 
         startDate: String, endDate: String, excludeCompletedCancelled: Boolean, transferToDB: Boolean, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean)
         returns object;
     action transferWorkflowInstanceAllArtifacts(mainWorkflowId : String, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean) returns object;
     action recursiveFindAndTransferWFChildren() returns object;
     action transferTasksForWorklowInstance() returns object;
+
+
+    // DELTA LOAD TESTS
+    action findAllOpenMainWfInDBDateRange() returns object; // all WF's except COMPLETED and CANCELLED
+
+
 
 
     // *** MISC TESTS 
