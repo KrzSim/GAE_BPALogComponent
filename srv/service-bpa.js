@@ -760,7 +760,7 @@ module.exports = cds.service.impl(async function() {
         let bRestrictWorkflowLevel = req.data.restrictWorkflowLevel
         let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
 
-        transferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
+        await transferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
     });
 
     // METHOD 1 : INITIAL LOAD - WF one by one with traversal through child objects
@@ -774,7 +774,7 @@ module.exports = cds.service.impl(async function() {
         let bRestrictWorkflowLevel = req.data.restrictWorkflowLevel
         let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
 
-        findMainWorkflowsForDateRange(req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
+        await findMainWorkflowsForDateRange(req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
     });
 
     this.on('transferWorkflowInstanceAllArtifacts', async(req) => {
