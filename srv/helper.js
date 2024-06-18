@@ -7,7 +7,7 @@ const callGetBpaApi = async (req,bpa_api,sPath) => {
     const nMaxRetries = 5        
     const nWaitUntilRetry = 3000
 
-    const response = await callGetBpaApiInner(req,bpa_api,sPath)
+    let response = await callGetBpaApiInner(req,bpa_api,sPath)
 
     if (response === 0) {  // -> ERROR?
         let bStillError = true
@@ -18,8 +18,10 @@ const callGetBpaApi = async (req,bpa_api,sPath) => {
             console.log("!!!   retrying call: ", sPath)
             await sleep(nWaitUntilRetry);
 
-            const response = await callGetBpaApiInner(req,bpa_api,sPath)
-            if (response !== 0) { bStillError = false } // exit loop
+            response = await callGetBpaApiInner(req,bpa_api,sPath)
+            if (response !== 0) { 
+                bStillError = false 
+            } // exit loop
             nRetry++
             if (nRetry > nMaxRetriesPerformed) { nMaxRetriesPerformed = nRetry }
         }        

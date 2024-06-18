@@ -1,15 +1,29 @@
 # ************   MAIN LOAD TESTS   ***********
 
-### FIND HANA DB OPEN WFs - TESTCASE 1 - Transfer with DATE RANGE 
+### DELTA LOAD - FIND HANA DB OPEN WFs + TRANSFER - TESTCASE 1B - Transfer with DATE RANGE 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/transferAllOpenMainWfInDBDateRange
 Content-Type: application/json
 
 {
-  "startDate" : "20240412000000",
-  "endDate"   : "20240413235959",
+  "startDate" : "20240101000000",
+  "endDate"   : "20241231235959",
   "transferToDB" : true,
   "restrictWorkflowLevel": true,
-  "numberOfWorkflowLevels": 2,
+  "numberOfWorkflowLevels": 3,
+  "detailedLog" : false
+}
+
+### PRELOAD FOR DELTA TEST - METHOD 1 - TESTCASE 1A - Transfer with DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferMainWorkflowsForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240430051000",
+  "endDate"   : "20240430051959",
+  "excludeCompletedCancelled" : false,
+  "transferToDB" : true,
+  "restrictWorkflowLevel": true,
+  "numberOfWorkflowLevels": 3,
   "detailedLog" : false
 }
 

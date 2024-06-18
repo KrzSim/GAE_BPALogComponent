@@ -21,6 +21,7 @@ let nWFHeaderMassTotalCount = 0
 // * DELTA LOAD w DATE RANGE - FETCH OPEN LIST FROM HANA DB
 const transferAllOpenMainWfInDBForDateRange = async(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) => {
     console.log("************************************************************************************************************************")     
+    nWFHeaderMassTotalCount = 0
     let sWfLevelText = "" 
     if (bRestrictWorkflowLevel) {  sWfLevelText = "WF Levels included: " + nIncludeWFlevels;    } 
     console.log("****  DELTA LOAD - WF LOG TRANSFER START - transferAllOpenMainWfInDBForDateRange() - " + sWfLevelText)
@@ -45,13 +46,13 @@ const transferAllOpenMainWfInDBForDateRange = async(req,bpa_api,sStartDate,sEndD
 
     // TODO: Pass array of WF ID's to new transferWorkflows function
     if (bTransferToDB) {
-        const resultWfTransfer = transferWorkflowsFromList(req,bpa_api,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,aWorkflowsToUpdate)
+        const resultWfTransfer = await transferWorkflowsFromList(req,bpa_api,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,aWorkflowsToUpdate)
     }
 
     const timestampEnd = Date.now()
     const [nNumberHttpCallErrors, nMaxRetriesPerformed] = await getNrHttpErrors()
 
-    console.log("*****  DELTA TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Total WFs: " + nWFHeaderMassTotalCount + " - Main WFs: " + aWorkflowsToUpdate.length + " ***")
+    console.log("*****  DELTA TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + aWorkflowsToUpdate.length + " - Total WFs: " + nWFHeaderMassTotalCount + " ***")
     console.log("*****  Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed + " , bTransferToDB: " + bTransferToDB)
     console.log(" ")
     return result.length
