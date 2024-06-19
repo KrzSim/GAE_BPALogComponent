@@ -1,4 +1,4 @@
-using { bpamonitor.db as db } from '../db/schema';
+using { bpamon.db as db } from '../db/schema';
 //using { Workflow as external } from './external/SPA_Workflow_Runtime_API_spec';
 
 
@@ -7,41 +7,86 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     // *** RAW DATA Live API Read exposure *** 
     entity WorkflowInstanceRawLive as projection on db.WorkflowInstanceRawLive;
-    entity TaskInstanceRawLive as projection on db.TaskInstanceRawLive;
 
+    // NOTE !!!: Not all data are returned for Live API WF context on service call (due to not all custom fields inserted in entity definition), but internally they are fetched
     @open
     entity WorkflowInstanceContextRawLive as projection on db.WorkflowInstanceContextRawLive;
     @open
     entity WorkflowInstanceExecutionLogRawLive as projection on db.WorkflowInstanceExecutionLogRawLive;
+    entity WorkflowInstanceAttributesRawLive as projection on db.WorkflowInstanceAttributesRawLive;
+
+    entity TaskInstancesRawLive as projection on db.TaskInstanceRawLive;
+    entity TaskSingleInstanceRawLive as projection on db.TaskInstanceRawLive;
+    entity TaskInstanceAttributesRawLive as projection on db.TaskInstanceAttributesRawLive;
+    entity TaskInstanceContextRawLive as projection on db.TaskInstanceContextRawLive;
 
 
     // *** RAW DATA DB API Read exposure *** 
-    entity WorkflowInstanceRawDB as projection on db.WorkflowInstanceRawDB;
-    entity WorkflowExecutionLogRawDB as projection on db.WorkflowInstanceExecutionLogRawDB;
-    entity WorkflowAttributesRawDB as projection on db.WorkflowAttributesRawDB;
-    entity WorkflowContextRawDB as projection on db.WorkflowContextRawDB;
-    entity TaskInstanceRawDB as projection on db.TaskInstanceRawDB;
+    entity WorkflowInstanceRawDB as projection on db.WFHeaderRawDB;
+    entity WorkflowExecutionLogRawDB as projection on db.WFExecutionLogsRawDB;
+    entity WorkflowAttributesRawDB as projection on db.WFAttributesRawDB;
+    entity WorkflowContextRawDB as projection on db.WFContextRawDB;
+    entity TaskInstanceRawDB as projection on db.TSHeaderRawDB;
+    entity TaskAttributesRawDB as projection on db.TSAttributesRawDB;
+    entity TaskContextRawDB as projection on db.TSContextRawDB;
 
 
     // TODO: *** NORMALIZED DATA exposure ***
+    entity WorkflowInstanceNormDB as projection on db.WFHeaderNormDB;
+    entity WorkflowExecutionLogNormDB as projection on db.WFExecutionLogsNormDB;
+    entity WorkflowAttributesNormDB as projection on db.WFAttributesNormDB;
+    entity WorkflowContextNormDB as projection on db.WFContextNormDB;
 
-
-
-
-    // *** Transfer data Live API to DB *** 
     @open
-    type object {};
-
+    type object {}; // test
     action testOpenType(input: object) returns object;
 
-    action transferLiveToDB() returns object; // returns Integer
+    // *** TRANSFER Live API to RAW DB *** 
+    action transferWorkflowInstanceLiveToRawDB() returns object; // returns Integer
+    action transferWorkflowInstanceContextLiveToRawDB() returns object; // returns Integer
+    action transferWorkflowInstanceAttributesLiveToRawDB() returns object; // returns Integer
+    action transferWorkflowInstanceExecutionLogsLiveToRawDB() returns object; // returns Integer
+ 
+    action transferTaskInstanceLiveToRawDB() returns object; // returns Integer
+    action transferTaskInstanceContextLiveToRawDB() returns object; // returns Integer
+    action transferTaskInstanceAttributesLiveToRawDB() returns object; // returns Integer
 
+    // *** TRANSFER Live API to NORMALIZED DB *** 
+    action transferWorkflowInstanceAttributesLiveToNormDB() returns object; // returns Integer
+    action transferWorkflowInstanceExecutionLogsLiveToNormDB() returns object; // returns Integer
+        
+
+    // *** MAIN LOAD ACTIONS *** 
+
+    // INITIAL LOAD METHOD 1: WF one by one through child objects
+    action transferMainWorkflowsForDateRange( 
+        startDate: String, endDate: String, excludeCompletedCancelled: Boolean, transferToDB: Boolean, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean
+        ) returns object;
+    action transferWorkflowInstanceAllArtifacts(mainWorkflowId : String, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean) returns object;
+    action recursiveFindAndTransferWFChildren() returns object;
+    action transferTasksForWorklowInstance() returns object;
+
+
+    // DELTA LOAD TESTS
+    action transferAllOpenMainWfInDBDateRange(
+        startDate: String, endDate: String, transferToDB: Boolean, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean
+        ) returns object; // all WF's except COMPLETED and CANCELLED
+
+
+    // *** MISC TESTS 
+    action testAsync() returns object;
 
 //    function getWorkflowInstances() returns many db.Workflow_types.WorkflowInstance;
 
     //entity BPAInstances as projection on external.v1_task_instances;
 //    function test as external.v1_task_instances();
 //    function external.v1_task_instances() returns many external.Workflow_types.TaskInstance;
+
+
+    // METHOD 2: SKIPPED !!!! - WF BULK TRANSFER
+/*    action massTransferWorkflowsForDateRange( 
+        startDate: String, endDate: String, onlyRoot: Boolean, excludeCompletedCancelled: Boolean, transferToDB: Boolean, restrictWorkflowLevel : String, numberOfWorkflowLevels : Integer, detailedLog : String)
+        returns object; */
 
 }
 

@@ -1,3 +1,0 @@
-workflow_ID,id,type,timestamp,referenceInstanceId,parentInstanceId,activityId,userId,subject,subflow,recipientUsers,recipientGroups,initiatorId,taskId
-1,12301,WORKFLOW_STARTED,2024-04-15T08:29:29.506Z,46f2618f-fb02-11ee-a858-eeee0a84866a,,,dak@trifork.com
-1,12302,RULETASK_CREATED,2024-04-15T08:29:30.364Z,810cb671-9a52-48ed-8823-bf7cfa0fcb69,,decision_setInitialFormVariables_1,,Set initial Form variables

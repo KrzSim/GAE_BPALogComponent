@@ -1,34 +1,21 @@
 using { managed, sap } from '@sap/cds/common';
-namespace bpamonitor.db;
+namespace bpamon.db;
 
-// ****** Entities for Raw log data already stored in DB *********
+// ****** Entities for Raw log data in HANA DB *********
 
-entity WorkflowInstanceRawDB {
-    key id              : String;
-    definitionId        : String;
-    definitionVersion   : String;
-    subject             : String;
-    status              : String; // "RUNNING",
-    businessKey         : String;
-    parentInstanceId    : String;
-    rootInstanceId      : String;
-    applicationScope    : String;
-    projectId           : String; // "eu10.tse-dev-eu10.davidformlinks",
-    projectVersion      : String; // "1.0.1",
-    startedBy           : String; 
-    completedAt         : String; // null or timestamp "2024-04-15T08:29:29.386Z" 
-    startedAt           : String; // "2024-04-15T08:29:29.386Z"
-    attributes          : Association to many WorkflowAttributesRawDB on attributes.workflow = $self;     
-    WFcontext           : Association to WorkflowContextRawDB on WFcontext.workflow = $self; 
-    executionLog        : Association to many WorkflowInstanceExecutionLogRawDB on executionLog.workflow = $self;   
+entity WFHeaderRawDB {
+  key id            : String(36);
+  definitionId      : String(255);
+  status            : String(24);
+  parentWorkflowId  : String(36);
+// should we consider adding rootWorkflowId here? to make selection easier/faster?  
+  orgRawResponse    : String(5000);  // creates a NVARCHAR(5000), which is Unicode with max length 5000. TODO: Need to check if this is sufficient
 }
 
-entity WorkflowAttributesRawDB {
-    key workflow  : Association to WorkflowInstanceRawDB;
-    key id      : String;
-    label       : String;
-    type        : String;
-    value       : String;
+entity WFAttributesRawDB {
+  key workflow    : Association to WFHeaderRawDB;
+  key counter     : Integer;  // TODO
+  orgRawResponse  : String(5000);
 }
 
 // TODO: As context is very custom from flow to flow, consider:
@@ -38,18 +25,79 @@ entity WorkflowAttributesRawDB {
 //      !!! Challenge is that this fixates the flow: What if new variables are added in the flow???
 //        but maybe we can make it as generic as possible in the normalized version also?
 
-@open
-entity WorkflowContextRawDB {
-  key workflow  : Association to WorkflowInstanceRawDB;
-  startEvent : String;
-  custom: String;
-  misc: String;
+entity WFContextRawDB {
+  key workflow    : Association to WFHeaderRawDB;
+  key counter     : Integer;   
+  orgRawResponse  : String(5000); // TODO: CHANGE BACK TO 5000 !!!
+}
+
+//
+entity WFExecutionLogsRawDB {
+  key workflow    : Association to WFHeaderRawDB;
+  key id          : String(36);
+//  key counter     : Integer;  // TEST SPLIT
+  orgRawResponse  : String(5000);
+}
+
+entity TSHeaderRawDB {
+  key id          :String(36);
+  workflowId      : String(36);
+  orgRawResponse  : String(5000);
+}
+
+entity TSAttributesRawDB {
+  key id          : String(36);
+  orgRawResponse  : String(5000);
+}
+
+entity TSContextRawDB {
+  key id          : String(36);
+  orgRawResponse  : String(5000);
+}
+
+
+// *******************  NORMALIZED ENTITIES  *********************
+
+entity WFHeaderNormDB {
+    key id              : String(36);
+    definitionId        : String(64);
+    definitionVersion   : String;
+    subject             : String;
+    status              : String; // "RUNNING",
+    businessKey         : String;
+    parentInstanceId    : String(36);
+    rootInstanceId      : String(36);
+    applicationScope    : String;
+    projectId           : String; // "eu10.tse-dev-eu10.davidformlinks",
+    projectVersion      : String; // "1.0.1",
+    startedBy           : String; 
+    completedAt         : String; // null or timestamp "2024-04-15T08:29:29.386Z" 
+    startedAt           : String; // "2024-04-15T08:29:29.386Z"
+    attributes          : Association to many WFAttributesNormDB on attributes.workflow = $self;     
+    WFcontext           : Association to WFContextNormDB on WFcontext.workflow = $self; 
+    executionLog        : Association to many WFExecutionLogsNormDB on executionLog.workflow = $self;   
+}
+
+entity WFAttributesNormDB {
+    key workflow  : Association to WFHeaderNormDB;
+    key id      : String(36);
+    label       : String;
+    type        : String;
+    value       : String;
+}
+
+entity WFContextNormDB { // TODO: challenge to normalize without adding custom fields directly, maybe som Key-value pair
+  //key id        : String;
+  key workflow    : Association to WFHeaderNormDB;
+//  startEvent : String;
+//  custom: String;
+  orgRawResponse  : String;
 }
 
 @open
-entity WorkflowInstanceExecutionLogRawDB {
-  key workflow        : Association to WorkflowInstanceRawDB;
-  key id              : String;
+entity WFExecutionLogsNormDB {
+  key workflow        : Association to WFHeaderNormDB;
+  key id              : String(36);
   type                : String;
   timestamp           : String;
   referenceInstanceId : String;
@@ -64,12 +112,11 @@ entity WorkflowInstanceExecutionLogRawDB {
   taskId              : String;
 }
 
-
-entity TaskInstanceRawDB {
-    key id              : String;
+entity TSHeaderNormDB {
+    key id              : String(36);
     activityId          : String;
     definitionId        : String;
-    definitionVersion   : Integer;
+    definitionVersion   : String;
     description         : String; 
     subject             : String;
     status              : String; // "RUNNING",
@@ -84,26 +131,21 @@ entity TaskInstanceRawDB {
     dueDate             : Timestamp;
     workflowInstanceId  : String;
     workflowDefinitionId: String; 
-    workflow : Association to WorkflowInstanceRawDB; // on workflow.id = workflowInstanceId;
+    workflow : Association to WFHeaderRawDB; // on workflow.id = workflowInstanceId;
     recipientUsers : array of String;
     recipientGroups : array of String;
 }
 
 
 /*
-entity TaskContextRawDB {
+entity TaskContextNormDB {
 
 }
 */
 
 
-/** Hierarchically organized Code List for Genres */
-/* entity Genres : sap.common.CodeList {
-  key ID   : Integer;
-  parent   : Association to Genres;
-  children : Composition of many Genres on children.parent = $self;
-} */
 
+// ********************************************************************
 // ****** Entities for LIVE reading via API in event handlers *********
 
 @cds.persistence.skip
@@ -150,6 +192,18 @@ entity TaskInstanceRawLive {
 
 }
 
+// TODO: create Task attriutes and context "RawLive" entities
+@cds.persistence.skip
+entity TaskInstanceAttributesRawLive {
+  misc: String;
+}
+
+@cds.persistence.skip
+entity TaskInstanceContextRawLive {
+  misc: String;
+} 
+
+
 
 // Note - Open Type!!! The Node.js runtime currently only supports the feature for actions via REST. 
 // Full support will be available in the new OData adapter in @sap/cds^8
@@ -161,6 +215,14 @@ entity WorkflowInstanceContextRawLive {
   custom: String;
 //  decision_setInitialFormVariables_1: String;  // example, custom property from WF in Trifork system 
   misc: String;
+}
+
+@cds.persistence.skip
+entity WorkflowInstanceAttributesRawLive {
+    key id      : String;
+    label       : String;
+    type        : String;
+    value       : String;
 }
 
 @cds.persistence.skip

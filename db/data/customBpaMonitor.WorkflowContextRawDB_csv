@@ -1,4 +1,4 @@
 workflow_ID,startEvent,custom,misc
-1,teststartevent,dettecustom
+1,teststartevent,dettecustom, resten af context skal være her i misc feltet
 2,start2,custom: { customername: 'Jensen Engineering' },decision_setInitialFormVariables_1: { CustomerNameVal: 'Jensen Engineering' }
-3,start3,{"customername":"Jensen Engineering"}
+3,start3,custom: {"customername":"Hansen Engineering"},mere misc data

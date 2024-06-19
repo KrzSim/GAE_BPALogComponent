@@ -1,3 +1,139 @@
+### TEST ASYNC  
+POST http://localhost:4004/odata/bpa/customBpaMonitor/testAsync
+Content-Type: application/json
+
+{
+}
+
+
+# ************   MAIN LOAD TESTS   ***********
+
+### DELTA LOAD - FIND HANA DB OPEN WFs + TRANSFER - TESTCASE 1B - Transfer with DATE RANGE 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferAllOpenMainWfInDBDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240101000000",
+  "endDate"   : "20241231235959",
+  "transferToDB" : true,
+  "restrictWorkflowLevel": true,
+  "numberOfWorkflowLevels": 3,
+  "detailedLog" : false
+}
+
+### PRELOAD FOR DELTA TEST - METHOD 1 - TESTCASE 1A - Transfer with DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferMainWorkflowsForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240430051000",
+  "endDate"   : "20240430051959",
+  "excludeCompletedCancelled" : false,
+  "transferToDB" : true,
+  "restrictWorkflowLevel": true,
+  "numberOfWorkflowLevels": 3,
+  "detailedLog" : false
+}
+
+
+### METHOD 1 - TESTCASE 1 - Transfer with DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferMainWorkflowsForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240412080000",
+  "endDate"   : "20240412235959",
+  "excludeCompletedCancelled" : false,
+  "transferToDB" : true,
+  "restrictWorkflowLevel": true,
+  "numberOfWorkflowLevels": 2,
+  "detailedLog" : false
+}
+
+### METHOD 1 - TESTCASE 2 - Transfer with DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferMainWorkflowsForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240612075000", 
+  "endDate"   : "20240612090000",
+  "excludeCompletedCancelled" : false,
+  "transferToDB" : true,
+  "restrictWorkflowLevel": true,
+  "numberOfWorkflowLevels": 2,
+  "detailedLog" : false
+}
+
+### MEHOTD 1 - TESTCASE LONG DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferMainWorkflowsForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240201000000",
+  "endDate"   : "20240320235959",
+  "excludeCompletedCancelled" : false,
+  "transferToDB" : true,  
+  "restrictWorkflowLevel": true,
+  "numberOfWorkflowLevels": 2,
+  "detailedLog" : false 
+}
+
+### Transfer - ALL WORKFLOW artifacts for ONE WF instance - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowInstanceAllArtifacts
+Content-Type: application/json
+
+{
+  "mainWorkflowId": "eb47d866-0ead-11ef-9664-eeee0a86b688",
+  "restrictWorkflowLevel": true,
+  "numberOfWorkflowLevels": 2,
+  "detailedLog" : false
+}
+
+### LARGE Transfer (Special large recurring approver test) - ALL WORKFLOW artifacts for ONE WF instance - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowInstanceAllArtifacts
+Content-Type: application/json
+
+{
+  "mainWorkflowId": "3436ed67-1e01-11ef-87e7-eeee0a8767af",
+  "restrictWorkflowLevel": true,
+  "numberOfWorkflowLevels": 3,  
+  "detailedLog" : false 
+}
+
+### Recursive test
+POST http://localhost:4004/odata/bpa/customBpaMonitor/recursiveFindWFChildren
+Content-Type: application/json
+
+{
+}
+
+
+### Transfer - ALL Tasks artifacts for ONE WF instance - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferTasksForWorklowInstance
+Content-Type: application/json
+
+{
+}
+
+
+### METHOD 2 - SKIP THIS, AS IT IS NOT FASTER, AND MORE UNCERTAIN AS IT DOESNT TRAVERSE PARENT CHILD RELATIONS
+### IT ONLY LOOKS AT DATE RANGE AND DOES WF BULK LOAD, if we had expand on context and execution logs we could use it
+### skipped -> METHOD 2 - TESTCASE 1 - Transfer with DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
+#POST http://localhost:4004/odata/bpa/customBpaMonitor/massTransferWorkflowsForDateRange
+#Content-Type: application/json
+
+#{
+#  "startDate" : "20240412000000",
+#  "endDate"   : "20240413235959",
+#  "onlyRoot"  : false,
+#  "excludeCompletedCancelled" : false,
+#  "transferToDB" : true,
+#  "restrictWorkflowLevel": true,
+#  "numberOfWorkflowLevels": 2,
+#  "detailedLog" : "false"
+#}
+
+
 # *************   LIVE   ****************
 
 ### Get Workflow instances - LIVE FROM API - (GETLIST)
@@ -6,7 +142,10 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawLive
 ### Get Workflow instance Context - LIVE FROM API 
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceContextRawLive
 
-### Get Workflow instance Context - LIVE FROM API 
+### Get Workflow instance Attributes - LIVE FROM API 
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceAttributesRawLive
+
+### Get Workflow instance Execution Log - LIVE FROM API 
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceExecutionLogRawLive
 
 
@@ -15,25 +154,33 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawLive/46f
 
 
 ### Get Task instances - LIVE FROM API - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawLive
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstancesRawLive
+
+### Get Task SINGLE instance - LIVE FROM API
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskSingleInstanceRawLive
+
+### Get Task instance Context - LIVE FROM API
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceContextRawLive
+
+### Get Task instance Attributes - LIVE FROM API
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceAttributesRawLive
 
 
-# *************   LOCAL DB   ****************
+
+# *************   GET WORKFLOWS - LOCAL DB   ****************
 
 ### Get stored DB Raw Workflow instances - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$count=true
+
+### Get stored DB Raw Workflow Context - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowContextRawDB?$count=true
 
 ### Get stored DB Raw Workflow Attributes - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesRawDB
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesRawDB?$count=true
 
-### Get stored DB Raw Workflow Attributes expand - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$expand=attributes
+### Get stored DB Raw Workflow Execution Logs - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogRawDB?$count=true
 
-### Get stored DB Raw Workflow Context expand - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$expand=WFcontext
-
-### Get stored DB Raw Workflow Attributes - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogRawDB
 
 
 ### POST store DB Raw Workflow instance - (CREATE / UPDATE)
@@ -57,8 +204,87 @@ Content-Type: application/json;IEEE754Compatible=true
   "startedAt": null
 }
 
-### Transfer WF instances from Raw Live API to Raw DB storage 
-POST http://localhost:4004/odata/bpa/customBpaMonitor/transferLiveToDB
+
+# -------------- GET TASKS - LOCAL DB -------------
+
+### Get stored DB Raw Task Instance - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawDB?$count=true
+
+### Get stored DB Raw Task Attributes
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskAttributesRawDB
+
+### Get stored DB Raw Task Context 
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskContextRawDB
+
+
+
+# ***************************   SINGLE TRANSFER TESTS -> RAW DB  ****************************
+# -> TO RAW DB
+
+### Transfer - WF instance - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowInstanceLiveToRawDB
+Content-Type: application/json
+
+{
+}
+
+### Transfer - WF instance Context - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowInstanceContextLiveToRawDB
+Content-Type: application/json
+
+{
+}
+
+### Transfer - WF instance Attributes - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowInstanceAttributesLiveToRawDB 
+Content-Type: application/json
+
+{
+}
+
+### Transfer - WF instance Execution Logs - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowInstanceExecutionLogsLiveToRawDB
+Content-Type: application/json
+
+{
+}
+
+### Transfer - TASK instance - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferTaskInstanceLiveToRawDB
+Content-Type: application/json
+
+{
+}
+
+### Transfer - TASK instance Context - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferTaskInstanceContextLiveToRawDB
+Content-Type: application/json
+
+{
+}
+
+### Transfer - TASK instance Attributes - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferTaskInstanceAttributesLiveToRawDB
+Content-Type: application/json
+
+{
+}
+
+
+# ******************** GET FROM NORMALIZED DB **************************
+
+### TODO: Use this for NORM entities instead - Get stored DB Workflow Attributes expand - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$expand=attributes
+
+### TODO: Use this for NORM entities instead - Get stored DB Raw Workflow Context expand - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$expand=WFcontext
+
+
+
+# ******************** TRANSFER TO NORMALIZED DB *******************
+
+### Transfer - WF instance Attributes - from Raw Live API to NORMALIZED DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowInstanceAttributesLiveToNormDB 
 Content-Type: application/json
 
 {
