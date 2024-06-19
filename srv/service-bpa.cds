@@ -74,6 +74,8 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
 
     // *** MISC TESTS 
+    action testAsync() returns object;
+
 //    function getWorkflowInstances() returns many db.Workflow_types.WorkflowInstance;
 
     //entity BPAInstances as projection on external.v1_task_instances;

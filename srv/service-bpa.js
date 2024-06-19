@@ -19,7 +19,7 @@ let nWFHeaderMassTotalCount = 0
 // *** METHOD 1: TRAVERSAL from Root WF to child objects, one WF at a time
 
 // * DELTA LOAD w DATE RANGE - FETCH OPEN LIST FROM HANA DB
-const transferAllOpenMainWfInDBForDateRange = async(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) => {
+const transferAllOpenMainWfInDBForDateRange = async (req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) => {
     console.log("************************************************************************************************************************")     
     nWFHeaderMassTotalCount = 0
     let sWfLevelText = "" 
@@ -162,11 +162,10 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
     var childrenResponse = await callGetBpaApi(req,bpa_api,sPath) 
 
     if (Object.keys(childrenResponse).length === 0) {  // end condition, something like no children left
-        console.log(stringWithSpaces + "Current WF: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' -> NO MORE CHILDREN FOUND")
+//        console.log(stringWithSpaces + "Current WF: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' -> NO MORE CHILDREN FOUND")
         return 
     } 
-//    console.log(stringWithSpaces + "    Current WF: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' -> Recursion on-going, " + childrenResponse.length + " children were found: ")  // , childrenResponse)
-    console.log(stringWithSpaces + "    Current WF: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' - " + mainFlowResponse.status + " - " + childrenResponse.length + " children were found: ")  // , childrenResponse)
+//    console.log(stringWithSpaces + "    Current WF: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' - " + mainFlowResponse.status + " - " + childrenResponse.length + " children were found: ")  // , childrenResponse)
     stringWithSpaces = stringWithSpaces + "  "
 
     // Loop over found children
@@ -774,7 +773,8 @@ module.exports = cds.service.impl(async function() {
         let bRestrictWorkflowLevel = req.data.restrictWorkflowLevel
         let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
 
-        await findMainWorkflowsForDateRange(req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
+        // TODO: remove await again, so client does not need to wait 30+ min.
+        findMainWorkflowsForDateRange(req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
     });
 
     this.on('transferWorkflowInstanceAllArtifacts', async(req) => {
@@ -819,6 +819,22 @@ module.exports = cds.service.impl(async function() {
     });
 
 
+    this.on('testAsync', async(req)=>{
+        console.log("ACTION testAsync() - BEFORE sleep...");        
+//        await sleep(3000);
+        sleep(3000);
+        console.log("ACTION testAsync() - AFTER sleep...");        
+        return 0;
+    });
+    
+
+  
+  function sleep(ms) {
+    return new Promise((resolve) => {
+      setTimeout(resolve, ms);
+    });
+
+  }
 
 })
 

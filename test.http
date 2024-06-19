@@ -1,3 +1,11 @@
+### TEST ASYNC  
+POST http://localhost:4004/odata/bpa/customBpaMonitor/testAsync
+Content-Type: application/json
+
+{
+}
+
+
 # ************   MAIN LOAD TESTS   ***********
 
 ### DELTA LOAD - FIND HANA DB OPEN WFs + TRANSFER - TESTCASE 1B - Transfer with DATE RANGE 
