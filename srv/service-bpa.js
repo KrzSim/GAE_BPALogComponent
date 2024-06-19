@@ -18,23 +18,55 @@ let nWFHeaderMassTotalCount = 0
 
 // *** METHOD 1: TRAVERSAL from Root WF to child objects, one WF at a time
 
+// TODO: delete
+const deltaTransferAllOpenMainWfInDBForDateRange = async (req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) => {
+    const result = await transferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels)
+
+}
+
+const readOpenHanaDbWorkflows = async () => {
+    const aOpenStatus = ["RUNNING","ERRONEOUS","SUSPENDED"]
+    const { WFHeaderRawDB } = cds.entities('bpamon.db') 
+
+/*    srv.after('READ', 'Authors', (authors, req) => {
+        return Promise.all(authors.map(async author => {
+          const publications = await cds.transaction(req).run(
+            SELECT.from(Books).where({ author_ID: author.ID })
+          )
+          author.numberOfBooks = publications.length
+        }));
+      });  */
+
+
+
+// TODO: check this: https://community.sap.com/t5/technology-q-a/transaction-problem-with-select-and-followed-by-update/qaq-p/12322787
+
+// and this: https://community.sap.com/t5/technology-q-a/cap-7-transaction-already-closed-error-on-sap-hana-cloud/qaq-p/12808940
+// try using a for loop ?!?!?!????
+
+      console.log("...BEFORE select (DELTA)")
+    let result = SELECT.from(WFHeaderRawDB) .where ({ status: { in: aOpenStatus}, and: { 
+//        let result =  await SELECT.from(WFHeaderRawDB) .where ({ status: { in: aOpenStatus}, and: { 
+        parentWorkflowId: { '=': null }    // definitionId: { '=': "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicMain" } 
+        }
+    }) 
+    console.log("...AFTER select (DELTA), result.length: ", result.length)
+//    console.log(" WF HANA DB READ result: ", result)
+    return result
+}
+
+
 // * DELTA LOAD w DATE RANGE - FETCH OPEN LIST FROM HANA DB
 const transferAllOpenMainWfInDBForDateRange = async (req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) => {
     console.log("************************************************************************************************************************")     
     nWFHeaderMassTotalCount = 0
     let sWfLevelText = "" 
     if (bRestrictWorkflowLevel) {  sWfLevelText = "WF Levels included: " + nIncludeWFlevels;    } 
-    console.log("****  DELTA LOAD - WF LOG TRANSFER START - transferAllOpenMainWfInDBForDateRange() - " + sWfLevelText)
+    console.log("*** DELTA LOAD WF LOG STARTED - transferAllOpenMainWfInDBForDateRange() - " + sWfLevelText)
     
     const timestampStart = Date.now()
-    const aOpenStatus = ["RUNNING","ERRONEOUS","SUSPENDED"]
-    const { WFHeaderRawDB } = cds.entities('bpamon.db') 
 
-    const result = await SELECT.from(WFHeaderRawDB) .where ({ status: { in: aOpenStatus}, and: { 
-        parentWorkflowId: { '=': null }    // definitionId: { '=': "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicMain" } 
-        }
-    })
-    console.log(" WF HANA DB READ result: ", result)
+    let result = await readOpenHanaDbWorkflows()
 
     let aWorkflowsToUpdate = []
     for (let i = 0; i < result.length; i++) {
@@ -42,7 +74,7 @@ const transferAllOpenMainWfInDBForDateRange = async (req,bpa_api,sStartDate,sEnd
     }
 
     const timestampEndHANARead = Date.now()
-    console.log("*****  DELTA - HANA DB READ TIME: " + (timestampEndHANARead-timestampStart) + " ms")
+    console.log("*** DELTA - open HANA entries read: " + result.length + " , HANA DB READ TIME: " + (timestampEndHANARead-timestampStart) + " ms")
 
     // TODO: Pass array of WF ID's to new transferWorkflows function
     if (bTransferToDB) {
@@ -52,18 +84,19 @@ const transferAllOpenMainWfInDBForDateRange = async (req,bpa_api,sStartDate,sEnd
     const timestampEnd = Date.now()
     const [nNumberHttpCallErrors, nMaxRetriesPerformed] = await getNrHttpErrors()
 
-    console.log("*****  DELTA TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + aWorkflowsToUpdate.length + " - Total WFs: " + nWFHeaderMassTotalCount + " ***")
-    console.log("*****  Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed + " , bTransferToDB: " + bTransferToDB)
+    console.log("*** DELTA LOAD COMPLETED - TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + aWorkflowsToUpdate.length + " - Total WFs: " + nWFHeaderMassTotalCount + " ***")
+    console.log("*** Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed + " , bTransferToDB: " + bTransferToDB)
     console.log(" ")
     return result.length
 }
 
 
-const transferWorkflowsFromList= async (req,bpa_api,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,aWorkflowsToUpdate) => {
-    console.log("transferWorkflowsFromList() - WF id's: ", aWorkflowsToUpdate)
+const transferWorkflowsFromList = async (req,bpa_api,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,aWorkflowsToUpdate) => {
+    console.log("transferWorkflowsFromList() ")   // - WF id's: ", aWorkflowsToUpdate)
 
     for (let i = 0; i < aWorkflowsToUpdate.length; i++) {
         const sMainWorkflowId = aWorkflowsToUpdate[i];
+        console.log("    DELTA LOAD - ROOT workflow i: " + (i+1) + "/" + aWorkflowsToUpdate.length + " , WF id: " + sMainWorkflowId)
         const result = await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels)
     }
 
@@ -85,7 +118,8 @@ const findMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate,bEx
     console.log("************************************************************************************************************************")     
     let sWfLevelText = "" 
     if (bRestrictWorkflowLevel) {  sWfLevelText = "WF Levels included: " + nIncludeWFlevels;    } 
-    console.log("****  WF LOG TRANSFER START - findMainWorkflowsForDateRange() - nr of MAIN WF's: " + response.length + " - " + sWfLevelText)
+    console.log("*** INITIAL LOAD WF LOG STARTED - findMainWorkflowsForDateRange() - nr of MAIN WF's: " + response.length + " - " + sWfLevelText)
+    console.log("*** with main call: ", sFullPath)
 //    if (bRestrictWorkflowLevel) {     console.log("*** MAIN workflow WF Levels included: " + nIncludeWFlevels);    }
 
     // loop through all found main workflows and transfer everything for each
@@ -93,7 +127,7 @@ const findMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate,bEx
         let i = 0;
         while (response[i]) {
             let sMainWorkflowId = response[i].id
-            console.log("looping ROOT workflows i: " + i + " , WF id: " + sMainWorkflowId + " -   subject: '" + response[i].subject + "'")
+            console.log("    INITIAL LOAD - ROOT workflow i: " + (i+1) + "/" + response.length + " , WF id: " + sMainWorkflowId + " - subject: '" + response[i].subject + "'" + " - " + response[i].status)
             await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels)
             i++
         }
@@ -102,9 +136,9 @@ const findMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate,bEx
     const timestampEnd = Date.now()
     const [nNumberHttpCallErrors, nMaxRetriesPerformed] = await getNrHttpErrors()
 
-    console.log("Initial call: ", sFullPath)
-    console.log("*****  INITIAL LOAD TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + response.length + " - Total WFs: " + nWFHeaderMassTotalCount  + " - " + sWfLevelText + " ***")
-    console.log("*****  Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed + " , excludeCompletedCancelled: " + bExcludeCompletedCancelled + " , bTransferToDB: " + bTransferToDB)
+    console.log("*** INITIAL LOAD WF LOG COMPLETED - TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + response.length + " - Total WFs: " + nWFHeaderMassTotalCount  + " - " + sWfLevelText + " ***")
+    console.log("*** Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed + " , excludeCompletedCancelled: " + bExcludeCompletedCancelled + " , bTransferToDB: " + bTransferToDB)
+    console.log("*** Initial main call was: ", sFullPath)
     console.log(" ")
 }
 
@@ -135,7 +169,7 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
     const responseSubWfHandling = await recursiveFindAndTransferWFChildren(req,bpa_api,sWorkflowInstanceId,0,bDetailedLog,bRestrictWFLevel,nTechIncludeWFlevels)
 
     const timestampEnd = Date.now()
-    console.log("    ***  TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - Number of Workflows stored: " + nWFHeaderCount + " ***")
+    console.log("      TIME USED: " + (timestampEnd-timestampStart) + " ms - Nr of Workflows stored: " + nWFHeaderCount + " for ROOT WF: " + sWorkflowInstanceId + " *")
 //    console.log(" ")
 
     return 0
@@ -759,7 +793,9 @@ module.exports = cds.service.impl(async function() {
         let bRestrictWorkflowLevel = req.data.restrictWorkflowLevel
         let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
 
-        await transferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
+        transferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
+//        await transferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
+//        await deltaTransferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
     });
 
     // METHOD 1 : INITIAL LOAD - WF one by one with traversal through child objects

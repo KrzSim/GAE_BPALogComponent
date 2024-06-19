@@ -58,7 +58,7 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     // *** MAIN LOAD ACTIONS *** 
 
-    // INITIAL LOAD METHOD 1: WF one by one thourgh child objects
+    // INITIAL LOAD METHOD 1: WF one by one through child objects
     action transferMainWorkflowsForDateRange( 
         startDate: String, endDate: String, excludeCompletedCancelled: Boolean, transferToDB: Boolean, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean
         ) returns object;
