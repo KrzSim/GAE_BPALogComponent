@@ -24,7 +24,7 @@ const deltaTransferAllOpenMainWfInDBForDateRange = async (req,bpa_api,sStartDate
 
 }
 
-const readOpenHanaDbWorkflows = async () => {
+const readOpenHanaDbWorkflows = async (sStartDate) => {
     const aOpenStatus = ["RUNNING","ERRONEOUS","SUSPENDED"]
     const { WFHeaderRawDB } = cds.entities('bpamon.db') 
 
@@ -39,14 +39,20 @@ const readOpenHanaDbWorkflows = async () => {
 
 // TODO: check this: https://community.sap.com/t5/technology-q-a/transaction-problem-with-select-and-followed-by-update/qaq-p/12322787
 // and this: https://community.sap.com/t5/technology-q-a/cap-7-transaction-already-closed-error-on-sap-hana-cloud/qaq-p/12808940
-// try using a for loop ?!?!?!????
+// try using a for loop like mentioned in links above?!?!?!????
 
-      console.log("...BEFORE select (DELTA)")
-    let result = SELECT.from(WFHeaderRawDB).where({ status: { in: aOpenStatus}, and: { 
-//        let result =  await SELECT.from(WFHeaderRawDB) .where ({ status: { in: aOpenStatus}, and: { 
-        parentWorkflowId: { '=': null }    // definitionId: { '=': "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicMain" } 
+    console.log("...BEFORE select (DELTA)")
+
+    const sDateOnly = sStartDate.substring(0,4) + "-" + sStartDate.substring(4,6) + "-" + sStartDate.substring(6,8)
+    console.log(" sDateOnly: ", sDateOnly.substring(0,10))
+    let result =  await SELECT.from(WFHeaderRawDB) .where ({ 
+        status: { in: aOpenStatus}, 
+        and: { 
+            parentWorkflowId: { '=': null },
+            and: { createdInDbAt: { '>=': sDateOnly } }
         }
     }) 
+
     console.log("...AFTER select (DELTA), result.length: ", result.length)
 //    console.log(" WF HANA DB READ result: ", result)
     return result
@@ -63,7 +69,7 @@ const transferAllOpenMainWfInDBForDateRange = async (req,bpa_api,sStartDate,sEnd
     
     const timestampStart = Date.now()
 
-    let result = await readOpenHanaDbWorkflows()
+    let result = await readOpenHanaDbWorkflows(sStartDate)
 
     let aWorkflowsToUpdate = []
     for (let i = 0; i < result.length; i++) {
@@ -314,9 +320,8 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
     const { WFHeaderRawDB } = cds.entities('bpamon.db') 
     let wrappedJson = {}
 
-    if (bOnlyUpdate) {  
-//        sCreatedInDbAt = response.createdInDbAt  // keep previous created time
-        sUpdatedInDbAt = req.timestamp
+    if (bOnlyUpdate) {  // UPDATE scenario
+        sUpdatedInDbAt = req.timestamp  
         wrappedJson = {
             id              : sWorkflowInstanceId,
             definitionId    : sWorkflowDefinitionId,
@@ -324,12 +329,10 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
             updatedInDbAt   : sUpdatedInDbAt,
             orgRawResponse  : JSON.stringify(response)
         }    
-        console.log("   UPDATE wrappedJson header response: ", wrappedJson)
+//        console.log("   UPDATE wrappedJson header response: ", wrappedJson)
         const resultUpdate = await UPDATE (WFHeaderRawDB,sWorkflowInstanceId) .with(wrappedJson)
         console.log(stringWithSpaces + "UPDATE with WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultUpdate)
-
     } else {  // CREATE scenario
-
         sCreatedInDbAt = req.timestamp
         sUpdatedInDbAt = null    
         wrappedJson = {
@@ -343,14 +346,11 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
             orgRawResponse: JSON.stringify(response)
         }
     
-        console.log("   UPSERT wrappedJson header response: ", wrappedJson)
+//        console.log("   UPSERT wrappedJson header response: ", wrappedJson)
         const resultCreate = await UPSERT.into (WFHeaderRawDB, [wrappedJson])
-        console.log(stringWithSpaces + "UPSERT WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultCreate)
+//        console.log(stringWithSpaces + "UPSERT WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultCreate)
         //console.log("  ------> WF INSTANCE JSON.stringify(response).length: <------", JSON.stringify(response).length);
-    
     }
-    console.log("bOnlyUpdate: ", bOnlyUpdate)
-    console.log("sUpdatedInDbAt: ", sUpdatedInDbAt)
 
     nWFHeaderCount++
     nWFHeaderMassTotalCount++

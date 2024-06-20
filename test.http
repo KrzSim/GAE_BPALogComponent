@@ -5,6 +5,8 @@ Content-Type: application/json
 {
 }
 
+### Get stored DB Raw Workflow instances - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$count=true
 
 # ************   MAIN LOAD TESTS   ***********
 
@@ -13,7 +15,7 @@ POST http://localhost:4004/odata/bpa/customBpaMonitor/transferAllOpenMainWfInDBD
 Content-Type: application/json
 
 {
-  "startDate" : "20240101000000",
+  "startDate" : "20240621000000",
   "endDate"   : "20241231235959",
   "transferToDB" : true,
   "restrictWorkflowLevel": true,
