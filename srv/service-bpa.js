@@ -43,13 +43,16 @@ const readOpenHanaDbWorkflows = async (sStartDate) => {
 
     console.log("...BEFORE select (DELTA)")
 
-    const sDateOnly = sStartDate.substring(0,4) + "-" + sStartDate.substring(4,6) + "-" + sStartDate.substring(6,8)
-    console.log(" sDateOnly: ", sDateOnly.substring(0,10))
+    const sDateTime = sStartDate.substring(0,4) + "-" + sStartDate.substring(4,6) + "-" + sStartDate.substring(6,8) 
+        + "T" + sStartDate.substring(8,10) + ":" + sStartDate.substring(10,12) + ":" + sStartDate.substring(12,14) + "000Z"
+    console.log(" sDateTime: ", sDateTime)
     let result =  await SELECT.from(WFHeaderRawDB) .where ({ 
         status: { in: aOpenStatus}, 
         and: { 
             parentWorkflowId: { '=': null },
-            and: { createdInDbAt: { '>=': sDateOnly } }
+            and: { createdInDbAt: { '>=': sDateTime } }
+//            and: { createdInDbAt: { '>=': "2024-06-19T09:59:15.225Z" } }
+
         }
     }) 
 
@@ -95,7 +98,6 @@ const transferAllOpenMainWfInDBForDateRange = async (req,bpa_api,sStartDate,sEnd
 
 
 const deltaTransferWorkflowsFromList = async (req,bpa_api,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,aWorkflowsToUpdate) => {
-    console.log("transferWorkflowsFromList() ")   // - WF id's: ", aWorkflowsToUpdate)
     const bOnlyUpdate = true
 
     for (let i = 0; i < aWorkflowsToUpdate.length; i++) {
@@ -174,7 +176,7 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
     const responseSubWfHandling = await recursiveFindAndTransferWFChildren(req,bpa_api,sWorkflowInstanceId,0,bDetailedLog,bRestrictWFLevel,nTechIncludeWFlevels,bOnlyUpdate)
 
     const timestampEnd = Date.now()
-    console.log("      TIME USED: " + (timestampEnd-timestampStart) + " ms - Nr of Workflows stored: " + nWFHeaderCount + " for ROOT WF: " + sWorkflowInstanceId + " *")
+    console.log("      -> TIME USED: " + (timestampEnd-timestampStart) + " ms - Nr of Workflows stored: " + nWFHeaderCount + " for ROOT WF: " + sWorkflowInstanceId + " *")
 //    console.log(" ")
 
     return 0
@@ -823,8 +825,8 @@ module.exports = cds.service.impl(async function() {
         let bRestrictWorkflowLevel = req.data.restrictWorkflowLevel
         let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
 
-        transferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
-//        await transferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
+//        transferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
+        await transferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
 //        await deltaTransferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
     });
 
