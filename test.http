@@ -15,7 +15,7 @@ POST http://localhost:4004/odata/bpa/customBpaMonitor/transferAllOpenMainWfInDBD
 Content-Type: application/json
 
 {
-  "startDate" : "20240621000000",
+  "startDate" : "20240619000000",
   "endDate"   : "20241231235959",
   "transferToDB" : true,
   "restrictWorkflowLevel": true,

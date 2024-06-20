@@ -331,7 +331,7 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
         }    
 //        console.log("   UPDATE wrappedJson header response: ", wrappedJson)
         const resultUpdate = await UPDATE (WFHeaderRawDB,sWorkflowInstanceId) .with(wrappedJson)
-        console.log(stringWithSpaces + "UPDATE with WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultUpdate)
+//        console.log(stringWithSpaces + "UPDATE with WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultUpdate)
     } else {  // CREATE scenario
         sCreatedInDbAt = req.timestamp
         sUpdatedInDbAt = null    
@@ -434,7 +434,7 @@ const transferWorkflowInstanceAttributesLiveToRawDB = async (req,bpa_api,sWorkfl
             orgRawResponse  : splitResponse[nCounter]     // JSON.stringify(response)
         }
         const result = await UPSERT.into (WFAttributesRawDB, [wrappedJson])
-        console.log("     UPSERT WFAttributesRawDB " + sWorkflowInstanceId + " - " + nCounter + " to Raw DB: ", result)
+//        console.log("     UPSERT WFAttributesRawDB " + sWorkflowInstanceId + " - " + nCounter + " to Raw DB: ", result)
         remainingResponseLength = remainingResponseLength - nChunkSize;        
         // if (remainingResponseLength > 0) { console.log("remainingResponseLength: ", remainingResponseLength) };  
         nCounter++       
