@@ -8,6 +8,9 @@ entity WFHeaderRawDB {
   definitionId      : String(255);
   status            : String(24);
   parentWorkflowId  : String(36);
+  startedAt         : Timestamp;
+  createdInDbAt     : Timestamp;
+  updatedInDbAt     : Timestamp;
 // should we consider adding rootWorkflowId here? to make selection easier/faster?  
   orgRawResponse    : String(5000);  // creates a NVARCHAR(5000), which is Unicode with max length 5000. TODO: Need to check if this is sufficient
 }
