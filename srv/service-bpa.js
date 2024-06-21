@@ -24,40 +24,27 @@ const deltaTransferAllOpenMainWfInDBForDateRange = async (req,bpa_api,sStartDate
 
 }
 
-const readOpenHanaDbWorkflows = async (sStartDate) => {
+const readOpenHanaDbWorkflows = async (req,sStartDate) => {
     const aOpenStatus = ["RUNNING","ERRONEOUS","SUSPENDED"]
     const { WFHeaderRawDB } = cds.entities('bpamon.db') 
-
-/*    srv.after('READ', 'Authors', (authors, req) => {
-        return Promise.all(authors.map(async author => {
-          const publications = await cds.transaction(req).run(
-            SELECT.from(Books).where({ author_ID: author.ID })
-          )
-          author.numberOfBooks = publications.length
-        }));
-      });  */
-
-// TODO: check this: https://community.sap.com/t5/technology-q-a/transaction-problem-with-select-and-followed-by-update/qaq-p/12322787
-// and this: https://community.sap.com/t5/technology-q-a/cap-7-transaction-already-closed-error-on-sap-hana-cloud/qaq-p/12808940
-// try using a for loop like mentioned in links above?!?!?!????
-
-    console.log("...BEFORE select (DELTA)")
 
     const sDateTime = sStartDate.substring(0,4) + "-" + sStartDate.substring(4,6) + "-" + sStartDate.substring(6,8) 
         + "T" + sStartDate.substring(8,10) + ":" + sStartDate.substring(10,12) + ":" + sStartDate.substring(12,14) + "000Z"
     console.log(" sDateTime: ", sDateTime)
-    let result =  await SELECT.from(WFHeaderRawDB) .where ({ 
-        status: { in: aOpenStatus}, 
-        and: { 
-            parentWorkflowId: { '=': null },
-            and: { createdInDbAt: { '>=': sDateTime } }
-//            and: { createdInDbAt: { '>=': "2024-06-19T09:59:15.225Z" } }
+    
+    let result = null
+    await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
+        // SOLVED by reading this: https://cap.cloud.sap/docs/node.js/cds-tx#manual-transactions
+        result =  await SELECT.from(WFHeaderRawDB) .where ({         
+            status: { in: aOpenStatus}, 
+            and: { 
+                parentWorkflowId: { '=': null },
+                and: { createdInDbAt: { '>=': sDateTime } }
+            }
+        }) 
+    })
 
-        }
-    }) 
-
-    console.log("...AFTER select (DELTA), result.length: ", result.length)
-//    console.log(" WF HANA DB READ result: ", result)
+    console.log("...AFTER SELECT in new TX (DELTA)")
     return result
 }
 
@@ -72,7 +59,7 @@ const transferAllOpenMainWfInDBForDateRange = async (req,bpa_api,sStartDate,sEnd
     
     const timestampStart = Date.now()
 
-    let result = await readOpenHanaDbWorkflows(sStartDate)
+    let result = await readOpenHanaDbWorkflows(req,sStartDate)
 
     let aWorkflowsToUpdate = []
     for (let i = 0; i < result.length; i++) {
@@ -93,7 +80,7 @@ const transferAllOpenMainWfInDBForDateRange = async (req,bpa_api,sStartDate,sEnd
     console.log("*** DELTA LOAD COMPLETED - TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + aWorkflowsToUpdate.length + " - Total WFs: " + nWFHeaderMassTotalCount + " ***")
     console.log("*** Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed + " , bTransferToDB: " + bTransferToDB)
     console.log(" ")
-    return result.length
+//    return result.length // did it help removing this? 
 }
 
 
@@ -716,6 +703,71 @@ const getTaskInstanceAttributesRawLive = async (req,bpa_api,sTaskInstanceId) => 
     return response
 }
 
+
+
+
+const test = async (req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) => {
+
+    console.log("************************************************************************************************************************")     
+    nWFHeaderMassTotalCount = 0
+    let sWfLevelText = "" 
+    if (bRestrictWorkflowLevel) {  sWfLevelText = "WF Levels included: " + nIncludeWFlevels;    } 
+    console.log("*** DELTA LOAD WF LOG STARTED - transferAllOpenMainWfInDBForDateRange() - " + " DATE RANGE: " + sStartDate + "-" + sEndDate + " "  + sWfLevelText)
+    
+    const timestampStart = Date.now()
+
+    //**************************************************************** 
+    const aOpenStatus = ["RUNNING","ERRONEOUS","SUSPENDED"]
+    const { WFHeaderRawDB } = cds.entities('bpamon.db') 
+
+    console.log("...BEFORE select (DELTA)")
+    const sDateTime = sStartDate.substring(0,4) + "-" + sStartDate.substring(4,6) + "-" + sStartDate.substring(6,8) 
+        + "T" + sStartDate.substring(8,10) + ":" + sStartDate.substring(10,12) + ":" + sStartDate.substring(12,14) + "000Z"
+    console.log(" sDateTime: ", sDateTime)
+
+/*    let resultFirst =  SELECT.from(WFHeaderRawDB) .where ({ 
+        status: { in: aOpenStatus} 
+    })     
+    console.log("result first SELECT: ", resultFirst)  */
+    
+    let result = null
+    await cds.tx (async ()=>{       // THIS SOLVED THE 
+        result =  await SELECT.from(WFHeaderRawDB) .where ({ 
+            status: { in: aOpenStatus}, 
+            and: { 
+                parentWorkflowId: { '=': null },
+                and: { createdInDbAt: { '>=': sDateTime } }
+    //                and: { createdInDbAt: { '>=': "2024-06-19T09:59:15.225Z" } }    
+            }
+        })     
+    })
+    console.log("result second SELECT: ", result)
+    //**************************************************************** 
+
+    console.log("after SELECT")
+    let aWorkflowsToUpdate = []
+    for (let i = 0; i < result.length; i++) {
+        aWorkflowsToUpdate[i] = result[i].id;        
+    }
+
+    const timestampEndHANARead = Date.now()
+    console.log("*** DELTA - open HANA entries read: " + result.length + " , HANA DB READ TIME: " + (timestampEndHANARead-timestampStart) + " ms")
+
+    // TODO: Pass array of WF ID's to new transferWorkflows function
+    if (bTransferToDB) {
+        const resultWfTransfer = await deltaTransferWorkflowsFromList(req,bpa_api,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,aWorkflowsToUpdate)
+    }
+
+    const timestampEnd = Date.now()
+    const [nNumberHttpCallErrors, nMaxRetriesPerformed] = await getNrHttpErrors()
+
+    console.log("*** DELTA LOAD COMPLETED - TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + aWorkflowsToUpdate.length + " - Total WFs: " + nWFHeaderMassTotalCount + " ***")
+    console.log("*** Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed + " , bTransferToDB: " + bTransferToDB)
+    console.log(" ")
+//    return result.length // did it help removing this? 
+
+}
+
 //*************************************************************************************************************
 //*************************************************************************************************************
 
@@ -825,8 +877,8 @@ module.exports = cds.service.impl(async function() {
         let bRestrictWorkflowLevel = req.data.restrictWorkflowLevel
         let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
 
-//        transferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
-        await transferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
+        transferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
+//        await transferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
 //        await deltaTransferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
     });
 
@@ -896,6 +948,57 @@ module.exports = cds.service.impl(async function() {
     });
     
 
+    this.on('testAsyncSelectNoPromise', async(req)=>{
+
+        let sStartDate = req.data.startDate
+        let sEndDate = req.data.endDate 
+    
+        let bTransferToDB = req.data.transferToDB
+        let bDetailedLog = req.data.detailedLog
+        let bRestrictWorkflowLevel = req.data.restrictWorkflowLevel
+        let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
+
+        test(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels)
+    });
+
+
+
+
+
+    this.on('testAsyncSelectWithPromise', async(req)=>{
+        const aOpenStatus = ["RUNNING","ERRONEOUS","SUSPENDED"]
+        const { WFHeaderRawDB } = cds.entities('bpamon.db') 
+
+            const resultTest = await cds.transaction(req).run(
+//                SELECT.from(Books).where({ author_ID: author.ID })
+                SELECT.from(WFHeaderRawDB) .where ({ 
+                    status: { in: aOpenStatus}, 
+                    and: { 
+                        parentWorkflowId: { '=': null },
+//                        and: { createdInDbAt: { '>=': sDateTime } }
+                        and: { createdInDbAt: { '>=': "2024-06-19T09:59:15.225Z" } }    
+                    }
+                })     
+            )
+            console.log("testAsyncSelectWITHPromise: ", resultTest)
+
+/*        let result =  await SELECT.from(WFHeaderRawDB) .where ({ 
+            status: { in: aOpenStatus}, 
+            and: { 
+                parentWorkflowId: { '=': null },
+                and: { createdInDbAt: { '>=': "2024-06-19T09:59:15.225Z" } }    
+            }
+        })  */   
+    });
+
+/*    srv.after('READ', 'Authors', (authors, req) => {
+        return Promise.all(authors.map(async author => {
+          const publications = await cds.transaction(req).run(
+            SELECT.from(Books).where({ author_ID: author.ID })
+          )
+          author.numberOfBooks = publications.length
+        }));
+      });  */
   
   function sleep(ms) {
     return new Promise((resolve) => {
