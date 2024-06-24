@@ -1,7 +1,7 @@
 _schema-version: '3.1'
 ID: bpamon-cap
 version: 1.0.0
-description: "A simple CAP project."
+description: "BPA logs monitor component"
 parameters:
   enable-parallel-deployments: true
 build-parameters:
