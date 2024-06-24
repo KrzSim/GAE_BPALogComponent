@@ -293,8 +293,8 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
 //    let stringWithSpaces = ' '.repeat(numOfSpaces*3);
 
     // ------ READ from LIVE API ------
-    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "?$expand=attributes"  //let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/"
-    const response = await callGetBpaApi(req,bpa_api,sPath)   //console.log("transferWorkflowInstanceLiveToRawDB() - response from Live API: ", response)
+    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "?$expand=attributes" 
+    const response = await callGetBpaApi(req,bpa_api,sPath)   
 
     // Read out attributes
     let sWFAttributes = JSON.parse(JSON.stringify(response.attributes));
@@ -630,13 +630,13 @@ const transferWorkflowInstanceExecutionLogsLiveToNormDB = async (req,bpa_api,sWo
 const getWorkflowInstancesRawLive = async (req,bpa_api) => {
 //    console.log("    entered getWorkflowInstancesRawLive");
     let sPath = "/workflow/rest/v1/workflow-instances"
-    const response = await callGetBpaApi(req,bpa_api,sPath)  // /workflow/rest/v1/workflow-instances?definitionId=${SPA_WF_ID}&status=RUNNING
+    const response = await callGetBpaApi(req,bpa_api,sPath) 
     return response
 }
 
 const getWorkflowSingleInstanceRawLive = async (req,bpa_api,sWorkflowInstanceId) => {
     let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId
-    const response = await callGetBpaApi(req,bpa_api,sPath)  // /workflow/rest/v1/workflow-instances?definitionId=${SPA_WF_ID}&status=RUNNING
+    const response = await callGetBpaApi(req,bpa_api,sPath)  
     return response
 }
 
@@ -653,7 +653,6 @@ const getWorkflowInstanceAttributesRawLive = async (req,bpa_api,sWorkflowInstanc
     console.log("    entered getWorkflowInstanceAttributesRawLive");
     let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/attributes"
     const response = await callGetBpaApi(req,bpa_api,sPath)  
-
     return response
 }
 
@@ -661,7 +660,6 @@ const getWorkflowInstanceExecutionLogRawLive = async (req,bpa_api,sWorkflowInsta
     console.log("    entered getWorkflowInstanceExecutionLogRawLive");
     let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/execution-logs"    
     const response = await callGetBpaApi(req,bpa_api,sPath)  
-
     return response
 }
 
@@ -705,7 +703,6 @@ const getTaskInstanceAttributesRawLive = async (req,bpa_api,sTaskInstanceId) => 
 
 
 
-
 const test = async (req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) => {
 
     console.log("************************************************************************************************************************")     
@@ -724,11 +721,6 @@ const test = async (req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,b
     const sDateTime = sStartDate.substring(0,4) + "-" + sStartDate.substring(4,6) + "-" + sStartDate.substring(6,8) 
         + "T" + sStartDate.substring(8,10) + ":" + sStartDate.substring(10,12) + ":" + sStartDate.substring(12,14) + "000Z"
     console.log(" sDateTime: ", sDateTime)
-
-/*    let resultFirst =  SELECT.from(WFHeaderRawDB) .where ({ 
-        status: { in: aOpenStatus} 
-    })     
-    console.log("result first SELECT: ", resultFirst)  */
     
     let result = null
     await cds.tx (async ()=>{       // THIS SOLVED THE 
@@ -764,7 +756,6 @@ const test = async (req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,b
     console.log("*** DELTA LOAD COMPLETED - TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + aWorkflowsToUpdate.length + " - Total WFs: " + nWFHeaderMassTotalCount + " ***")
     console.log("*** Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed + " , bTransferToDB: " + bTransferToDB)
     console.log(" ")
-//    return result.length // did it help removing this? 
 
 }
 
@@ -774,10 +765,6 @@ const test = async (req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,b
 module.exports = cds.service.impl(async function() {
     const bpa_api = await cds.connect.to("API_BPA_WORKFLOW")
 //    console.log("BPA API uri: ",uri);
-
-//    const { WorkflowInstance } = this.entities.WorkflowInstance;
-//    const { TaskInstance } = this.entities.TaskInstance;
-
 
     // *****************   READ LIVE DATA FROM BPA API  *****************
 
