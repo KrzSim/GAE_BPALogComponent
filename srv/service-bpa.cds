@@ -75,6 +75,11 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     // *** MISC TESTS 
     action testAsync() returns object;
+    action testAsyncSelectNoPromise(
+        startDate: String, endDate: String, transferToDB: Boolean, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean
+    ) returns object;
+    action testAsyncSelectWithPromise() returns object;
+
 
 //    function getWorkflowInstances() returns many db.Workflow_types.WorkflowInstance;
 

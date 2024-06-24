@@ -22,8 +22,8 @@ const callGetBpaApi = async (req,bpa_api,sPath) => {
             if (response !== 0) { 
                 bStillError = false 
             } // exit loop
-            nRetry++
             if (nRetry > nMaxRetriesPerformed) { nMaxRetriesPerformed = nRetry }
+            nRetry++
         }        
     } 
 

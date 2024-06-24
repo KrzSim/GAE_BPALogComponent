@@ -159,3 +159,15 @@ async function _getWorkflowInstances(req) {
     return bpa_api.tx(req).get("/workflow-instances");
 } */
 
+
+//*******************
+
+
+/*    srv.after('READ', 'Authors', (authors, req) => {
+        return Promise.all(authors.map(async author => {
+          const publications = await cds.transaction(req).run(
+            SELECT.from(Books).where({ author_ID: author.ID })
+          )
+          author.numberOfBooks = publications.length
+        }));
+      });  */
