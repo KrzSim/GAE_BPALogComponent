@@ -9,11 +9,43 @@ trigger:
 pool:
   vmImage: ubuntu-latest
 
-steps:
-- script: echo Hello AGAIN world!
-  displayName: 'Run a one-line script'
+stages:
+- stage: Build
+  jobs:
+  - job: BuildMTA
+    displayName: 'Build MTA Project'
+    steps:
+    - task: NodeTool@0
+      displayName: 'Install Node.js'
+      inputs:
+        versionSpec: '20.x'
+    - script: npm install -g mbt
+      displayName: 'Install Cloud MTA Build Tool'
+    - script: mbt build --source $(Build.SourcesDirectory)
+      displayName: 'Build MTA Project with Cloud MTA Build Tool'
+    - task: CopyFiles@2
+      displayName: 'Copy MTA to Staging Directory'
+      inputs:
+        SourceFolder: '$(Build.SourcesDirectory)/mta_archives'
+        Contents: '**'
+        TargetFolder: '$(Build.ArtifactStagingDirectory)'
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publish MTA for next Stage'
+      inputs:
+        PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+        ArtifactName: 'drop'
+        publishLocation: 'Container'
 
-- script: |
-    echo Add other tasks to build, test, and deploy your project.
-    echo See https://aka.ms/yaml
-  displayName: 'Run a multi-line script'
+
+
+
+
+
+#steps:
+#- script: echo Hello AGAIN world!
+#  displayName: 'Run a one-line script'
+
+#- script: |
+#    echo Add other tasks to build, test, and deploy your project.
+#    echo See https://aka.ms/yaml
+#  displayName: 'Run a multi-line script'
