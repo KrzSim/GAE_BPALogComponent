@@ -55,12 +55,13 @@ stages:
       steps:
         - script: |
             echo test stuff
-            echo '$(Build.SourcesDirectory)/mta_archives'
-            ls -l $(Build.SourcesDirectory)/mta_archives
-            echo "$(Build.ArtifactStagingDirectory)"
-            ls -l $(Build.ArtifactStagingDirectory)
-            echo "$(Pipeline.Workspace)"
-            ls -l $(Pipeline.Workspace)
+            echo ls -al $(Build.SourcesDirectory)/mta_archives
+            ls -al $(Build.SourcesDirectory)/mta_archives
+            echo ls -al "$(Build.ArtifactStagingDirectory)"
+            ls -al $(Build.ArtifactStagingDirectory)
+            echo ls -al "$(Pipeline.Workspace)"
+            ls -al $(Pipeline.Workspace)
+            echo pwd
             pwd
             
 #        - checkout: none
