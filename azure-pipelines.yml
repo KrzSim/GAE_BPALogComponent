@@ -3,6 +3,14 @@
 # Add steps that build, run tests, deploy, and more:
 # https://aka.ms/yaml
 
+
+name: cap-gaebpalogcomponent-devops
+resources:
+  containers:
+    - container: cfcli
+      image: "ppiper/cf-cli"
+      options: --user 0:0 --privileged
+
 trigger:
 - pipeline-test
 
@@ -35,12 +43,29 @@ stages:
         PathtoPublish: '$(Build.ArtifactStagingDirectory)'
         ArtifactName: 'drop'
         publishLocation: 'Container'
+- stage: Deploy
+  displayName: Deploy 
+  dependsOn:
+    - Build
+  jobs:
+    - job: deploy
+      pool:
+        vmImage: "ubuntu-latest"
+      container: cfcli
+      steps:
+        - checkout: none
+        - download: '$(Build.ArtifactStagingDirectory)'
+          artifact: 'drop'
+        - bash: |
+            echo test stuff
+            echo "$(Build.ArtifactStagingDirectory)"
+            echo "$(Pipeline.Workspace)"
+            cf login -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)"
+#            cf deploy $(Pipeline.Workspace)/WebApp/*.mtar -f
 
 
 
-
-
-
+############################################################
 #steps:
 #- script: echo Hello AGAIN world!
 #  displayName: 'Run a one-line script'
