@@ -61,8 +61,8 @@ stages:
             echo CLOUD FOUNDRY processing
             echo ls -al $(Pipeline.Workspace)/drop
             ls -al $(Pipeline.Workspace)/drop
-            cf login --origin "$(CF-ORIGIN)" -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)"
-            cf deploy $(Pipeline.Workspace)/drop/*.mtar -f
+#            cf login --origin "$(CF-ORIGIN)" -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)"
+#            cf deploy $(Pipeline.Workspace)/drop/*.mtar -f
 
 
 ############################################################
