@@ -22,7 +22,11 @@
     "@sap/cds-dk": "^7"
   },
   "scripts": {
-    "start": "cds-serve"
+    "start": "cds-serve",
+		"lint": "eslint .",
+		"test:ci": "cds bind --exec --profile hybrid -- jest --detectOpenHandles --forceExit",
+		"test:development": "jest --silent --testPathIgnorePatterns=native --coverageReporters=text --reporters=default",
+		"test:hybrid": "cds bind --exec --profile hybrid -- jest --detectOpenHandles --forceExit --silent --coverageReporters=text --reporters=default"        
   },
   "cds": {
     "requires": {

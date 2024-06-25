@@ -18,6 +18,23 @@ pool:
   vmImage: ubuntu-latest
 
 stages:
+- stage: Test
+  variables:
+    hdiInstanceName: 'test_bpamon-cap-$(Build.BuildId)'
+  jobs:
+  - job: StaticCodeCheck
+    displayName: 'Static Code Check'
+    steps:
+    - task: NodeTool@0
+      displayName: 'Install Node.js'
+      inputs:
+        versionSpec: '20.x'
+    - script: npm install
+      displayName: 'Install Dependencies'
+    - script: npm run lint
+      displayName: 'Run ESLint'
+      condition: succeededOrFailed() 
+
 - stage: Build
   jobs:
   - job: BuildMTA
