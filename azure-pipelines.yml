@@ -56,10 +56,12 @@ stages:
         - script: |
             echo test stuff
             echo '$(Build.SourcesDirectory)/mta_archives'
+            ls -l $(Build.SourcesDirectory)/mta_archives
             echo "$(Build.ArtifactStagingDirectory)"
+            ls -l $(Build.ArtifactStagingDirectory)
             echo "$(Pipeline.Workspace)"
+            ls -l $(Pipeline.Workspace)
             pwd
-            ls -l 
             
 #        - checkout: none
 #        - download: '$(Build.ArtifactStagingDirectory)'
