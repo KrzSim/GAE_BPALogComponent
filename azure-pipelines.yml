@@ -10,7 +10,7 @@ pool:
   vmImage: ubuntu-latest
 
 steps:
-- script: echo Hello SAP CAP world!
+- script: echo Hello AGAIN world!
   displayName: 'Run a one-line script'
 
 - script: |
