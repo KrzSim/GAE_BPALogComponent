@@ -64,8 +64,8 @@ stages:
             echo pwd
             pwd
             
-        - checkout: none
-        - download: '$(Build.ArtifactStagingDirectory)'
+#        - checkout: none
+        - download: current
           artifact: drop
           displayName: Download artifact 
         - bash: |
