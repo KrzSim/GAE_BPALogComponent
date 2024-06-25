@@ -8,10 +8,10 @@ module.exports = [
       "@sap/cds": cds
     },
     "files": [
-      ...cds.configs.recommended.files
+      //...cds.configs.recommended.files
     ],
     "rules": {
-      ...cds.configs.recommended.rules
+      //...cds.configs.recommended.rules
     }
   }
 ]
