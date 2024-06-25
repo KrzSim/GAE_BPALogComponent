@@ -52,18 +52,7 @@ stages:
       pool:
         vmImage: "ubuntu-latest"
       container: cfcli
-      steps:
-        - script: |
-            echo test stuff
-            echo ls -al $(Build.SourcesDirectory)/mta_archives
-            ls -al $(Build.SourcesDirectory)/mta_archives
-            echo ls -al "$(Build.ArtifactStagingDirectory)"
-            ls -al $(Build.ArtifactStagingDirectory)
-            echo ls -al "$(Pipeline.Workspace)"
-            ls -al $(Pipeline.Workspace)
-            echo pwd
-            pwd
-            
+      steps:            
 #        - checkout: none
         - download: current
           artifact: drop
@@ -72,12 +61,8 @@ stages:
             echo CLOUD FOUNDRY processing
             echo ls -al $(Pipeline.Workspace)/drop
             ls -al $(Pipeline.Workspace)/drop
+            cf login -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)"
             cf deploy $(Pipeline.Workspace)/drop/*.mtar -f
-
-
-#            echo "$(Build.ArtifactStagingDirectory)"
-#            echo "$(Pipeline.Workspace)"
-#            cf login -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)"
 
 
 
