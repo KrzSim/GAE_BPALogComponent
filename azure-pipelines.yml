@@ -55,8 +55,9 @@ stages:
       steps:
         - script: |
             echo test stuff
+            echo '$(Build.SourcesDirectory)/mta_archives'
             echo "$(Build.ArtifactStagingDirectory)"
-#            echo "$(Pipeline.Workspace)"
+            echo "$(Pipeline.Workspace)"
 #        - checkout: none
 #        - download: '$(Build.ArtifactStagingDirectory)'
 #          artifact: 'drop'
