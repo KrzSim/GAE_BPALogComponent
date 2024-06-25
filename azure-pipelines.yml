@@ -70,7 +70,7 @@ stages:
           displayName: Download artifact 
         - bash: |
             echo CLOUD FOUNDRY processing
-            echo ls -al $(Pipeline.Workspace)/<artifact name>
+            echo ls -al $(Pipeline.Workspace)/drop
             ls -al $(Pipeline.Workspace)/drop
             cf deploy $(Pipeline.Workspace)/drop/*.mtar -f
 
