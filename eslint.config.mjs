@@ -35,5 +35,10 @@ export default [...compat.extends("eslint:recommended"), {
     rules: {
         "no-console": "off",
         "require-atomic-updates": "off",
+        "prefer-const": "warn",
+        "no-unused-vars": "off",
+        "no-var": "error",
+        "prefer-arrow-callback": "warn",
+        "no-unused-expressions": "off"        
     },
 }];

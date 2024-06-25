@@ -177,8 +177,8 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
 
     // TODO: CONSIDER REMOVING THIS CALL and transfer subject field as function parameter
     await getWorkflowSingleInstanceRawLive(req,bpa_api,sWorkflowInstanceId)  // const mainFlowResponse = 
-    var sPath = "/workflow/rest/v1/workflow-instances?parentInstanceId=" + sWorkflowInstanceId + "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED"
-    var childrenResponse = await callGetBpaApi(req,bpa_api,sPath) 
+    let sPath = "/workflow/rest/v1/workflow-instances?parentInstanceId=" + sWorkflowInstanceId + "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED"
+    let childrenResponse = await callGetBpaApi(req,bpa_api,sPath) 
 
     if (Object.keys(childrenResponse).length === 0) {  // end condition, something like no children left
 //        console.log(stringWithSpaces + "Current WF: " + sWorkflowInstanceId + " , '" + mainFlowResponse.subject + "' -> NO MORE CHILDREN FOUND")
@@ -366,7 +366,7 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
     const { WFContextRawDB } = cds.entities('bpamon.db') 
     const nChunkSize = 5000
     let remainingResponseLength = JSON.stringify(response).length
-    var splitResponse = JSON.stringify(response).match(/(.{1,5000})/g)
+    let splitResponse = JSON.stringify(response).match(/(.{1,5000})/g)
 
     let nCounter = 0;
     while (remainingResponseLength > 0) {
@@ -403,7 +403,7 @@ const transferWorkflowInstanceAttributesLiveToRawDB = async (req,bpa_api,sWorkfl
     const { WFAttributesRawDB } = cds.entities('bpamon.db') 
     const nChunkSize = 5000
     let remainingResponseLength = JSON.stringify(response).length
-    var splitResponse = JSON.stringify(response).match(/(.{1,5000})/g)
+    let splitResponse = JSON.stringify(response).match(/(.{1,5000})/g)
 
     let nCounter = 0;
     while (remainingResponseLength > 0) {
@@ -587,7 +587,7 @@ const transferWorkflowInstanceExecutionLogsLiveToNormDB = async (req,bpa_api,sWo
     let i = 0;
     while (response[i]) {
         console.log(" response[i]: ",response[i])
-        var jsonArray = [];
+        let jsonArray = [];
         jsonArray.push(response[i]);
         console.log("jsonArray: ", jsonArray)
         jsonArray[i].workflow_id = sWorkflowInstanceId
