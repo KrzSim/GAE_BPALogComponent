@@ -64,15 +64,20 @@ stages:
             echo pwd
             pwd
             
-#        - checkout: none
-#        - download: '$(Build.ArtifactStagingDirectory)'
-#          artifact: 'drop'
-#        - bash: |
-#            echo test stuff
+        - checkout: none
+        - download: '$(Build.ArtifactStagingDirectory)'
+          artifact: drop
+          displayName: Download artifact 
+        - bash: |
+            echo CLOUD FOUNDRY processing
+            echo ls -al $(Pipeline.Workspace)/<artifact name>
+            ls -al $(Pipeline.Workspace)/drop
+            cf deploy $(Pipeline.Workspace)/drop/*.mtar -f
+
+
 #            echo "$(Build.ArtifactStagingDirectory)"
 #            echo "$(Pipeline.Workspace)"
 #            cf login -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)"
-#            cf deploy $(Pipeline.Workspace)/WebApp/*.mtar -f
 
 
 
