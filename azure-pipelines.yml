@@ -53,14 +53,18 @@ stages:
         vmImage: "ubuntu-latest"
       container: cfcli
       steps:
-        - checkout: none
-        - download: '$(Build.ArtifactStagingDirectory)'
-          artifact: 'drop'
-        - bash: |
+        - script: |
             echo test stuff
             echo "$(Build.ArtifactStagingDirectory)"
-            echo "$(Pipeline.Workspace)"
-            cf login -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)"
+#            echo "$(Pipeline.Workspace)"
+#        - checkout: none
+#        - download: '$(Build.ArtifactStagingDirectory)'
+#          artifact: 'drop'
+#        - bash: |
+#            echo test stuff
+#            echo "$(Build.ArtifactStagingDirectory)"
+#            echo "$(Pipeline.Workspace)"
+#            cf login -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)"
 #            cf deploy $(Pipeline.Workspace)/WebApp/*.mtar -f
 
 
