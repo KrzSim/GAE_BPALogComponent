@@ -34,7 +34,29 @@ stages:
     - script: npm run lint
       displayName: 'Run ESLint'
       condition: succeededOrFailed() 
-
+  - job: AutomatedTests
+    displayName: 'Automated Tests'
+    steps:
+    - script: npm install
+      displayName: 'Install Dependencies'
+    - script: npm install -g @sap/cds-dk
+      displayName: 'Install cds-dk'      
+#    - script: npm run generate-types
+#      displayName: 'Generate types based on cds models'
+    - script: npm run test:ci
+      displayName: 'Run Test Suite for BPA log component'
+    - task: PublishTestResults@2
+      displayName: 'Publish Test Results for BPA log component'
+      inputs:
+        testResultsFormat: 'JUnit'
+        testResultsFiles: 'testResults/junit.xml'
+        testRunTitle: 'BPA log component'
+      condition: succeededOrFailed()
+    - task: PublishCodeCoverageResults@1
+      inputs: 
+        codeCoverageTool: Cobertura 
+        summaryFileLocation: 'coverage/cobertura-coverage.xml'
+      condition: succeededOrFailed()
 - stage: Build
   jobs:
   - job: BuildMTA
