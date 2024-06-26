@@ -48,11 +48,11 @@ stages:
 #    - script: npm run generate-types
 #      displayName: 'Generate types based on cds models'
 
-    - script: cf api https://api.cf.eu10-004.hana.ondemand.com
-      displayName: 'Set CF API'
+#    - script: cf api https://api.cf.eu10-004.hana.ondemand.com
+#      displayName: 'Set CF API'
+#    - script: cds bind -2 bpamon-cap-auth,bpamon-cap-dest
+#      displayName: 'Bind to auth and dest service'
 
-    - script: cds bind -2 bpamon-cap-auth,bpamon-cap-dest
-      displayName: 'Bind to auth and dest service'
     - script: npm run test:ci
       displayName: 'Run Test Suite for BPA log component'
 
