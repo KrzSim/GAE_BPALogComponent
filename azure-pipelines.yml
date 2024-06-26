@@ -47,7 +47,7 @@ stages:
       displayName: 'Install cds-dk'      
 #    - script: npm run generate-types
 #      displayName: 'Generate types based on cds models'
-    - script: cf login --sso-passcode "$(CF-PASSCODE)"
+    - script: cf login --sso-passcode $(CF-PASSCODE)
       displayName: CF LOGIN
 #    - script: cf api https://api.cf.eu10-004.hana.ondemand.com
 #      displayName: 'Set CF API'
