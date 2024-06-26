@@ -37,6 +37,10 @@ stages:
   - job: AutomatedTests
     displayName: 'Automated Tests'
     steps:
+    - task: CloudFoundryCLIInstall@0
+      displayName: 'Install CF CLI'
+      inputs:
+        cfVersion: '8.7.4'  
     - script: npm install
       displayName: 'Install Dependencies'
     - script: npm install -g @sap/cds-dk
