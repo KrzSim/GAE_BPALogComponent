@@ -47,28 +47,47 @@ function calculateCRC(data) {
     const crcValue = calculateCRC(data);
     console.log("CRC-32 Checksum: " + crcValue.toString(16).toUpperCase());*/
 
+// TODO: check does this support nested JSON objects?
+    /*function JSONstringifyOrder(obj, space)
+{
+    const allKeys = new Set();
+    JSON.stringify(obj, (key, value) => (allKeys.add(key), value));
+    return JSON.stringify(obj, Array.from(allKeys).sort(), space);
+} */
+
+function calcChecksum(aJsonData) {
+    let aSortedJson = JSON.stringify(aJsonData, Object.keys(aJsonData).sort())
+//    console.log("calcChecksum() - sorted json: ")
+//    console.log(aSortedJson)
+
+    const checksum = calculateCRC(aSortedJson)  // calculateCRC(JSON.stringify(response));
+/*    console.log("JSON length: " + aSortedJson.length);
+    console.log("JSON CRC Checksum: " + checksum);
+    console.log(" ") */
+    return checksum
+}
 
 const loadWorkflowHeaderAPIChecksum = async (req,bpa_api,sWorkflowInstanceId) => {
     let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId
     const response = await callGetBpaApi(req,bpa_api,sPath)       
 
-    console.log("API response: ")
-    console.log(JSON.stringify(response))
+//    console.log("API response: ")
+//    console.log(JSON.stringify(response))
 
-    // TODO: we need to calculate checksum for each json element, as the BPA API does not consistently  
-    // return in elements in fixed order
+//    let keysA = Object.keys(response).sort()
+//    console.log("keysA: ", keysA)
 
-    // short term idea: LOOP over json array and look up the other json
+/*    let obj = response
+    let testX = JSON.stringify(obj, Object.keys(obj).sort())
+    console.log("API testX: ", testX)
 
-    let keysA = Object.keys(response).sort()
-    console.log("keysA: ", keysA)
-
-    const checksumOfResponse = calculateCRC(JSON.stringify(response));
+    const checksumOfResponse = calculateCRC(testX)  // calculateCRC(JSON.stringify(response));
     console.log("API response length: " + JSON.stringify(response).length);
     console.log("API response CRC Checksum: " + checksumOfResponse);
-    console.log(" ")
+    console.log(" ") 
 
-    return checksumOfResponse
+    return checksumOfResponse */
+    return response
 }
 
 const loadWorkflowHeaderHANADBChecksum = async (req,bpa_api,sWorkflowInstanceId) => {
@@ -78,71 +97,98 @@ const loadWorkflowHeaderHANADBChecksum = async (req,bpa_api,sWorkflowInstanceId)
     let result = null
     await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
         result =  await SELECT.from(WFHeaderRawDB) .where ({ id: sWorkflowInstanceId })
-/*        result =  await SELECT.from(WFHeaderRawDB) .where ({         
-            status: { in: aOpenStatus}, 
-            and: { 
-                parentWorkflowId: { '=': null },
-                and: { createdInDbAt: { '>=': sDateTime } }
-            }
-        }) */
     })
     console.log(" ")
-
 
     let sTemp = JSON.stringify(result[0].orgRawResponse)
     sTemp = sTemp.replace(/\\"/g, '"');
     let sOutput = sTemp.slice(1,sTemp.length-1) // remove first and last double qoute
-    console.log("HANA response sOutput: ")
-    console.log(sOutput)
+//    console.log("HANA response sOutput: ")
+//    console.log(sOutput)
 
     let aJsonStruc = JSON.parse(sOutput)
 
-    let keysB = Object.keys(aJsonStruc).sort()
-    console.log("keysB: ", keysB)
-    console.log(" started by: " + aJsonStruc["startedBy"])
+/*    let keysB = Object.keys(aJsonStruc).sort()
+//    console.log(" started by: " + aJsonStruc["startedBy"])
 
-    const checksumOfResponse = calculateCRC(sOutput);
+    let obj = aJsonStruc
+    let testX = JSON.stringify(obj, Object.keys(obj).sort())
+    console.log("HANA DB testX: ", testX)
+
+    const checksumOfResponse = calculateCRC(testX) // calculateCRC(sOutput);
     console.log("HANA DB response length: " + sOutput.length);
     console.log("HANA DB response CRC Checksum: " + checksumOfResponse);
     console.log(" ")
 
-
-/*    for (let index = 0; index < sOutput.length; index++) {
-        const element = sOutput[index];
-        console.log("i: " + index + " " + element)
-    } */
-
-    return checksumOfResponse
+    return checksumOfResponse */
+    return aJsonStruc
 }
 
-const testTransferToHanaSingleObjects = async (req,bpa_api) => {
-    // read single data instance for all entites (WF and Task Header, context etc)
-    // ...and calc checksum for each entity/object instance read. so we have covered all entity types
-    // call initLoadBPALogDataForDateRange (the method which is tested)
-    // read same instances from HANA DB
-    // ...and calc checksum for each entity/object instance read. so we have covered all entity types
-    // compare checksums
-
+const testTransferToHanaSingleWfHeader = async (req,bpa_api) => {
     // test prep
     const sWorkflowInstanceId = "f132e47b-0ead-11ef-a499-eeee0a9946ac"
     const bOnlyUpdate = false
     const sStringWithSpaces = ""
 
     // Load checksums for one specific workflow and task and all related types from SAP BPA API
-    const wfHeaderAPIChecksum = await loadWorkflowHeaderAPIChecksum(req,bpa_api,sWorkflowInstanceId)
-    //console.log("wfHeaderAPIChecksum: ", wfHeaderAPIChecksum)
-    //const wfContextChecksum = await loadWorkflowContextChecksum
+    const aAPIWfHeaderJson = await loadWorkflowHeaderAPIChecksum(req,bpa_api,sWorkflowInstanceId)
+    const aAPIWfHeaderChecksum = calcChecksum(aAPIWfHeaderJson)
+    console.log("aAPIWfHeaderJson : ", aAPIWfHeaderJson)
+    console.log("aAPIWfHeaderChecksum: ", aAPIWfHeaderChecksum)
 
-    // transfer WF data to HANA DB
-    //await initLoadBPALogDataForDateRange(req,bpa_api,sStartDate,sEndDate,bDetailedLog)
+    // Transfer WF data to HANA DB
     await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,sStringWithSpaces,bOnlyUpdate)
     console.log("workflow " + sWorkflowInstanceId + " transferred to HANA DB...")
+
     // Load checksums for one specific workflow and task and all related types from HANA DB
-    const wfHeaderHANADBChecksum = await loadWorkflowHeaderHANADBChecksum(req,bpa_api,sWorkflowInstanceId)
-    //console.log("wfHeaderHANADBChecksum: ", wfHeaderHANADBChecksum)
+    const aHANADBWfHeaderJson = await loadWorkflowHeaderHANADBChecksum(req,bpa_api,sWorkflowInstanceId)
+    const aHANADBWfHeaderChecksum = calcChecksum(aHANADBWfHeaderJson)
+    console.log("aHANADBWfHeaderJson : ", aHANADBWfHeaderJson)
+    console.log("aHANADBWfHeaderChecksum: ", aHANADBWfHeaderChecksum)
 
-    // compare checksums: SAP BPA API vs HANA DB
+    // Compare checksums: SAP BPA API vs HANA DB
+    if (aAPIWfHeaderChecksum === aHANADBWfHeaderChecksum) { return true } else { return false }
+}    
 
+const testTransferToHanaSingleWfContext = async (req,bpa_api) => {
+    // test prep
+    const sWorkflowInstanceId = "f132e47b-0ead-11ef-a499-eeee0a9946ac"
+    const bOnlyUpdate = false
+    const sStringWithSpaces = ""
+
+    // Load checksums for one specific workflow and task and all related types from SAP BPA API
+    const aAPIWfHeaderJson = await loadWorkflowHeaderAPIChecksum(req,bpa_api,sWorkflowInstanceId)
+    const aAPIWfHeaderChecksum = calcChecksum(aAPIWfHeaderJson)
+    console.log("aAPIWfHeaderJson : ", aAPIWfHeaderJson)
+    console.log("aAPIWfHeaderChecksum: ", aAPIWfHeaderChecksum)
+
+    // Transfer WF data to HANA DB
+    await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,sStringWithSpaces,bOnlyUpdate)
+    console.log("workflow " + sWorkflowInstanceId + " transferred to HANA DB...")
+
+    // Load checksums for one specific workflow and task and all related types from HANA DB
+    const aHANADBWfHeaderJson = await loadWorkflowHeaderHANADBChecksum(req,bpa_api,sWorkflowInstanceId)
+    const aHANADBWfHeaderChecksum = calcChecksum(aHANADBWfHeaderJson)
+    console.log("aHANADBWfHeaderJson : ", aHANADBWfHeaderJson)
+    console.log("aHANADBWfHeaderChecksum: ", aHANADBWfHeaderChecksum)
+
+    // Compare checksums: SAP BPA API vs HANA DB
+    if (aAPIWfHeaderChecksum === aHANADBWfHeaderChecksum) { return true } else { return false }
+}    
+
+const testTransferToHanaSingleObjects = async (req,bpa_api) => {
+    // read single data instance for each entity type (WF and Task Header, context etc)
+    // ...and calc checksum for each entity/object instance read. so we have covered all entity types
+    // call initLoadBPALogDataForDateRange (the method which is tested)
+    // read same instances from HANA DB
+    // ...and calc checksum for each entity/object instance read. so we have covered all entity types
+    // compare checksums
+
+    const resultWfHeaderSuccess = await testTransferToHanaSingleWfHeader(req,bpa_api)
+    if (resultWfHeaderSuccess) console.log("TEST SUCCESS!!!")
+    else console.log(" TEST FAILED !")
+
+    // TODO: const wfContextChecksum = await loadWorkflowContextChecksum
 }
 
 // TODO: 
