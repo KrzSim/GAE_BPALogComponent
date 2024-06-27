@@ -71,22 +71,9 @@ const loadWorkflowHeaderAPIChecksum = async (req,bpa_api,sWorkflowInstanceId) =>
     let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId
     const response = await callGetBpaApi(req,bpa_api,sPath)       
 
-//    console.log("API response: ")
-//    console.log(JSON.stringify(response))
-
 //    let keysA = Object.keys(response).sort()
 //    console.log("keysA: ", keysA)
 
-/*    let obj = response
-    let testX = JSON.stringify(obj, Object.keys(obj).sort())
-    console.log("API testX: ", testX)
-
-    const checksumOfResponse = calculateCRC(testX)  // calculateCRC(JSON.stringify(response));
-    console.log("API response length: " + JSON.stringify(response).length);
-    console.log("API response CRC Checksum: " + checksumOfResponse);
-    console.log(" ") 
-
-    return checksumOfResponse */
     return response
 }
 
@@ -109,19 +96,28 @@ const loadWorkflowHeaderHANADBChecksum = async (req,bpa_api,sWorkflowInstanceId)
     let aJsonStruc = JSON.parse(sOutput)
 
 /*    let keysB = Object.keys(aJsonStruc).sort()
-//    console.log(" started by: " + aJsonStruc["startedBy"])
+//    console.log(" started by: " + aJsonStruc["startedBy"]) */
 
-    let obj = aJsonStruc
-    let testX = JSON.stringify(obj, Object.keys(obj).sort())
-    console.log("HANA DB testX: ", testX)
+    return aJsonStruc
+}
 
-    const checksumOfResponse = calculateCRC(testX) // calculateCRC(sOutput);
-    console.log("HANA DB response length: " + sOutput.length);
-    console.log("HANA DB response CRC Checksum: " + checksumOfResponse);
+const loadWorkflowContextHANADBChecksum = async (req,bpa_api,sWorkflowInstanceId) => {
+    await cds.connect.to("customBpaMonitor")   
+    const { WFContextRawDB } = cds.entities('bpamon.db') 
+    
+    let result = null
+    await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
+        result =  await SELECT.from(WFContextRawDB) .where ({ workflow_id: sWorkflowInstanceId })
+    })
     console.log(" ")
 
-    return checksumOfResponse */
-    return aJsonStruc
+    let sTemp = JSON.stringify(result[0].orgRawResponse)
+    sTemp = sTemp.replace(/\\"/g, '"');
+    let sOutput = sTemp.slice(1,sTemp.length-1) // remove first and last double qoute
+    console.log("HANA response sOutput: ")
+    console.log(sOutput)
+
+    return JSON.parse(sOutput)
 }
 
 const testTransferToHanaSingleWfHeader = async (req,bpa_api) => {
@@ -153,27 +149,25 @@ const testTransferToHanaSingleWfHeader = async (req,bpa_api) => {
 const testTransferToHanaSingleWfContext = async (req,bpa_api) => {
     // test prep
     const sWorkflowInstanceId = "f132e47b-0ead-11ef-a499-eeee0a9946ac"
-    const bOnlyUpdate = false
-    const sStringWithSpaces = ""
 
     // Load checksums for one specific workflow and task and all related types from SAP BPA API
-    const aAPIWfHeaderJson = await loadWorkflowHeaderAPIChecksum(req,bpa_api,sWorkflowInstanceId)
-    const aAPIWfHeaderChecksum = calcChecksum(aAPIWfHeaderJson)
-    console.log("aAPIWfHeaderJson : ", aAPIWfHeaderJson)
-    console.log("aAPIWfHeaderChecksum: ", aAPIWfHeaderChecksum)
+    const aAPIWfContextJson = await getWorkflowInstanceContextRawLive(req,bpa_api,sWorkflowInstanceId)
+    const aAPIWfContextChecksum = calcChecksum(aAPIWfContextJson)
+    console.log("aAPIWfContextJson : ", aAPIWfContextJson)
+    console.log("aAPIWfContextChecksum: ", aAPIWfContextChecksum)
 
     // Transfer WF data to HANA DB
-    await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,sStringWithSpaces,bOnlyUpdate)
-    console.log("workflow " + sWorkflowInstanceId + " transferred to HANA DB...")
+    await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
+    console.log("workflow context for " + sWorkflowInstanceId + " transferred to HANA DB...")
 
     // Load checksums for one specific workflow and task and all related types from HANA DB
-    const aHANADBWfHeaderJson = await loadWorkflowHeaderHANADBChecksum(req,bpa_api,sWorkflowInstanceId)
-    const aHANADBWfHeaderChecksum = calcChecksum(aHANADBWfHeaderJson)
-    console.log("aHANADBWfHeaderJson : ", aHANADBWfHeaderJson)
-    console.log("aHANADBWfHeaderChecksum: ", aHANADBWfHeaderChecksum)
+    const aHANADBWfContextJson = await loadWorkflowContextHANADBChecksum(req,bpa_api,sWorkflowInstanceId)
+    const aHANADBWfContextChecksum = calcChecksum(aHANADBWfContextJson)
+    console.log("aHANADBWfContextJson : ", aHANADBWfContextJson)
+    console.log("aHANADBWfContextChecksum: ", aHANADBWfContextChecksum)
 
     // Compare checksums: SAP BPA API vs HANA DB
-    if (aAPIWfHeaderChecksum === aHANADBWfHeaderChecksum) { return true } else { return false }
+    if (aAPIWfContextChecksum === aHANADBWfContextChecksum) { return true } else { return false }
 }    
 
 const testTransferToHanaSingleObjects = async (req,bpa_api) => {
@@ -185,8 +179,13 @@ const testTransferToHanaSingleObjects = async (req,bpa_api) => {
     // compare checksums
 
     const resultWfHeaderSuccess = await testTransferToHanaSingleWfHeader(req,bpa_api)
-    if (resultWfHeaderSuccess) console.log("TEST SUCCESS!!!")
-    else console.log(" TEST FAILED !")
+    if (resultWfHeaderSuccess) console.log("WF Header: TEST SUCCESS!!!")
+    else console.log("WF Header: TEST FAILED !")
+    console.log(" "); console.log(" ")
+
+    const resultWfContextSuccess = await testTransferToHanaSingleWfContext(req,bpa_api)
+    if (resultWfContextSuccess) console.log("WF Context: TEST SUCCESS!!!")
+    else console.log("WF Context: TEST FAILED !")
 
     // TODO: const wfContextChecksum = await loadWorkflowContextChecksum
 }
