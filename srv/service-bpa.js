@@ -67,7 +67,7 @@ function calcChecksum(aJsonData) {
     return checksum
 }
 
-const loadWorkflowHeaderAPIChecksum = async (req,bpa_api,sWorkflowInstanceId) => {
+const loadWorkflowHeaderAPIData = async (req,bpa_api,sWorkflowInstanceId) => {
     let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId
     const response = await callGetBpaApi(req,bpa_api,sPath)       
 
@@ -77,7 +77,7 @@ const loadWorkflowHeaderAPIChecksum = async (req,bpa_api,sWorkflowInstanceId) =>
     return response
 }
 
-const loadWorkflowHeaderHANADBChecksum = async (req,bpa_api,sWorkflowInstanceId) => {
+const loadWorkflowHeaderHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId) => {
     await cds.connect.to("customBpaMonitor")   
     const { WFHeaderRawDB } = cds.entities('bpamon.db') 
     
@@ -101,7 +101,7 @@ const loadWorkflowHeaderHANADBChecksum = async (req,bpa_api,sWorkflowInstanceId)
     return aJsonStruc
 }
 
-const loadWorkflowContextHANADBChecksum = async (req,bpa_api,sWorkflowInstanceId) => {
+const loadWorkflowContextHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId) => {
     await cds.connect.to("customBpaMonitor")   
     const { WFContextRawDB } = cds.entities('bpamon.db') 
     
@@ -127,7 +127,7 @@ const testTransferToHanaSingleWfHeader = async (req,bpa_api) => {
     const sStringWithSpaces = ""
 
     // Load checksums for one specific workflow and task and all related types from SAP BPA API
-    const aAPIWfHeaderJson = await loadWorkflowHeaderAPIChecksum(req,bpa_api,sWorkflowInstanceId)
+    const aAPIWfHeaderJson = await loadWorkflowHeaderAPIData(req,bpa_api,sWorkflowInstanceId)
     const aAPIWfHeaderChecksum = calcChecksum(aAPIWfHeaderJson)
     console.log("aAPIWfHeaderJson : ", aAPIWfHeaderJson)
     console.log("aAPIWfHeaderChecksum: ", aAPIWfHeaderChecksum)
@@ -137,7 +137,7 @@ const testTransferToHanaSingleWfHeader = async (req,bpa_api) => {
     console.log("workflow " + sWorkflowInstanceId + " transferred to HANA DB...")
 
     // Load checksums for one specific workflow and task and all related types from HANA DB
-    const aHANADBWfHeaderJson = await loadWorkflowHeaderHANADBChecksum(req,bpa_api,sWorkflowInstanceId)
+    const aHANADBWfHeaderJson = await loadWorkflowHeaderHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
     const aHANADBWfHeaderChecksum = calcChecksum(aHANADBWfHeaderJson)
     console.log("aHANADBWfHeaderJson : ", aHANADBWfHeaderJson)
     console.log("aHANADBWfHeaderChecksum: ", aHANADBWfHeaderChecksum)
@@ -161,7 +161,7 @@ const testTransferToHanaSingleWfContext = async (req,bpa_api) => {
     console.log("workflow context for " + sWorkflowInstanceId + " transferred to HANA DB...")
 
     // Load checksums for one specific workflow and task and all related types from HANA DB
-    const aHANADBWfContextJson = await loadWorkflowContextHANADBChecksum(req,bpa_api,sWorkflowInstanceId)
+    const aHANADBWfContextJson = await loadWorkflowContextHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
     const aHANADBWfContextChecksum = calcChecksum(aHANADBWfContextJson)
     console.log("aHANADBWfContextJson : ", aHANADBWfContextJson)
     console.log("aHANADBWfContextChecksum: ", aHANADBWfContextChecksum)
@@ -368,7 +368,6 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
 
     const timestampEnd = Date.now()
     console.log("      -> TIME USED: " + (timestampEnd-timestampStart) + " ms - Nr of Workflows stored: " + nWFHeaderCount + " for ROOT WF: " + sWorkflowInstanceId + " *")
-//    console.log(" ")
 
     return 0
 }
@@ -507,7 +506,6 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
     const sWorkflowStatus = response.status
     const sWorkflowDefinitionId = response.definitionId
     const sParentWorkflowId = response.parentInstanceId
-
     let sCreatedInDbAt = null
     let sUpdatedInDbAt = null
 
@@ -524,9 +522,10 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
             updatedInDbAt   : sUpdatedInDbAt,
             orgRawResponse  : JSON.stringify(response)
         }    
-//        console.log("   UPDATE wrappedJson header response: ", wrappedJson)
+        // TODO: check if UPDATE is used at all by logging all:
+        console.log("   UPDATE wrappedJson header response: ", wrappedJson)
         await UPDATE (WFHeaderRawDB,sWorkflowInstanceId) .with(wrappedJson) // const resultUpdate = 
-//        console.log(stringWithSpaces + "UPDATE with WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultUpdate)
+        console.log(stringWithSpaces + "UPDATE with WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultUpdate)
     } else {  // CREATE scenario
         sCreatedInDbAt = req.timestamp
         sUpdatedInDbAt = null    
@@ -545,6 +544,26 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
         await UPSERT.into (WFHeaderRawDB, [wrappedJson])  // const resultCreate = 
 //        console.log(stringWithSpaces + "UPSERT WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultCreate)
         //console.log("  ------> WF INSTANCE JSON.stringify(response).length: <------", JSON.stringify(response).length);
+
+        // TODO: pass flag for this:
+//        if (comparisonTest) { // Before comparison of BPA API data with HANA DB data
+
+            const aAPIWfHeaderChecksum = calcChecksum(response)
+            console.log("aAPIWfHeaderChecksum: ", aAPIWfHeaderChecksum)
+
+            const aHANADBWfHeaderJson = await loadWorkflowHeaderHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
+            const aHANADBWfHeaderChecksum = calcChecksum(aHANADBWfHeaderJson)
+            console.log("aHANADBWfHeaderJson : ", aHANADBWfHeaderJson)
+            console.log("aHANADBWfHeaderChecksum: ", aHANADBWfHeaderChecksum)
+        
+            // Compare checksums: SAP BPA API vs HANA DB
+            console.log("  ------ inner checksum test WF Header:")
+            if (aAPIWfHeaderChecksum === aHANADBWfHeaderChecksum) { 
+                console.log("  ------   SUCCESS!")
+            } else { 
+                console.log("  ------   FAILED!")
+            }        
+//        }
     }
 
     nWFHeaderCount++
