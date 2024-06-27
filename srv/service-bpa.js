@@ -1,4 +1,5 @@
 const cds = require("@sap/cds");
+const crypto = require("crypto");
 
 const { callGetBpaApi, getNrHttpErrors } = require('./helper');
 
@@ -11,14 +12,63 @@ let nWFHeaderMassTotalCount = 0
 
 // *** UNIT TESTS ***
 
+/*
+// Calculate an MD5 checksum for the given data using Node.js's crypto library
+function calculateMD5(data) {
+	// Create an MD5 hash object
+	const hash = crypto.createHash("md5");
+
+	// Update the hash object with the data
+	hash.update(data);
+
+	// Generate the MD5 checksum in hexadecimal format
+	return hash.digest("hex");
+} */
+
+function calculateCRC(data) {
+    const polynomial = 0xEDB88320;
+    let crc = 0xFFFFFFFF;
+ 
+    // Iterate through each character in the data
+    for (let i = 0; i < data.length; i++) {
+        // XOR the current character with the current CRC value
+        crc ^= data.charCodeAt(i);
+ 
+        // Perform bitwise operations to calculate the new CRC value
+        for (let j = 0; j < 8; j++) {
+            crc = (crc >>> 1) ^ (crc & 1 ? polynomial : 0);
+        }
+    }
+ 
+    // Perform a final XOR operation and return the CRC value
+    return crc ^ 0xFFFFFFFF;
+}
+/*    const data = "Geeks For Geeks";
+    const crcValue = calculateCRC(data);
+    console.log("CRC-32 Checksum: " + crcValue.toString(16).toUpperCase());*/
+
+
 const loadWorkflowHeaderAPIChecksum = async (req,bpa_api,sWorkflowInstanceId) => {
     let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId
     const response = await callGetBpaApi(req,bpa_api,sPath)       
 
-    console.log("response", response)
+    console.log("API response: ")
+    console.log(JSON.stringify(response))
 
-    const checksum = 123
-    return checksum
+    // TODO: we need to calculate checksum for each json element, as the BPA API does not consistently  
+    // return in elements in fixed order
+
+    // short term idea: LOOP over json array and look up the other json
+
+    let keysA = Object.keys(response).sort()
+    console.log("keysA: ", keysA)
+
+    const checksumOfResponse = calculateCRC(JSON.stringify(response));
+    console.log("API response length: " + JSON.stringify(response).length);
+    console.log("API response CRC Checksum: " + checksumOfResponse);
+    console.log(" ")
+
+    return checksumOfResponse
 }
 
 const loadWorkflowHeaderHANADBChecksum = async (req,bpa_api,sWorkflowInstanceId) => {
@@ -28,7 +78,6 @@ const loadWorkflowHeaderHANADBChecksum = async (req,bpa_api,sWorkflowInstanceId)
     let result = null
     await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
         result =  await SELECT.from(WFHeaderRawDB) .where ({ id: sWorkflowInstanceId })
-
 /*        result =  await SELECT.from(WFHeaderRawDB) .where ({         
             status: { in: aOpenStatus}, 
             and: { 
@@ -37,10 +86,33 @@ const loadWorkflowHeaderHANADBChecksum = async (req,bpa_api,sWorkflowInstanceId)
             }
         }) */
     })
-    console.log("result: ",result)
+    console.log(" ")
 
-    const checksum = 2345
-    return checksum
+
+    let sTemp = JSON.stringify(result[0].orgRawResponse)
+    sTemp = sTemp.replace(/\\"/g, '"');
+    let sOutput = sTemp.slice(1,sTemp.length-1) // remove first and last double qoute
+    console.log("HANA response sOutput: ")
+    console.log(sOutput)
+
+    let aJsonStruc = JSON.parse(sOutput)
+
+    let keysB = Object.keys(aJsonStruc).sort()
+    console.log("keysB: ", keysB)
+    console.log(" started by: " + aJsonStruc["startedBy"])
+
+    const checksumOfResponse = calculateCRC(sOutput);
+    console.log("HANA DB response length: " + sOutput.length);
+    console.log("HANA DB response CRC Checksum: " + checksumOfResponse);
+    console.log(" ")
+
+
+/*    for (let index = 0; index < sOutput.length; index++) {
+        const element = sOutput[index];
+        console.log("i: " + index + " " + element)
+    } */
+
+    return checksumOfResponse
 }
 
 const testTransferToHanaSingleObjects = async (req,bpa_api) => {
@@ -58,7 +130,7 @@ const testTransferToHanaSingleObjects = async (req,bpa_api) => {
 
     // Load checksums for one specific workflow and task and all related types from SAP BPA API
     const wfHeaderAPIChecksum = await loadWorkflowHeaderAPIChecksum(req,bpa_api,sWorkflowInstanceId)
-    console.log("wfHeaderAPIChecksum: ", wfHeaderAPIChecksum)
+    //console.log("wfHeaderAPIChecksum: ", wfHeaderAPIChecksum)
     //const wfContextChecksum = await loadWorkflowContextChecksum
 
     // transfer WF data to HANA DB
@@ -67,7 +139,7 @@ const testTransferToHanaSingleObjects = async (req,bpa_api) => {
     console.log("workflow " + sWorkflowInstanceId + " transferred to HANA DB...")
     // Load checksums for one specific workflow and task and all related types from HANA DB
     const wfHeaderHANADBChecksum = await loadWorkflowHeaderHANADBChecksum(req,bpa_api,sWorkflowInstanceId)
-    console.log("wfHeaderHANADBChecksum: ", wfHeaderHANADBChecksum)
+    //console.log("wfHeaderHANADBChecksum: ", wfHeaderHANADBChecksum)
 
     // compare checksums: SAP BPA API vs HANA DB
 

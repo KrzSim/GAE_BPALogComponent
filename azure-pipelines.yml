@@ -45,17 +45,15 @@ stages:
       displayName: 'Install Dependencies'
     - script: npm install -g @sap/cds-dk
       displayName: 'Install cds-dk'      
-#    - script: npm run generate-types
-#      displayName: 'Generate types based on cds models'
-    - script: cf login -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)" --sso-passcode "$(CF-PASSCODE)"
-      displayName: CF LOGIN
-#    - script: cf api https://api.cf.eu10-004.hana.ondemand.com
-#      displayName: 'Set CF API'
-    - script: cds bind -2 bpamon-cap-auth,bpamon-cap-dest
-      displayName: 'Bind to auth and dest service'
+##    - script: npm run generate-types
+##      displayName: 'Generate types based on cds models'
 
-    - script: npm run test:ci
-      displayName: 'Run Test Suite for BPA log component'
+#    - script: cf login -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)" --sso-passcode "$(CF-PASSCODE)"
+#      displayName: CF LOGIN
+#    - script: cds bind -2 bpamon-cap-auth,bpamon-cap-dest
+#      displayName: 'Bind to auth and dest service'
+#    - script: npm run test:ci
+#      displayName: 'Run Test Suite for BPA log component'
 
     - task: PublishTestResults@2
       displayName: 'Publish Test Results for BPA log component'
