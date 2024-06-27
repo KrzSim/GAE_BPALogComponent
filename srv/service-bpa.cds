@@ -56,10 +56,15 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     action transferWorkflowInstanceExecutionLogsLiveToNormDB() returns object; // returns Integer
         
 
+    // ****************************************************************
     // *** MAIN LOAD ACTIONS *** 
 
-    // INITIAL LOAD METHOD 1: WF one by one through child objects
-    action transferMainWorkflowsForDateRange( 
+    // INITIAL LOAD: Transfer WF logs one by one through child objects
+    action initLoadBPALogDataForDateRange(   // MAIN method to be used externally, same as transferMainWorkflowsForDateRange()
+        startDate: String, endDate: String, detailedLog : Boolean
+    ) returns object;
+
+    action transferMainWorkflowsForDateRange(          
         startDate: String, endDate: String, excludeCompletedCancelled: Boolean, transferToDB: Boolean, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean
         ) returns object;
     action transferWorkflowInstanceAllArtifacts(mainWorkflowId : String, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean) returns object;
@@ -67,20 +72,31 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     action transferTasksForWorklowInstance() returns object;
 
 
-    // DELTA LOAD TESTS
+    // *** DELTA LOAD: WF logs one by one through child objects, only traversing from "open" Root workflows in HANA DB (RUNNING, SUSPENDED, ERRONEOUS)
+    action deltaLoadBPALogDataForDateRange(   // MAIN method to be used externally, same as transferAllOpenMainWfInDBDateRange()
+        startDate: String, endDate: String, detailedLog : Boolean
+    ) returns object;
+
     action transferAllOpenMainWfInDBDateRange(
         startDate: String, endDate: String, transferToDB: Boolean, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean
         ) returns object; // all WF's except COMPLETED and CANCELLED
 
 
+    // ****************************************************************
+    // *** TEST CASES - UNIT TEST
+    action testTransferToHanaSingleObjects() returns object; // TC 1
 
-    // TEST CASES - UNIT TEST
-//    action testReadAndWriteWFHeader
+    // read single data instance for all entites (WF and Task Header, context etc)
+    // ...and calc checksum for each entity/object instance read. so we have covered all entity types
+    // call initLoadBPALogDataForDateRange (the method which is tested)
+    // read same instances from HANA DB
+    // ...and calc checksum for each entity/object instance read. so we have covered all entity types
+    // compare checksums
 
 
 
 
-
+    // ****************************************************************
     // *** MISC EXPERIMENTAL TESTS 
     action testAsync() returns object;
     action testAsyncSelectNoPromise(

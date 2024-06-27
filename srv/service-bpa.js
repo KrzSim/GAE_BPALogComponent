@@ -9,38 +9,103 @@ dotenv.config();
 let nWFHeaderCount = 0
 let nWFHeaderMassTotalCount = 0
 
+// *** UNIT TESTS ***
 
-// **************************************************************************************
-// ---------------------------------------------------------------------------------
+const loadWorkflowHeaderAPIChecksum = async (req,bpa_api,sWorkflowInstanceId) => {
+    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId
+    const response = await callGetBpaApi(req,bpa_api,sPath)       
 
-// *** METHOD 1: TRAVERSAL from Root WF to child objects, one WF at a time
+    console.log("response", response)
 
-const readOpenHanaDbWorkflows = async (req,sStartDate) => {
-    const aOpenStatus = ["RUNNING","ERRONEOUS","SUSPENDED"]
+    const checksum = 123
+    return checksum
+}
+
+const loadWorkflowHeaderHANADBChecksum = async (req,bpa_api,sWorkflowInstanceId) => {
+    await cds.connect.to("customBpaMonitor")   
     const { WFHeaderRawDB } = cds.entities('bpamon.db') 
-
-    const sDateTime = sStartDate.substring(0,4) + "-" + sStartDate.substring(4,6) + "-" + sStartDate.substring(6,8) 
-        + "T" + sStartDate.substring(8,10) + ":" + sStartDate.substring(10,12) + ":" + sStartDate.substring(12,14) + "000Z"
-    console.log(" sDateTime: ", sDateTime)
     
     let result = null
     await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
-        // SOLVED by reading this: https://cap.cloud.sap/docs/node.js/cds-tx#manual-transactions
-        result =  await SELECT.from(WFHeaderRawDB) .where ({         
+        result =  await SELECT.from(WFHeaderRawDB) .where ({ id: sWorkflowInstanceId })
+
+/*        result =  await SELECT.from(WFHeaderRawDB) .where ({         
             status: { in: aOpenStatus}, 
             and: { 
                 parentWorkflowId: { '=': null },
                 and: { createdInDbAt: { '>=': sDateTime } }
             }
-        }) 
+        }) */
     })
+    console.log("result: ",result)
 
-    console.log("...AFTER SELECT in new TX (DELTA)")
-    return result
+    const checksum = 2345
+    return checksum
 }
 
+const testTransferToHanaSingleObjects = async (req,bpa_api) => {
+    // read single data instance for all entites (WF and Task Header, context etc)
+    // ...and calc checksum for each entity/object instance read. so we have covered all entity types
+    // call initLoadBPALogDataForDateRange (the method which is tested)
+    // read same instances from HANA DB
+    // ...and calc checksum for each entity/object instance read. so we have covered all entity types
+    // compare checksums
 
-// * DELTA LOAD w DATE RANGE - FETCH OPEN LIST FROM HANA DB
+    // test prep
+    const sWorkflowInstanceId = "f132e47b-0ead-11ef-a499-eeee0a9946ac"
+    const bOnlyUpdate = false
+    const sStringWithSpaces = ""
+
+    // Load checksums for one specific workflow and task and all related types from SAP BPA API
+    const wfHeaderAPIChecksum = await loadWorkflowHeaderAPIChecksum(req,bpa_api,sWorkflowInstanceId)
+    console.log("wfHeaderAPIChecksum: ", wfHeaderAPIChecksum)
+    //const wfContextChecksum = await loadWorkflowContextChecksum
+
+    // transfer WF data to HANA DB
+    //await initLoadBPALogDataForDateRange(req,bpa_api,sStartDate,sEndDate,bDetailedLog)
+    await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,sStringWithSpaces,bOnlyUpdate)
+    console.log("workflow " + sWorkflowInstanceId + " transferred to HANA DB...")
+    // Load checksums for one specific workflow and task and all related types from HANA DB
+    const wfHeaderHANADBChecksum = await loadWorkflowHeaderHANADBChecksum(req,bpa_api,sWorkflowInstanceId)
+    console.log("wfHeaderHANADBChecksum: ", wfHeaderHANADBChecksum)
+
+    // compare checksums: SAP BPA API vs HANA DB
+
+}
+
+// TODO: 
+const testHierachyTransferToHana = async (req,bpa_api,sStartDate,sEndDate,bDetailedLog) => {
+
+        // Load one specific workflow and all children from SAP BPA API
+    
+        // transfer WF data to HANA DB
+        //await initLoadBPALogDataForDateRange(req,bpa_api,sStartDate,sEndDate,bDetailedLog)
+    
+        // Load one specific workflow and all children from HANA DB
+    
+        // compare nr. of objects received for each object type
+
+
+        // for each object in hierarchy compare checksums
+
+
+    }
+
+// **************************************************************************************
+// ---------------------------------------------------------------------------------
+
+// ****** METHOD 1: TRAVERSAL from Root WF to child objects, one WF at a time
+
+// *** DELTA LOAD w DATE RANGE - FETCH OPEN LIST FROM HANA DB
+const deltaLoadBPALogDataForDateRange = async (req,bpa_api,sStartDate,sEndDate,bDetailedLog) => {
+
+    const bTransferToDB = true
+    const bRestrictWorkflowLevel = true
+    const nIncludeWFlevels = 3  // level 1 only transfers Main WF, and no children workflows 
+
+    await transferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels)
+}
+
 const transferAllOpenMainWfInDBForDateRange = async (req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) => {
     console.log("************************************************************************************************************************")     
     nWFHeaderMassTotalCount = 0
@@ -74,6 +139,29 @@ const transferAllOpenMainWfInDBForDateRange = async (req,bpa_api,sStartDate,sEnd
 //    return result.length // did it help removing this? 
 }
 
+const readOpenHanaDbWorkflows = async (req,sStartDate) => {
+    const aOpenStatus = ["RUNNING","ERRONEOUS","SUSPENDED"]
+    const { WFHeaderRawDB } = cds.entities('bpamon.db') 
+
+    const sDateTime = sStartDate.substring(0,4) + "-" + sStartDate.substring(4,6) + "-" + sStartDate.substring(6,8) 
+        + "T" + sStartDate.substring(8,10) + ":" + sStartDate.substring(10,12) + ":" + sStartDate.substring(12,14) + "000Z"
+    console.log(" sDateTime: ", sDateTime)
+    
+    let result = null
+    await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
+        // SOLVED by reading this: https://cap.cloud.sap/docs/node.js/cds-tx#manual-transactions
+        result =  await SELECT.from(WFHeaderRawDB) .where ({         
+            status: { in: aOpenStatus}, 
+            and: { 
+                parentWorkflowId: { '=': null },
+                and: { createdInDbAt: { '>=': sDateTime } }
+            }
+        }) 
+    })
+
+    console.log("...AFTER SELECT in new TX (DELTA)")
+    return result
+}
 
 const deltaTransferWorkflowsFromList = async (req,bpa_api,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,aWorkflowsToUpdate) => {
     const bOnlyUpdate = true
@@ -83,12 +171,20 @@ const deltaTransferWorkflowsFromList = async (req,bpa_api,bTransferToDB,bDetaile
         console.log("    DELTA LOAD - ROOT workflow i: " + (i+1) + "/" + aWorkflowsToUpdate.length + " , WF id: " + sMainWorkflowId)
         await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate)
     }
-
 }
 
 
-// * INITIAL LOAD w DATE RANGE - INCLUDES ALL STATUS's
-const findMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) => {
+// *** INITIAL LOAD w DATE RANGE - INCLUDES ALL STATUS's
+const initLoadBPALogDataForDateRange = async (req,bpa_api,sStartDate,sEndDate,bDetailedLog) => {
+
+    const bExcludeCompletedCancelled = false
+    const bTransferToDB = true
+    const bRestrictWorkflowLevel = true
+    const nIncludeWFlevels = 3  // level 1 only transfers Main WF, and no children workflows 
+    await transferMainWorkflowsForDateRange(req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels)
+}
+
+const transferMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) => {
     const timestampStart = Date.now()
 
     nWFHeaderMassTotalCount = 0
@@ -102,7 +198,7 @@ const findMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate,bEx
     console.log("************************************************************************************************************************")     
     let sWfLevelText = "" 
     if (bRestrictWorkflowLevel) {  sWfLevelText = "WF Levels included: " + nIncludeWFlevels;    } 
-    console.log("*** INITIAL LOAD WF LOG STARTED - findMainWorkflowsForDateRange() - nr of MAIN WF's: " + response.length + " - " + sWfLevelText)
+    console.log("*** INITIAL LOAD WF LOG STARTED - transferMainWorkflowsForDateRange() - nr of MAIN WF's: " + response.length + " - " + sWfLevelText)
     console.log("*** with main call: ", sFullPath)
 //    if (bRestrictWorkflowLevel) {     console.log("*** MAIN workflow WF Levels included: " + nIncludeWFlevels);    }
 
@@ -142,7 +238,7 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
 
     // *** Transfer all WF related for Main WF instance ***
     let stringWithSpaces = ""
-    await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,null,stringWithSpaces,bOnlyUpdate)
+    await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,stringWithSpaces,bOnlyUpdate)
     await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
     //response =      await transferWorkflowInstanceAttributesLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
     await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bDetailedLog)  
@@ -194,7 +290,7 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
         if (bDetailedLog) { process.stdout.write(stringWithSpaces + "LOOP i: " + i + " , childWF id: " + sChildWorkflowId + " - subject: '" + childrenResponse[i].subject + "'") }
 
         // *** Transfer all WF related for WF instance ***
-        let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId,sWorkflowInstanceId,stringWithSpaces,bOnlyUpdate)
+        let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId,stringWithSpaces,bOnlyUpdate)
         response =      await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sChildWorkflowId)
         //response =      await transferWorkflowInstanceAttributesLiveToRawDB(req,bpa_api,sChildWorkflowId,numOfSpaces)
         response =      await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sChildWorkflowId,bDetailedLog)  
@@ -280,19 +376,21 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,b
 
 // *** WORKFLOW component transfers
 
-const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,sParentWorkflowId,stringWithSpaces,bOnlyUpdate) => {
+const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,stringWithSpaces,bOnlyUpdate) => {
 //    let stringWithSpaces = ' '.repeat(numOfSpaces*3);
 
     // ------ READ from LIVE API ------
-    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "?$expand=attributes" 
+    const sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "?$expand=attributes" 
     const response = await callGetBpaApi(req,bpa_api,sPath)   
 
     // Read out attributes
-    let sWFAttributes = JSON.parse(JSON.stringify(response.attributes));
+    const sWFAttributes = JSON.parse(JSON.stringify(response.attributes));
     delete response.attributes
 
     const sWorkflowStatus = response.status
     const sWorkflowDefinitionId = response.definitionId
+    const sParentWorkflowId = response.parentInstanceId
+
     let sCreatedInDbAt = null
     let sUpdatedInDbAt = null
 
@@ -753,6 +851,7 @@ const test = async (req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,b
 
 }
 
+
 //*************************************************************************************************************
 //*************************************************************************************************************
 
@@ -804,7 +903,7 @@ module.exports = cds.service.impl(async function() {
 
     // --- WORKFLOW
     this.on('transferWorkflowInstanceLiveToRawDB', async(req)=>{   
-        return await transferWorkflowInstanceLiveToRawDB(req,bpa_api,"f132e47b-0ead-11ef-a499-eeee0a9946ac",null,"")
+        return await transferWorkflowInstanceLiveToRawDB(req,bpa_api,"f132e47b-0ead-11ef-a499-eeee0a9946ac","")
     });
 
     this.on('transferWorkflowInstanceContextLiveToRawDB', async(req)=>{
@@ -849,6 +948,15 @@ module.exports = cds.service.impl(async function() {
     // *****************   MAIN LOAD METHODS   *****************
 
     // METHOD 1 : DELTA LOAD - WF one by one with traversal through child objects
+
+    this.on('deltaLoadBPALogDataForDateRange', async(req) => {
+        let sStartDate = req.data.startDate
+        let sEndDate = req.data.endDate 
+        let bDetailedLog = req.data.detailedLog
+        
+        deltaLoadBPALogDataForDateRange(req,bpa_api,sStartDate,sEndDate,bDetailedLog)
+    });
+
     this.on('transferAllOpenMainWfInDBDateRange', async(req) => {
         let sStartDate = req.data.startDate
         let sEndDate = req.data.endDate 
@@ -864,6 +972,15 @@ module.exports = cds.service.impl(async function() {
     });
 
     // METHOD 1 : INITIAL LOAD - WF one by one with traversal through child objects
+
+    this.on('initLoadBPALogDataForDateRange', async(req) => {
+        let sStartDate = req.data.startDate
+        let sEndDate = req.data.endDate 
+        let bDetailedLog = req.data.detailedLog
+
+        initLoadBPALogDataForDateRange(req,bpa_api,sStartDate,sEndDate,bDetailedLog)
+    });   
+
     this.on('transferMainWorkflowsForDateRange', async(req) => {
         let sStartDate = req.data.startDate
         let sEndDate = req.data.endDate 
@@ -875,7 +992,7 @@ module.exports = cds.service.impl(async function() {
         let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
 
         // TODO: remove await again, so client does not need to wait 30+ min.
-        findMainWorkflowsForDateRange(req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
+        transferMainWorkflowsForDateRange(req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
     });
 
     this.on('transferWorkflowInstanceAllArtifacts', async(req) => {
@@ -910,6 +1027,20 @@ module.exports = cds.service.impl(async function() {
         transferTasksForWorklowInstance(req,bpa_api,"a29af7a1-fbf8-11ee-886f-eeee0a9620a6")
     });
     
+
+    // ************ UNIT TEST - TEST CASES ***************
+
+
+    this.on('testTransferToHanaSingleObjects', async(req)=>{
+//        return await testTransferToHanaSingleObjects(req,bpa_api)
+        testTransferToHanaSingleObjects(req,bpa_api)
+    });
+
+
+
+
+
+
 
     // ****************** MISC TESTS ****************
     // test open Type

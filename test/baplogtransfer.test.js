@@ -18,7 +18,6 @@ describe("OData service test", () => {
 // b) store in HANA DB
 // c) Check that data matches
 
-
 	it("serves WF API Raw live data", async () => {
 		const { headers, status, data } = await GET`/odata/bpa/customBpaMonitor/WorkflowInstanceRawLive`;
 		expect(status).to.equal(200);
