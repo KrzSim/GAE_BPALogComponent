@@ -74,7 +74,7 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     // *** DELTA LOAD: WF logs one by one through child objects, only traversing from "open" Root workflows in HANA DB (RUNNING, SUSPENDED, ERRONEOUS)
     action deltaLoadBPALogDataForDateRange(   // MAIN method to be used externally, same as transferAllOpenMainWfInDBDateRange()
-        startDate: String, endDate: String, detailedLog : Boolean
+        startDate: String, endDate: String, detailedLog: Boolean
     ) returns object;
 
     action transferAllOpenMainWfInDBDateRange(
@@ -85,6 +85,12 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     // ****************************************************************
     // *** TEST CASES - UNIT TEST
     action testTransferToHanaSingleObjects() returns object; // TC 1
+
+
+    action initLoadBPALogDataForDateRangeWithTest(
+        startDate: String, endDate: String, detailedLog: Boolean, comparisonTest: Boolean        
+    ) returns object;
+
 
     // read single data instance for all entites (WF and Task Header, context etc)
     // ...and calc checksum for each entity/object instance read. so we have covered all entity types

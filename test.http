@@ -4,13 +4,22 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$coun
 
 # ************   UNIT TESTS   ***********
 
-### UNIT TEST CASE 1  
+### UNIT TEST CASE 1 - SINGLE OBJECTS 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/testTransferToHanaSingleObjects
 Content-Type: application/json
 
 {
 }
 
+### UNIT TEST CASE - HIERARCHY TEST - PRELOAD FOR DELTA TEST - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRangeWithTest
+Content-Type: application/json
+
+{
+  "startDate" : "20240430051000",
+  "endDate"   : "20240430051959",
+  "detailedLog" : false
+}
 
 # ************   MAIN LOAD TESTS   ***********
 
