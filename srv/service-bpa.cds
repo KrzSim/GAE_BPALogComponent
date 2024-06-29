@@ -84,12 +84,23 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     // ****************************************************************
     // *** TEST CASES - UNIT TEST
+    
+    // TODO: do we need single objec tests, or is inclusion as part of hierarchy test enough?
     action testTransferToHanaSingleObjects() returns object; // TC 1
 
 
-    action initLoadBPALogDataForDateRangeWithTest(
-        startDate: String, endDate: String, detailedLog: Boolean, comparisonTest: Boolean        
+    // Hierarchy test
+    action initLoadBPALogDataSingleMainWorkflowTest(
+        mainWorkflowId: String, detailedLog: Boolean
     ) returns object;
+
+    // Date range test
+    action initLoadBPALogDataForDateRangeWithTest(
+        startDate: String, endDate: String, detailedLog: Boolean
+    ) returns object;
+
+    // Delta after load
+    // TODO:
 
 
     // read single data instance for all entites (WF and Task Header, context etc)

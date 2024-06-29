@@ -11,6 +11,15 @@ Content-Type: application/json
 {
 }
 
+### UNIT TEST CASE - HIERARCHY TEST SINGLE WORKFLOW - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataSingleMainWorkflowTest
+Content-Type: application/json
+
+{
+  "mainWorkflowId": "eb47d866-0ead-11ef-9664-eeee0a86b688",
+  "detailedLog" : false
+}
+
 ### UNIT TEST CASE - HIERARCHY TEST - PRELOAD FOR DELTA TEST - from Raw Live API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRangeWithTest
 Content-Type: application/json
@@ -20,6 +29,8 @@ Content-Type: application/json
   "endDate"   : "20240430051959",
   "detailedLog" : false
 }
+
+
 
 # ************   MAIN LOAD TESTS   ***********
 

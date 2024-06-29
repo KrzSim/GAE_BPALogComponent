@@ -4,6 +4,7 @@ const crypto = require("crypto");
 const { callGetBpaApi, getNrHttpErrors } = require('./helper');
 
 const dotenv = require('dotenv');  
+const req = require("express/lib/request");
 dotenv.config();
 //const uri = process.env.BPA_CONNECTION_STRING;  // TODO: should we use this instead?
 
@@ -292,6 +293,16 @@ const deltaTransferWorkflowsFromList = async (req,bpa_api,bTransferToDB,bDetaile
 
 
 // *** INITIAL LOAD w DATE RANGE - INCLUDES ALL STATUS's
+const initLoadBPALogDataSingleMainWorkflowTest = async (req,bpa_api,sMainWorkflowId,bDetailedLog) => {
+    const bComparisonTest = true
+    const bRestrictWorkflowLevel = true
+    const nIncludeWFlevels = 3  // level 1 only transfers Main WF, and no children workflows 
+    const bOnlyUpdate = false
+
+    await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest)
+
+}
+
 const initLoadBPALogDataForDateRange = async (req,bpa_api,sStartDate,sEndDate,bDetailedLog) => {
     const bComparisonTest = false
     const bExcludeCompletedCancelled = false
@@ -1179,7 +1190,12 @@ module.exports = cds.service.impl(async function() {
         testTransferToHanaSingleObjects(req,bpa_api)
     });
 
+    this.on('initLoadBPALogDataSingleMainWorkflowTest', async(req)=>{
+        let sMainWorkflowId = req.data.mainWorkflowId
+        let bDetailedLog = req.data.detailedLog
 
+        initLoadBPALogDataSingleMainWorkflowTest(req,bpa_api,sMainWorkflowId,bDetailedLog)
+    });
     
     this.on('initLoadBPALogDataForDateRangeWithTest', async(req)=>{
         //        return await testTransferToHanaSingleObjects(req,bpa_api)
