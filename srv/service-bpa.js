@@ -1262,7 +1262,14 @@ module.exports = cds.service.impl(async function() {
         let bDetailedLog = req.data.detailedLog
 
         initLoadBPALogDataSingleMainWorkflowTest(req,bpa_api,sMainWorkflowId,bDetailedLog)
-        return 0
+
+        let aOutput = {
+            error: false,
+            testsTotal: 18,
+            testsFailed : 2
+        }
+        let sOut = JSON.stringify(aOutput) 
+        return sOut  // aOutput
     });
     
     this.on('initLoadBPALogDataForDateRangeWithTest', async(req)=>{

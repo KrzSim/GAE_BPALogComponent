@@ -90,11 +90,18 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     // TODO: do we need single objec tests, or is inclusion as part of hierarchy test enough?
     action testTransferToHanaSingleObjects() returns object; // TC 1
 
+/*    type testOutput {
+        error: Boolean
+        testsTotal: Integer
+//        testsFailed : Integer
+    }; */
+
+
 
     // Hierarchy test
     action initLoadBPALogDataSingleMainWorkflowTest(
         mainWorkflowId: String, detailedLog: Boolean
-    ) returns object;
+    ) returns String; // object;
 
     // Date range test
     action initLoadBPALogDataForDateRangeWithTest(
