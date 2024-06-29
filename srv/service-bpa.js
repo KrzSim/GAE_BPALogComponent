@@ -102,6 +102,30 @@ const loadWorkflowHeaderHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId)
     return aJsonStruc
 }
 
+const loadWorkflowAttrHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId) => {
+    await cds.connect.to("customBpaMonitor")   
+    const { WFAttributesRawDB } = cds.entities('bpamon.db') 
+    
+    let result = null
+    await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
+        result =  await SELECT.from(WFAttributesRawDB) .where ({ workflow_id: sWorkflowInstanceId })
+    })
+    console.log(" ")
+
+    let sTemp = JSON.stringify(result[0].orgRawResponse)
+    sTemp = sTemp.replace(/\\"/g, '"');
+    let sOutput = sTemp.slice(1,sTemp.length-1) // remove first and last double qoute
+    console.log("HANA response WF ATTRIBUTES sOutput: ")
+    console.log(sOutput)
+
+    let aJsonStruc = JSON.parse(sOutput)
+
+/*    let keysB = Object.keys(aJsonStruc).sort()
+//    console.log(" started by: " + aJsonStruc["startedBy"]) */
+
+    return aJsonStruc
+}
+
 const loadWorkflowContextHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId) => {
     await cds.connect.to("customBpaMonitor")   
     const { WFContextRawDB } = cds.entities('bpamon.db') 
@@ -191,7 +215,7 @@ const testTransferToHanaSingleObjects = async (req,bpa_api) => {
     // TODO: const wfContextChecksum = await loadWorkflowContextChecksum
 }
 
-// TODO: 
+// TODO: delete this again ???
 const testHierachyTransferToHana = async (req,bpa_api,sStartDate,sEndDate,bDetailedLog) => {
 
         // Load one specific workflow and all children from SAP BPA API
@@ -602,6 +626,25 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
 //    console.log("response attributes: ", JSON.stringify(response.attributes)) 
     await UPSERT.into (WFAttributesRawDB, [wrappedJsonAttributes])     // const resultAttributes = 
 //    console.log("     UPSERT WFAttributesRawDB " + sWorkflowInstanceId + " - " + " to Raw DB: ", resultAttributes)
+
+    // compare WF attributes BPA API vs HANA DB
+    if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
+        const aAPIWfAttrChecksum = calcChecksum(sWFAttributes)
+        console.log("aAPIWfAttrChecksum: ", aAPIWfAttrChecksum)
+
+        const aHANADBWfAttrJson = await loadWorkflowAttrHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
+        const aHANADBWfAttrChecksum = calcChecksum(aHANADBWfAttrJson)
+        console.log("aHANADBWfAttrJson : ", aHANADBWfAttrJson)
+        console.log("aHANADBWfAttrChecksum: ", aHANADBWfAttrChecksum)
+
+        // Compare checksums: SAP BPA API vs HANA DB
+        console.log("  ------ inner checksum test WF Header:")
+        if (aAPIWfAttrChecksum === aHANADBWfAttrChecksum) { 
+            console.log("  ------   SUCCESS!")
+        } else { 
+            console.log("  ------   FAILED!")
+        }        
+    }
 
     return 0
 } 
