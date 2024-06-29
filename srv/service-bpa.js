@@ -115,8 +115,8 @@ const loadWorkflowAttrHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId) =
     let sTemp = JSON.stringify(result[0].orgRawResponse)
     sTemp = sTemp.replace(/\\"/g, '"');
     let sOutput = sTemp.slice(1,sTemp.length-1) // remove first and last double qoute
-    console.log("HANA response WF ATTRIBUTES sOutput: ")
-    console.log(sOutput)
+//    console.log("HANA response WF ATTRIBUTES sOutput: ")
+//    console.log(sOutput)
 
     let aJsonStruc = JSON.parse(sOutput)
 
@@ -133,14 +133,17 @@ const loadWorkflowContextHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId
     let result = null
     await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
         result =  await SELECT.from(WFContextRawDB) .where ({ workflow_id: sWorkflowInstanceId })
+
+        // TODO: check counter field is handled !!!!
+
     })
     console.log(" ")
 
     let sTemp = JSON.stringify(result[0].orgRawResponse)
     sTemp = sTemp.replace(/\\"/g, '"');
     let sOutput = sTemp.slice(1,sTemp.length-1) // remove first and last double qoute
-    console.log("HANA response sOutput: ")
-    console.log(sOutput)
+//    console.log("HANA response WF CONTEXT sOutput: ")
+//    console.log(sOutput)
 
     return JSON.parse(sOutput)
 }
@@ -154,7 +157,7 @@ const testTransferToHanaSingleWfHeader = async (req,bpa_api) => {
     // Load checksums for one specific workflow and task and all related types from SAP BPA API
     const aAPIWfHeaderJson = await loadWorkflowHeaderAPIData(req,bpa_api,sWorkflowInstanceId)
     const aAPIWfHeaderChecksum = calcChecksum(aAPIWfHeaderJson)
-    console.log("aAPIWfHeaderJson : ", aAPIWfHeaderJson)
+//    console.log("aAPIWfHeaderJson : ", aAPIWfHeaderJson)
     console.log("aAPIWfHeaderChecksum: ", aAPIWfHeaderChecksum)
 
     // Transfer WF data to HANA DB
@@ -164,7 +167,7 @@ const testTransferToHanaSingleWfHeader = async (req,bpa_api) => {
     // Load checksums for one specific workflow and task and all related types from HANA DB
     const aHANADBWfHeaderJson = await loadWorkflowHeaderHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
     const aHANADBWfHeaderChecksum = calcChecksum(aHANADBWfHeaderJson)
-    console.log("aHANADBWfHeaderJson : ", aHANADBWfHeaderJson)
+//    console.log("aHANADBWfHeaderJson : ", aHANADBWfHeaderJson)
     console.log("aHANADBWfHeaderChecksum: ", aHANADBWfHeaderChecksum)
 
     // Compare checksums: SAP BPA API vs HANA DB
@@ -188,7 +191,7 @@ const testTransferToHanaSingleWfContext = async (req,bpa_api) => {
     // Load checksums for one specific workflow and task and all related types from HANA DB
     const aHANADBWfContextJson = await loadWorkflowContextHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
     const aHANADBWfContextChecksum = calcChecksum(aHANADBWfContextJson)
-    console.log("aHANADBWfContextJson : ", aHANADBWfContextJson)
+  //  console.log("aHANADBWfContextJson : ", aHANADBWfContextJson)
     console.log("aHANADBWfContextChecksum: ", aHANADBWfContextChecksum)
 
     // Compare checksums: SAP BPA API vs HANA DB
@@ -400,7 +403,7 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
     // *** Transfer all WF related for Main WF instance ***
     let stringWithSpaces = ""
     await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,stringWithSpaces,bOnlyUpdate,bComparisonTest)
-    await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
+    await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bComparisonTest)
     //response =      await transferWorkflowInstanceAttributesLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
     await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bDetailedLog)  
 
@@ -451,7 +454,7 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
 
         // *** Transfer all WF related for WF instance ***
         let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest)
-        response =      await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sChildWorkflowId)
+        response =      await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sChildWorkflowId,bComparisonTest)
         //response =      await transferWorkflowInstanceAttributesLiveToRawDB(req,bpa_api,sChildWorkflowId,numOfSpaces)
         response =      await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sChildWorkflowId,bDetailedLog)  
 
@@ -595,7 +598,7 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
 
             const aHANADBWfHeaderJson = await loadWorkflowHeaderHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
             const aHANADBWfHeaderChecksum = calcChecksum(aHANADBWfHeaderJson)
-            console.log("aHANADBWfHeaderJson : ", aHANADBWfHeaderJson)
+//            console.log("aHANADBWfHeaderJson : ", aHANADBWfHeaderJson)
             console.log("aHANADBWfHeaderChecksum: ", aHANADBWfHeaderChecksum)
         
             // Compare checksums: SAP BPA API vs HANA DB
@@ -634,7 +637,7 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
 
         const aHANADBWfAttrJson = await loadWorkflowAttrHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
         const aHANADBWfAttrChecksum = calcChecksum(aHANADBWfAttrJson)
-        console.log("aHANADBWfAttrJson : ", aHANADBWfAttrJson)
+//        console.log("aHANADBWfAttrJson : ", aHANADBWfAttrJson)
         console.log("aHANADBWfAttrChecksum: ", aHANADBWfAttrChecksum)
 
         // Compare checksums: SAP BPA API vs HANA DB
@@ -649,7 +652,7 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
     return 0
 } 
 
-const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId) => {
+const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,bComparisonTest) => {
     // ------ READ from LIVE API ------
     let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/context"
     const response = await callGetBpaApi(req,bpa_api,sPath)
@@ -678,10 +681,31 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
         nCounter++
     }
 
+    // TODO: test comparison including counter logic
+    // compare WF Context BPA API vs HANA DB
+    if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
+        const aAPIWfContextChecksum = calcChecksum(response)
+        console.log("aAPIWfContextChecksum: ", aAPIWfContextChecksum)
+
+        const aHANADBWfContextJson = await loadWorkflowContextHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
+        const aHANADBWfContextChecksum = calcChecksum(aHANADBWfContextJson)
+//        console.log("aHANADBWfContextJson : ", aHANADBWfContextJson)
+        console.log("aHANADBWfContextChecksum: ", aHANADBWfContextChecksum)
+
+        // Compare checksums: SAP BPA API vs HANA DB
+        console.log("  ------ inner checksum test WF Context:")
+        if (aAPIWfContextChecksum === aHANADBWfContextChecksum) { 
+            console.log("  ------   SUCCESS!")
+        } else { 
+            console.log("  ------   FAILED!")
+        }        
+    }
+
     return 0
 }
 
-const transferWorkflowInstanceAttributesLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,numOfSpaces) => {
+// TODO: not used?, delete?
+/* const transferWorkflowInstanceAttributesLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,numOfSpaces) => {
     let stringWithSpaces = ' '.repeat(numOfSpaces*4);
     // ------ READ from LIVE API ------
     let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/attributes"
@@ -716,7 +740,7 @@ const transferWorkflowInstanceAttributesLiveToRawDB = async (req,bpa_api,sWorkfl
     }
 
     return 0
-}
+} */
 
 const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,bDetailedLog) => {
     // ------ READ from LIVE API ------
@@ -934,7 +958,7 @@ const getWorkflowInstanceContextRawLive = async (req,bpa_api,sWorkflowInstanceId
     let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/context"
     const response = await callGetBpaApi(req,bpa_api,sPath)  
 
-    console.log("getWorkflowInstanceContextRawLive - response: ", response)
+//    console.log("getWorkflowInstanceContextRawLive - response: ", response)
     return response
 }
 
@@ -1238,6 +1262,7 @@ module.exports = cds.service.impl(async function() {
         let bDetailedLog = req.data.detailedLog
 
         initLoadBPALogDataSingleMainWorkflowTest(req,bpa_api,sMainWorkflowId,bDetailedLog)
+        return 0
     });
     
     this.on('initLoadBPALogDataForDateRangeWithTest', async(req)=>{

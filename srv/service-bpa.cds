@@ -38,7 +38,9 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     entity WorkflowContextNormDB as projection on db.WFContextNormDB;
 
     @open
-    type object {}; // test
+    type object {
+        testOutput: String
+    }; // test
     action testOpenType(input: object) returns object;
 
     // *** TRANSFER Live API to RAW DB *** 
