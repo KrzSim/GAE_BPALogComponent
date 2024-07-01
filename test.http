@@ -20,7 +20,7 @@ Content-Type: application/json
   "detailedLog" : false
 }
 
-### UNIT TEST CASE - HIERARCHY TEST - PRELOAD FOR DELTA TEST - from Raw Live API to Raw DB storage 
+### UNIT TEST CASE - DATE RANGE !!!! - PRELOAD FOR DELTA TEST - from Raw Live API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRangeWithTest
 Content-Type: application/json
 
