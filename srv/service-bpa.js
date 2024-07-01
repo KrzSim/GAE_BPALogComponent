@@ -43,7 +43,7 @@ const loadWorkflowHeaderHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId)
 //    console.log(sOutput)
 
     let aJsonStruc = JSON.parse(sOutput)
-    console.log("WF HEADER aJsonStruc: ", aJsonStruc)
+//    console.log("WF HEADER aJsonStruc: ", aJsonStruc)
     return aJsonStruc
 }
 
@@ -75,21 +75,19 @@ const loadWorkflowContextHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId
         // TODO: check counter field is handled !!!!
 
     })
-    console.log(" ")
 
     let sTemp = JSON.stringify(result[0].orgRawResponse)
-    console.log("sTemp: ", sTemp)
+//    console.log("sTemp: ", sTemp)
     sTemp = sTemp.replace(/\\"/g, '"');
     let sOutput = sTemp.slice(1,sTemp.length-1) // remove first and last double qoute
-    console.log("HANA response WF CONTEXT sOutput: ")
-    console.log(sOutput)
-//    return sOutput
+//    console.log("HANA response WF CONTEXT sOutput: ")
+//    console.log(sOutput)
+    return sOutput
 
     // TODO: check without JSON struc ???
-    let aJsonStruc = JSON.parse(sOutput)
+/*    let aJsonStruc = JSON.parse(sOutput)
     console.log("WF Context aJsonStruc: ", aJsonStruc)
-    return aJsonStruc 
-
+    return aJsonStruc */
 
 }
 
@@ -614,9 +612,11 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
     const { WFContextRawDB } = cds.entities('bpamon.db') 
     const nChunkSize = 5000
     let remainingResponseLength = JSON.stringify(response).length
+    console.log("remainingResponseLength: ", remainingResponseLength)
     let splitResponse = JSON.stringify(response).match(/(.{1,5000})/g)
 
     let nCounter = 0;
+    let aHANADBWfContextJson = ""
     while (remainingResponseLength > 0) {
         // ------ WRITE TO DB ------   
         let wrappedJson = {
@@ -629,25 +629,50 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
         remainingResponseLength = remainingResponseLength - nChunkSize;
         // if (remainingResponseLength > 0) { console.log("remainingResponseLength: ", remainingResponseLength) };     
         
-
-        // compare WF Context BPA API vs HANA DB
+        // assemble full WF context from HANA DB, before comparing WF Context BPA API vs HANA DB
         if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
-            const aAPIWfContextChecksum = calcChecksum(response)
-
-            const aHANADBWfContextJson = await loadWorkflowContextHANADBJsonData(req,bpa_api,sWorkflowInstanceId,nCounter)
-            const aHANADBWfContextChecksum = calcChecksum(aHANADBWfContextJson)            
-
-            //        console.log("aHANADBWfContextJson : ", aHANADBWfContextJson)
-            console.log("aAPIWfContextChecksum    : ", aAPIWfContextChecksum)
-            console.log("aHANADBWfContextChecksum : ", aHANADBWfContextChecksum)
-
-            // Compare checksums: SAP BPA API vs HANA DB
-    //        console.log("  ------ inner checksum test WF Context:")
-            compareChecksums(aAPIWfContextChecksum,aHANADBWfContextChecksum,true)
+            aHANADBWfContextJson = aHANADBWfContextJson + await loadWorkflowContextHANADBJsonData(req,bpa_api,sWorkflowInstanceId,nCounter)
         }
-        
         nCounter++
     }
+
+    if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
+        console.log("nCounter: ", nCounter-1)
+        console.log("... API response AS STRING -> still same length after split: ", JSON.stringify(response).length)
+        console.log("... aHANADBWfContextJson AS STRING length: ", aHANADBWfContextJson.length)
+        let aJsonStruc = JSON.parse(aHANADBWfContextJson)
+        let nJsonSize = Object.keys(aJsonStruc).length;
+        console.log("... JSON BPA API - WF context size: ", Object.keys(response).length)
+        console.log("... JSON HAND DB size - WF context size: ", nJsonSize)
+
+/*        console.log(" ")
+        console.log("----------------------------------------------------------------")
+        console.log("aHANADBWfContextJson AS STRING   : ", aHANADBWfContextJson)
+
+        console.log(" ")
+        console.log("----------------------------------------------------------------")
+        console.log("WF Context aJsonStruc: ", aJsonStruc)
+
+        // need to concatenate HANA DB response parts into single large WF context response, due to formatting logic
+        console.log(" ")
+        console.log("----------------------------------------------------------------")
+        console.log("WF context API response : ", response)
+        console.log("----------------------------------------------------------------")
+//        console.log("aHANADBWfContextJson    : ", aHANADBWfContextJson)
+*/
+        const aAPIWfContextChecksum = calcChecksum(response)
+        const aHANADBWfContextChecksum = calcChecksum(aJsonStruc)            
+//        const aHANADBWfContextChecksum = calcChecksum(aHANADBWfContextJson)            
+
+        console.log("aAPIWfContextChecksum    : ", aAPIWfContextChecksum)
+        console.log("aHANADBWfContextChecksum : ", aHANADBWfContextChecksum)
+
+        // Compare checksums: SAP BPA API vs HANA DB
+    //        console.log("  ------ inner checksum test WF Context:")
+        compareChecksums(aAPIWfContextChecksum,aHANADBWfContextChecksum,true)
+
+    }
+
 
 
     return 0
