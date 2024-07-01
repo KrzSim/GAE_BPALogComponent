@@ -20,6 +20,18 @@ Content-Type: application/json
   "detailedLog" : false
 }
 
+### UNIT TEST CASE - LARGE WF CONTEXT - HIERARCHY TEST SINGLE WORKFLOW - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataSingleMainWorkflowTest
+Content-Type: application/json
+
+{  
+  "mainWorkflowId": "2625fce0-1e08-11ef-a907-eeee0a8a70c5",
+  "detailedLog" : false
+}
+
+
+
+
 ### UNIT TEST CASE - DATE RANGE !!!! - PRELOAD FOR DELTA TEST - from Raw Live API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRangeWithTest
 Content-Type: application/json

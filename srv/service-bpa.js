@@ -1,6 +1,6 @@
 const cds = require("@sap/cds");
 const { callGetBpaApi, getNrHttpErrors } = require('./helper');
-const { calcChecksum, compareChecksums, getChecksumStats } = require('./checksumCalc');
+const { calcChecksum, compareChecksums, getChecksumStats, calcChecksumNoJson } = require('./checksumCalc');
 
 const dotenv = require('dotenv');  
 const req = require("express/lib/request");
@@ -43,7 +43,7 @@ const loadWorkflowHeaderHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId)
 //    console.log(sOutput)
 
     let aJsonStruc = JSON.parse(sOutput)
-
+    console.log("WF HEADER aJsonStruc: ", aJsonStruc)
     return aJsonStruc
 }
 
@@ -64,13 +64,13 @@ const loadWorkflowAttrHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId) =
     return aJsonStruc
 }
 
-const loadWorkflowContextHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId) => {
+const loadWorkflowContextHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId,sWFContextCounterId) => {
     await cds.connect.to("customBpaMonitor")   
     const { WFContextRawDB } = cds.entities('bpamon.db') 
     
     let result = null
     await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
-        result =  await SELECT.from(WFContextRawDB) .where ({ workflow_id: sWorkflowInstanceId })
+        result =  await SELECT.from(WFContextRawDB) .where ({ workflow_id: sWorkflowInstanceId, counter: sWFContextCounterId })
 
         // TODO: check counter field is handled !!!!
 
@@ -78,13 +78,42 @@ const loadWorkflowContextHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId
     console.log(" ")
 
     let sTemp = JSON.stringify(result[0].orgRawResponse)
+    console.log("sTemp: ", sTemp)
     sTemp = sTemp.replace(/\\"/g, '"');
     let sOutput = sTemp.slice(1,sTemp.length-1) // remove first and last double qoute
-//    console.log("HANA response WF CONTEXT sOutput: ")
+    console.log("HANA response WF CONTEXT sOutput: ")
+    console.log(sOutput)
+//    return sOutput
+
+    // TODO: check without JSON struc ???
+    let aJsonStruc = JSON.parse(sOutput)
+    console.log("WF Context aJsonStruc: ", aJsonStruc)
+    return aJsonStruc 
+
+
+}
+
+
+const loadWorkflowExeLogHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId,sWFExecutionLogId) => {
+    await cds.connect.to("customBpaMonitor")   
+    const { WFExecutionLogsRawDB } = cds.entities('bpamon.db') 
+    
+    let result = null
+    await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
+        result =  await SELECT.from(WFExecutionLogsRawDB) .where ({ workflow_id: sWorkflowInstanceId, id: sWFExecutionLogId })
+    })
+    //console.log(" ")
+
+    let sTemp = JSON.stringify(result[0].orgRawResponse)
+    sTemp = sTemp.replace(/\\"/g, '"');
+    let sOutput = sTemp.slice(1,sTemp.length-1) // remove first and last double qoute
+//    console.log("HANA response WF EXECUTION LOGS sOutput: ")
 //    console.log(sOutput)
 
     return JSON.parse(sOutput)
 }
+
+
 
 /* // TODO: not used???
 const testTransferToHanaSingleWfHeader = async (req,bpa_api) => {
@@ -332,7 +361,7 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
     await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,stringWithSpaces,bOnlyUpdate,bComparisonTest)
     await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bComparisonTest)
     //response =      await transferWorkflowInstanceAttributesLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
-    await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bDetailedLog)  
+    await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bDetailedLog,bComparisonTest)  
 
     // *** Transfer all Tasks related for Main WF instance ***
     await transferTasksForWorklowInstance(req,bpa_api,sWorkflowInstanceId,bDetailedLog)
@@ -383,7 +412,7 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
         let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest)
         response =      await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sChildWorkflowId,bComparisonTest)
         //response =      await transferWorkflowInstanceAttributesLiveToRawDB(req,bpa_api,sChildWorkflowId,numOfSpaces)
-        response =      await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sChildWorkflowId,bDetailedLog)  
+        response =      await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sChildWorkflowId,bDetailedLog,bComparisonTest)  
 
         // *** Transfer all Task related for WF instance ***
         await transferTasksForWorklowInstance(req,bpa_api,sChildWorkflowId,bDetailedLog,numOfSpaces)
@@ -526,12 +555,12 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
             const aHANADBWfHeaderJson = await loadWorkflowHeaderHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
 //            console.log("aHANADBWfHeaderJson : ", aHANADBWfHeaderJson)
             const aHANADBWfHeaderChecksum = calcChecksum(aHANADBWfHeaderJson)
-            console.log("aAPIWfHeaderChecksum    : ", aAPIWfHeaderChecksum)
-            console.log("aHANADBWfHeaderChecksum : ", aHANADBWfHeaderChecksum)
+//            console.log("aAPIWfHeaderChecksum    : ", aAPIWfHeaderChecksum)
+//            console.log("aHANADBWfHeaderChecksum : ", aHANADBWfHeaderChecksum)
         
             // Compare checksums: SAP BPA API vs HANA DB
-            console.log("  ------ inner checksum test WF Header:")
-            compareChecksums(aAPIWfHeaderChecksum,aHANADBWfHeaderChecksum)
+//            console.log("  ------ inner checksum test WF Header:")
+            compareChecksums(aAPIWfHeaderChecksum,aHANADBWfHeaderChecksum,false)
             
         }
     }
@@ -562,12 +591,12 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
         const aHANADBWfAttrJson = await loadWorkflowAttrHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
         const aHANADBWfAttrChecksum = calcChecksum(aHANADBWfAttrJson)
 //        console.log("aHANADBWfAttrJson : ", aHANADBWfAttrJson)
-        console.log("aAPIWfAttrChecksum   : ", aAPIWfAttrChecksum)
-        console.log("aHANADBWfAttrChecksum: ", aHANADBWfAttrChecksum)
+//        console.log("aAPIWfAttrChecksum   : ", aAPIWfAttrChecksum)
+//        console.log("aHANADBWfAttrChecksum: ", aHANADBWfAttrChecksum)
 
         // Compare checksums: SAP BPA API vs HANA DB
-        console.log("  ------ inner checksum test WF Header:")
-        compareChecksums(aAPIWfAttrChecksum,aHANADBWfAttrChecksum)
+//        console.log("  ------ inner checksum test WF Attributes:")
+        compareChecksums(aAPIWfAttrChecksum,aHANADBWfAttrChecksum,false)
     }
 
     return 0
@@ -598,25 +627,28 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
         await UPSERT.into (WFContextRawDB, [wrappedJson])  // const result =  
 //        console.log("     UPSERT WFContextRawDB " + sWorkflowInstanceId + " - " + nCounter + " to Raw DB: ", result)
         remainingResponseLength = remainingResponseLength - nChunkSize;
-        // if (remainingResponseLength > 0) { console.log("remainingResponseLength: ", remainingResponseLength) };        
+        // if (remainingResponseLength > 0) { console.log("remainingResponseLength: ", remainingResponseLength) };     
+        
+
+        // compare WF Context BPA API vs HANA DB
+        if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
+            const aAPIWfContextChecksum = calcChecksum(response)
+
+            const aHANADBWfContextJson = await loadWorkflowContextHANADBJsonData(req,bpa_api,sWorkflowInstanceId,nCounter)
+            const aHANADBWfContextChecksum = calcChecksum(aHANADBWfContextJson)            
+
+            //        console.log("aHANADBWfContextJson : ", aHANADBWfContextJson)
+            console.log("aAPIWfContextChecksum    : ", aAPIWfContextChecksum)
+            console.log("aHANADBWfContextChecksum : ", aHANADBWfContextChecksum)
+
+            // Compare checksums: SAP BPA API vs HANA DB
+    //        console.log("  ------ inner checksum test WF Context:")
+            compareChecksums(aAPIWfContextChecksum,aHANADBWfContextChecksum,true)
+        }
+        
         nCounter++
     }
 
-    // TODO: test comparison including counter logic
-    // compare WF Context BPA API vs HANA DB
-    if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
-        const aAPIWfContextChecksum = calcChecksum(response)
-
-        const aHANADBWfContextJson = await loadWorkflowContextHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
-        const aHANADBWfContextChecksum = calcChecksum(aHANADBWfContextJson)
-//        console.log("aHANADBWfContextJson : ", aHANADBWfContextJson)
-        console.log("aAPIWfContextChecksum    : ", aAPIWfContextChecksum)
-        console.log("aHANADBWfContextChecksum : ", aHANADBWfContextChecksum)
-
-        // Compare checksums: SAP BPA API vs HANA DB
-        console.log("  ------ inner checksum test WF Context:")
-        compareChecksums(aAPIWfContextChecksum,aHANADBWfContextChecksum)
-    }
 
     return 0
 }
@@ -659,7 +691,7 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
     return 0
 } */
 
-const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,bDetailedLog) => {
+const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,bDetailedLog,bComparisonTest) => {
     // ------ READ from LIVE API ------
     let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/execution-logs"
     const response = await callGetBpaApi(req,bpa_api,sPath)
@@ -684,10 +716,21 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
             //        console.log("  ------> EXECUTION LOG JSON.stringify(response[i]).length: <------", JSON.stringify(response[i]).length);            
         }
 
+        // compare WF Execution Log BPA API vs HANA DB
+        if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
+            const aAPIWfExeLogChecksum = calcChecksum(response[i])
 
+            const aHANADBWfExeLogJson = await loadWorkflowExeLogHANADBJsonData(req,bpa_api,sWorkflowInstanceId,sExecutionLogId)
+            const aHANADBWfExeLogChecksum = calcChecksum(aHANADBWfExeLogJson)
+/*            console.log("aHANADBWfExeLogJson : ", aHANADBWfExeLogJson)
+            console.log("aAPIWfExeLogChecksum    : ", aAPIWfExeLogChecksum)
+            console.log("aHANADBWfExeLogChecksum : ", aHANADBWfExeLogChecksum) */
 
+            // Compare checksums: SAP BPA API vs HANA DB
+//            console.log("  ------ inner checksum test WF Execution Logs - i: " + i)
+            compareChecksums(aAPIWfExeLogChecksum,aHANADBWfExeLogChecksum,false)
+        }
 
-        
         i++
     }
 //    const timestampEnd = Date.now()

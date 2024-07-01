@@ -47,6 +47,19 @@ function calculateCRC(data) {
     return JSON.stringify(obj, Array.from(allKeys).sort(), space);
 } */
 
+function calcChecksumNoJson(aData) {
+
+//    let aSortedJson = JSON.stringify(aJsonData, Object.keys(aJsonData).sort())
+//    console.log("calcChecksum() - sorted json: ")
+//    console.log(aSortedJson)
+
+    const checksum = calculateCRC(aData)  // calculateCRC(JSON.stringify(response));
+/*    console.log("JSON length: " + aSortedJson.length);
+    console.log("JSON CRC Checksum: " + checksum);
+    console.log(" ") */
+    return checksum
+}
+
 function calcChecksum(aJsonData) {
 
     let aSortedJson = JSON.stringify(aJsonData, Object.keys(aJsonData).sort())
@@ -60,17 +73,17 @@ function calcChecksum(aJsonData) {
     return checksum
 }
 
-function compareChecksums(checksum1,checksum2) {
+function compareChecksums(checksum1,checksum2,bDisplayLog) {
     
     if (checksum1 === checksum2) { 
-        console.log("  ------  checksum test SUCCESS!")
+        if (bDisplayLog) console.log("  ------  checksum test SUCCESS!")
         bChecksumEqual = true
     } else { 
-        console.log("  ------  checksum test FAILED!")
+        if (bDisplayLog) console.log("  ------  checksum test FAILED!")
         bChecksumEqual = false
         nNumberChecksumTestsFailed++
     }   
-    console.log(" ")
+    if (bDisplayLog) console.log(" ")
 
     nNumberChecksumTestsTotal++
     
@@ -82,6 +95,6 @@ const getChecksumStats = async () => {
 }
 
 module.exports = {
-    calcChecksum, compareChecksums, getChecksumStats
+    calcChecksum, compareChecksums, getChecksumStats, calcChecksumNoJson
 }
 
