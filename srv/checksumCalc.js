@@ -4,6 +4,12 @@ let nNumberChecksumTestsTotal = 0
 let nNumberChecksumTestsFailed = 0
 
 
+function initChecksumCounters() {
+    nNumberChecksumTestsTotal = 0
+    nNumberChecksumTestsFailed = 0
+}
+
+
 /*
 // Calculate an MD5 checksum for the given data using Node.js's crypto library
 function calculateMD5(data) {
@@ -73,13 +79,13 @@ function calcChecksum(aJsonData) {
     return checksum
 }
 
-function compareChecksums(checksum1,checksum2,bDisplayLog,sLogPrefixText) {
+function compareChecksums(checksum1,checksum2,bDisplayLog,sLogPrefixText,sWorkflowId,sTaskId,sExecutionLogId) {
     
     if (checksum1 === checksum2) { 
-        if (bDisplayLog) console.log(sLogPrefixText + "  ------  checksum test SUCCESS!")
+        if (bDisplayLog) console.log(sLogPrefixText + "  WF: " + sWorkflowId + " TASK: " + sTaskId + " EXE LOG: " + sExecutionLogId + " ---  checksum test SUCCESS")
         bChecksumEqual = true
     } else { 
-        if (bDisplayLog) console.log(sLogPrefixText + "  ------  checksum test FAILED!")
+        if (bDisplayLog) console.log(sLogPrefixText + "  WF: " + sWorkflowId + " TASK: " + sTaskId + " EXE LOG: " + sExecutionLogId + " ---  checksum test FAILED !!!")
         bChecksumEqual = false
         nNumberChecksumTestsFailed++
     }   
@@ -94,6 +100,6 @@ const getChecksumStats = async () => {
 }
 
 module.exports = {
-    calcChecksum, compareChecksums, getChecksumStats, calcChecksumNoJson
+    calcChecksum, compareChecksums, getChecksumStats, calcChecksumNoJson, initChecksumCounters
 }
 
