@@ -25,6 +25,44 @@ let nWFHeaderMassTotalCount = 0
     return response
 }*/
 
+const loadTaskHeaderHANADBJsonData = async (req,bpa_api,sTaskInstanceId) => {
+    //    console.log("loadWorkflowTaskHANADBJsonData... ")
+        await cds.connect.to("customBpaMonitor")   
+        const { TSHeaderRawDB } = cds.entities('bpamon.db') 
+        
+        let result = null
+        await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
+            result =  await SELECT.from(TSHeaderRawDB) .where ({ id: sTaskInstanceId })
+        })
+    //    console.log(" after SELECT... ")
+    
+        let sTemp = JSON.stringify(result[0].orgRawResponse)
+        sTemp = sTemp.replace(/\\"/g, '"');
+        let sOutput = sTemp.slice(1,sTemp.length-1) // remove first and last double qoute
+    
+        let aJsonStruc = JSON.parse(sOutput)
+        return aJsonStruc
+    }
+
+    const loadTaskContextHANADBJsonData = async (req,bpa_api,sTaskInstanceId) => {
+        //    console.log("loadWorkflowTaskHANADBJsonData... ")
+            await cds.connect.to("customBpaMonitor")   
+            const { TSContextRawDB } = cds.entities('bpamon.db') 
+            
+            let result = null
+            await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
+                result =  await SELECT.from(TSContextRawDB) .where ({ id: sTaskInstanceId })
+            })
+        //    console.log(" after SELECT... ")
+        
+            let sTemp = JSON.stringify(result[0].orgRawResponse)
+            sTemp = sTemp.replace(/\\"/g, '"');
+            let sOutput = sTemp.slice(1,sTemp.length-1) // remove first and last double qoute
+        
+            let aJsonStruc = JSON.parse(sOutput)
+            return aJsonStruc
+        }
+
 const loadWorkflowHeaderHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId) => {
 //    console.log("loadWorkflowHeaderHANADBJsonData... ")
     await cds.connect.to("customBpaMonitor")   
@@ -362,7 +400,7 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
     await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bDetailedLog,bComparisonTest)  
 
     // *** Transfer all Tasks related for Main WF instance ***
-    await transferTasksForWorklowInstance(req,bpa_api,sWorkflowInstanceId,bDetailedLog)
+    await transferTasksForWorklowInstance(req,bpa_api,sWorkflowInstanceId,bDetailedLog,bComparisonTest)
 
     // *** Find sub WF's and for each WF transfer: Header, Context,Attributes,Execution logs, Tasks
     await recursiveFindAndTransferWFChildren(req,bpa_api,sWorkflowInstanceId,0,bDetailedLog,bRestrictWFLevel,nTechIncludeWFlevels,bOnlyUpdate,bComparisonTest)
@@ -413,7 +451,7 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
         response =      await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sChildWorkflowId,bDetailedLog,bComparisonTest)  
 
         // *** Transfer all Task related for WF instance ***
-        await transferTasksForWorklowInstance(req,bpa_api,sChildWorkflowId,bDetailedLog,numOfSpaces)
+        await transferTasksForWorklowInstance(req,bpa_api,sChildWorkflowId,bDetailedLog,numOfSpaces,bComparisonTest)
 
         await recursiveFindAndTransferWFChildren(req,bpa_api,childrenResponse[i].id,numOfSpaces,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest)
         i++
@@ -422,7 +460,7 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
 }
 
 
-const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,bDetailedLog,numOfSpaces) => {
+const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,bDetailedLog,numOfSpaces,bComparisonTest) => {
     //let stringWithSpaces = ' '.repeat(numOfSpaces*2);
     let sPath = "/workflow/rest/v1/task-instances?workflowInstanceId="+sWorkflowInstanceId
     let responseTasks = await callGetBpaApi(req,bpa_api,sPath)
@@ -451,8 +489,20 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,b
             workflowId: sWorkflowInstanceId,
             orgRawResponse: JSON.stringify(responseTasks[i])
         }
-        await UPSERT.into (TSHeaderRawDB, [wrappedJson])  // let result = 
-        //console.log("     UPSERT TSHeaderRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
+        const result = await UPSERT.into (TSHeaderRawDB, [wrappedJson])  // let result = 
+        console.log("     UPSERT TSHeaderRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
+
+        if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
+            const aAPITaskHeaderChecksum = calcChecksum(responseTasks[i])
+            const aHANADBTaskHeaderJson = await loadTaskHeaderHANADBJsonData(req,bpa_api,sTaskInstanceId)
+            const aHANADBTaskHeaderChecksum = calcChecksum(aHANADBTaskHeaderJson)
+            
+/*            console.log("aAPITaskHeaderChecksum    :", aAPITaskHeaderChecksum)
+            console.log("aHANADBTaskHeaderChecksum :", aHANADBTaskHeaderChecksum)
+            console.log("aHANADBTaskHeaderJson: ", aHANADBTaskHeaderJson)  */
+            // Compare checksums: SAP BPA API vs HANA DB
+            compareChecksums(aAPITaskHeaderChecksum,aHANADBTaskHeaderChecksum,true,"Task Header")            
+        }
 
         // CONTEXT
         let sPath = "/workflow/rest/v1/task-instances/"+sTaskInstanceId+"/context"
@@ -466,9 +516,23 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,b
             id: sTaskInstanceId,
             orgRawResponse: JSON.stringify(responseContext)
         }
-        await UPSERT.into (TSContextRawDB, [wrappedJson])  // result = 
-        //console.log("     UPSERT TSContextRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
+        const resultContext = await UPSERT.into (TSContextRawDB, [wrappedJson])  // result = 
+        console.log("     UPSERT TSContextRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", resultContext)
 
+        if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
+            const aAPITaskContextChecksum = calcChecksum(responseContext)
+            const aHANADBTaskContextJson = await loadTaskContextHANADBJsonData(req,bpa_api,sTaskInstanceId)
+            const aHANADBTaskContextChecksum = calcChecksum(aHANADBTaskContextJson)
+
+/*            console.log("API task context: ", responseContext)
+            console.log("aHANADBTaskContextJson: ", aHANADBTaskContextJson)
+
+            console.log("aAPITaskContextChecksum    :", aAPITaskContextChecksum)
+            console.log("aHANADBTaskContextChecksum :", aHANADBTaskContextChecksum)  */
+            // Compare checksums: SAP BPA API vs HANA DB
+            compareChecksums(aAPITaskContextChecksum,aHANADBTaskContextChecksum,true,"Task Context")            
+        }
+        
 /* SKIPPED TASK ATTRIBUTES
         // ATTRIBUTES
         sPath = "/workflow/rest/v1/task-instances/"+sTaskInstanceId+"/attributes"
@@ -547,19 +611,12 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
         //console.log("  ------> WF INSTANCE JSON.stringify(response).length: <------", JSON.stringify(response).length);
 
         if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
-
             const aAPIWfHeaderChecksum = calcChecksum(response)
-
             const aHANADBWfHeaderJson = await loadWorkflowHeaderHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
-//            console.log("aHANADBWfHeaderJson : ", aHANADBWfHeaderJson)
             const aHANADBWfHeaderChecksum = calcChecksum(aHANADBWfHeaderJson)
-//            console.log("aAPIWfHeaderChecksum    : ", aAPIWfHeaderChecksum)
-//            console.log("aHANADBWfHeaderChecksum : ", aHANADBWfHeaderChecksum)
         
             // Compare checksums: SAP BPA API vs HANA DB
-//            console.log("  ------ inner checksum test WF Header:")
-            compareChecksums(aAPIWfHeaderChecksum,aHANADBWfHeaderChecksum,false)
-            
+            compareChecksums(aAPIWfHeaderChecksum,aHANADBWfHeaderChecksum,false,"WF Header")            
         }
     }
 
@@ -585,22 +642,18 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
     // compare WF attributes BPA API vs HANA DB
     if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
         const aAPIWfAttrChecksum = calcChecksum(sWFAttributes)
-
         const aHANADBWfAttrJson = await loadWorkflowAttrHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
         const aHANADBWfAttrChecksum = calcChecksum(aHANADBWfAttrJson)
-//        console.log("aHANADBWfAttrJson : ", aHANADBWfAttrJson)
-//        console.log("aAPIWfAttrChecksum   : ", aAPIWfAttrChecksum)
-//        console.log("aHANADBWfAttrChecksum: ", aHANADBWfAttrChecksum)
 
         // Compare checksums: SAP BPA API vs HANA DB
-//        console.log("  ------ inner checksum test WF Attributes:")
-        compareChecksums(aAPIWfAttrChecksum,aHANADBWfAttrChecksum,false)
+        compareChecksums(aAPIWfAttrChecksum,aHANADBWfAttrChecksum,false,"WF Attributes")
     }
 
     return 0
 } 
 
 const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,bComparisonTest) => {
+
     // ------ READ from LIVE API ------
     let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/context"
     const response = await callGetBpaApi(req,bpa_api,sPath)
@@ -612,11 +665,10 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
     const { WFContextRawDB } = cds.entities('bpamon.db') 
     const nChunkSize = 5000
     let remainingResponseLength = JSON.stringify(response).length
-    console.log("remainingResponseLength: ", remainingResponseLength)
     let splitResponse = JSON.stringify(response).match(/(.{1,5000})/g)
 
     let nCounter = 0;
-    let aHANADBWfContextJson = ""
+    let sHANADBWfContextJsonAsString = ""
     while (remainingResponseLength > 0) {
         // ------ WRITE TO DB ------   
         let wrappedJson = {
@@ -631,19 +683,19 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
         
         // assemble full WF context from HANA DB, before comparing WF Context BPA API vs HANA DB
         if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
-            aHANADBWfContextJson = aHANADBWfContextJson + await loadWorkflowContextHANADBJsonData(req,bpa_api,sWorkflowInstanceId,nCounter)
+            sHANADBWfContextJsonAsString = sHANADBWfContextJsonAsString + await loadWorkflowContextHANADBJsonData(req,bpa_api,sWorkflowInstanceId,nCounter)
         }
         nCounter++
     }
 
     if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
-        console.log("nCounter: ", nCounter-1)
+        const aHANADBWfContextJson = JSON.parse(sHANADBWfContextJsonAsString)
+
+        /*        console.log("nCounter: ", nCounter-1)
         console.log("... API response AS STRING -> still same length after split: ", JSON.stringify(response).length)
         console.log("... aHANADBWfContextJson AS STRING length: ", aHANADBWfContextJson.length)
-        let aJsonStruc = JSON.parse(aHANADBWfContextJson)
-        let nJsonSize = Object.keys(aJsonStruc).length;
         console.log("... JSON BPA API - WF context size: ", Object.keys(response).length)
-        console.log("... JSON HAND DB size - WF context size: ", nJsonSize)
+        console.log("... JSON HAND DB size - WF context size: ", Object.keys(aHANADBWfContextJson).length) */
 
 /*        console.log(" ")
         console.log("----------------------------------------------------------------")
@@ -661,19 +713,16 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
 //        console.log("aHANADBWfContextJson    : ", aHANADBWfContextJson)
 */
         const aAPIWfContextChecksum = calcChecksum(response)
-        const aHANADBWfContextChecksum = calcChecksum(aJsonStruc)            
-//        const aHANADBWfContextChecksum = calcChecksum(aHANADBWfContextJson)            
+        const aHANADBWfContextChecksum = calcChecksum(aHANADBWfContextJson)            
 
-        console.log("aAPIWfContextChecksum    : ", aAPIWfContextChecksum)
-        console.log("aHANADBWfContextChecksum : ", aHANADBWfContextChecksum)
+//        console.log("aAPIWfContextChecksum    : ", aAPIWfContextChecksum)
+//        console.log("aHANADBWfContextChecksum : ", aHANADBWfContextChecksum)
 
         // Compare checksums: SAP BPA API vs HANA DB
-    //        console.log("  ------ inner checksum test WF Context:")
-        compareChecksums(aAPIWfContextChecksum,aHANADBWfContextChecksum,true)
+        const sLogPrefixText = "WF context"
+        compareChecksums(aAPIWfContextChecksum,aHANADBWfContextChecksum,true,sLogPrefixText)
 
     }
-
-
 
     return 0
 }
@@ -717,6 +766,7 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
 } */
 
 const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,bDetailedLog,bComparisonTest) => {
+    console.log("transferWorkflowInstanceExecutionLogsLiveToRawDB....")
     // ------ READ from LIVE API ------
     let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/execution-logs"
     const response = await callGetBpaApi(req,bpa_api,sPath)
@@ -730,6 +780,16 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
     let i = 0;
     while (response[i]) {
         let sExecutionLogId = response[i].id
+
+        // TODO: REMOVE AFTER TEST
+/*        let sOutText = sExecutionLogId.trim()
+        console.log(" sExecutionLogId: ", sOutText)
+        if (sOutText !== "153590") { 
+            i++
+            return 0 
+        }
+        console.log(" RIGHT NUMBER FOUND... 153590")
+*/
         let wrappedJson = {
             workflow_id     : sWorkflowInstanceId,
             id              : sExecutionLogId,
@@ -743,17 +803,22 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
 
         // compare WF Execution Log BPA API vs HANA DB
         if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
+//            console.log(" ")
+//            console.log("WF exe log response id: ", sExecutionLogId)
             const aAPIWfExeLogChecksum = calcChecksum(response[i])
 
             const aHANADBWfExeLogJson = await loadWorkflowExeLogHANADBJsonData(req,bpa_api,sWorkflowInstanceId,sExecutionLogId)
             const aHANADBWfExeLogChecksum = calcChecksum(aHANADBWfExeLogJson)
-/*            console.log("aHANADBWfExeLogJson : ", aHANADBWfExeLogJson)
-            console.log("aAPIWfExeLogChecksum    : ", aAPIWfExeLogChecksum)
+
+/*            console.log(" ")
+            console.log("WF exe log response: ", response[i])
+            console.log("aHANADBWfExeLogJson : ", aHANADBWfExeLogJson)*/
+            /* console.log("aAPIWfExeLogChecksum    : ", aAPIWfExeLogChecksum)
             console.log("aHANADBWfExeLogChecksum : ", aHANADBWfExeLogChecksum) */
 
             // Compare checksums: SAP BPA API vs HANA DB
 //            console.log("  ------ inner checksum test WF Execution Logs - i: " + i)
-            compareChecksums(aAPIWfExeLogChecksum,aHANADBWfExeLogChecksum,false)
+            compareChecksums(aAPIWfExeLogChecksum,aHANADBWfExeLogChecksum,false,"WF execution log")
         }
 
         i++
@@ -1128,7 +1193,12 @@ module.exports = cds.service.impl(async function() {
     });
     
     this.on('transferWorkflowInstanceExecutionLogsLiveToRawDB', async(req)=>{
-        return await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,"9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6")
+        //sWorkflowInstanceId,bDetailedLog,bComparisonTest
+//        '3a30c12a-1e08-11ef-aa5e-eeee0a9e00ba'
+
+        await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,"3a30c12a-1e08-11ef-aa5e-eeee0a9e00ba",false,true)
+//        return await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,"9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6")
+        
     });
 
     // --- TASK
@@ -1255,11 +1325,11 @@ module.exports = cds.service.impl(async function() {
 //        const aTestResult = getChecksumStats()
 //        console.log("aTestResult: ", aTestResult)
 
-        let aOutput = {
+/*        let aOutput = {
             allTestsPassed: false,
             testsTotal: 18,
             testsFailed : 2
-        }
+        }*/
         let sOut = "early return"  // JSON.stringify(aOutput) 
         return sOut  // aOutput
     });

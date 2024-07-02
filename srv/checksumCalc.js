@@ -73,17 +73,16 @@ function calcChecksum(aJsonData) {
     return checksum
 }
 
-function compareChecksums(checksum1,checksum2,bDisplayLog) {
+function compareChecksums(checksum1,checksum2,bDisplayLog,sLogPrefixText) {
     
     if (checksum1 === checksum2) { 
-        if (bDisplayLog) console.log("  ------  checksum test SUCCESS!")
+        if (bDisplayLog) console.log(sLogPrefixText + "  ------  checksum test SUCCESS!")
         bChecksumEqual = true
     } else { 
-        if (bDisplayLog) console.log("  ------  checksum test FAILED!")
+        if (bDisplayLog) console.log(sLogPrefixText + "  ------  checksum test FAILED!")
         bChecksumEqual = false
         nNumberChecksumTestsFailed++
     }   
-    if (bDisplayLog) console.log(" ")
 
     nNumberChecksumTestsTotal++
     
