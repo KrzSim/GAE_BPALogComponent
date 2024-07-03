@@ -88,7 +88,9 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     // *** TEST CASES - UNIT TEST
     
     // TODO: do we need single objec tests, or is inclusion as part of hierarchy test enough?
-    action testTransferToHanaSingleObjects() returns object; // TC 1
+//    action testTransferToHanaSingleObjects() returns object; // TC 1 - OBSOLETE ???
+
+    action testExecutionLogChecksum() returns object;
 
     // Hierarchy test
     action initLoadBPALogDataSingleMainWorkflowTest(
@@ -104,11 +106,11 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     // ****************************************************************
     // *** MISC EXPERIMENTAL TESTS 
-    action testAsync() returns object;
-    action testAsyncSelectNoPromise(
+//    action testAsync() returns object;
+/*    action testAsyncSelectNoPromise(
         startDate: String, endDate: String, transferToDB: Boolean, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean
-    ) returns object;
-    action testAsyncSelectWithPromise() returns object;
+    ) returns object; */
+//    action testAsyncSelectWithPromise() returns object;
 
 
 //    function getWorkflowInstances() returns many db.Workflow_types.WorkflowInstance;

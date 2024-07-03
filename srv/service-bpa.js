@@ -321,6 +321,30 @@ const deltaTransferWorkflowsFromList = async (req,bpa_api,bTransferToDB,bDetaile
 }
 
 
+// DUMMY TEST -> TROUBLESHOOTING EXECUTION LOG CHECKSUM ISSUE
+const testExecutionLogChecksum = async (req,bpa_api,sMainWorkflowId,bDetailedLog) => {
+    console.log("***** TEST START with checksum comparison BPA API <-> HANA DB for Main WF: " + sMainWorkflowId + " *****")
+
+    initChecksumCounters()
+
+    const bComparisonTest = true
+    const bRestrictWorkflowLevel = true
+    const nIncludeWFlevels = 3  // level 1 only transfers Main WF, and no children workflows 
+    const bOnlyUpdate = false
+
+
+    sMainWorkflowId = "3a30c12a-1e08-11ef-aa5e-eeee0a9e00ba"
+
+    await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest)
+    const aTestResult = await getChecksumStats()
+    console.log("***************************** TEST RESULTS *******************************")
+    if (aTestResult.length > 0) {
+        console.log("* Total checksum tests: " + aTestResult[0] + " , Tests failed: " + aTestResult[1] + " - Main WF: " + sMainWorkflowId)
+    }
+    console.log("**************************************************************************")
+}    
+
+
 // *** INITIAL LOAD w DATE RANGE - INCLUDES ALL STATUS's
 const initLoadBPALogDataSingleMainWorkflowTest = async (req,bpa_api,sMainWorkflowId,bDetailedLog) => {
     console.log("***** TEST START with checksum comparison BPA API <-> HANA DB for Main WF: " + sMainWorkflowId + " *****")
@@ -1335,6 +1359,14 @@ module.exports = cds.service.impl(async function() {
     // ************ UNIT TEST - TEST CASES ***************
 
 
+    this.on('testExecutionLogChecksum', async(req)=>{
+        let sMainWorkflowId = "" // req.data.mainWorkflowId
+        let bDetailedLog = false /// req.data.detailedLog - deactivated for now
+
+        testExecutionLogChecksum(req,bpa_api,sMainWorkflowId,bDetailedLog)
+    });
+
+
     this.on('testTransferToHanaSingleObjects', async(req)=>{
 //        return await testTransferToHanaSingleObjects(req,bpa_api)
         testTransferToHanaSingleObjects(req,bpa_api)
@@ -1358,7 +1390,6 @@ module.exports = cds.service.impl(async function() {
     });
     
     this.on('initLoadBPALogDataForDateRangeWithTest', async(req)=>{
-        //        return await testTransferToHanaSingleObjects(req,bpa_api)
         let sStartDate = req.data.startDate
         let sEndDate = req.data.endDate 
         let bDetailedLog = false // req.data.detailedLog - deactivated for now
