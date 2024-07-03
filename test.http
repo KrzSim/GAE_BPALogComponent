@@ -4,7 +4,7 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$coun
 
 # ************   UNIT TESTS   ***********
 
-### UNIT TEST CASE 1 - SINGLE OBJECT - EXECUTION LOGS CHECKSUM ISSUE TEST
+### UNIT TEST CASE 1 - EXECUTION LOGS CHECKSUM ISSUE TEST
 POST http://localhost:4004/odata/bpa/customBpaMonitor/testExecutionLogChecksum
 Content-Type: application/json
 

@@ -131,7 +131,7 @@ const loadWorkflowContextHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId
 }
 
 
-const loadWorkflowExeLogHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId,sWFExecutionLogId) => {
+const loadWorkflowExeLogHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId,sWFExecutionLogId,bNoJson) => {
     await cds.connect.to("customBpaMonitor")   
     const { WFExecutionLogsRawDB } = cds.entities('bpamon.db') 
     
@@ -139,19 +139,31 @@ const loadWorkflowExeLogHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId,
     await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
         result =  await SELECT.from(WFExecutionLogsRawDB) .where ({ workflow_id: sWorkflowInstanceId, id: sWFExecutionLogId })
     })
-    //console.log(" ")
+
+    /* if (sWFExecutionLogId.includes("153590")) {
+        console.log(" ")
+        console.log("BEFORE stringify...result[0].orgRawResponse: ")
+        console.log(result[0].orgRawResponse)        
+    } */
+
+    if (bNoJson) { // for execution logs there may be nested JSON with escape chars that introduces unwanted artifacts for checksum algorithms
+        return result[0].orgRawResponse
+    }
 
     let sTemp = JSON.stringify(result[0].orgRawResponse)
     sTemp = sTemp.replace(/\\"/g, '"');
     let sOutput = sTemp.slice(1,sTemp.length-1) // remove first and last double qoute
-//    console.log("HANA response WF EXECUTION LOGS sOutput: ")
-//    console.log(sOutput)
 
     let oJsonOutput = null
     try {
         oJsonOutput = JSON.parse(sOutput)        
 
     } catch (error) {
+        console.log(" ")
+        console.log("  * BEFORE JSON.parse: ")
+        console.log(sOutput)
+        console.log(" ")
+
         console.log("  * ERROR creating JSON object for EXECUTION LOG checksum test in loadWorkflowExeLogHANADBJsonData() !!! ")
         console.log("  * FOR Workflow id: " + sWorkflowInstanceId + " , Execution log id: " + sWFExecutionLogId)
         console.log("  * system error dump: ", error)
@@ -825,16 +837,6 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
     let i = 0;
     while (response[i]) {
         let sExecutionLogId = response[i].id
-
-        // TODO: REMOVE AFTER TEST
-/*        let sOutText = sExecutionLogId.trim()
-        console.log(" sExecutionLogId: ", sOutText)
-        if (sOutText !== "153590") { 
-            i++
-            return 0 
-        }
-        console.log(" RIGHT NUMBER FOUND... 153590")
-*/
         let wrappedJson = {
             workflow_id     : sWorkflowInstanceId,
             id              : sExecutionLogId,
@@ -848,19 +850,23 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
 
         // compare WF Execution Log BPA API vs HANA DB
         if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
-//            console.log(" ")
-//            console.log("WF exe log response id: ", sExecutionLogId)
-            const aAPIWfExeLogChecksum = calcChecksum(response[i])
+            const aAPIWfExeLogChecksum = calcChecksumNoJson(JSON.stringify(response[i]))
 
-            const aHANADBWfExeLogJson = await loadWorkflowExeLogHANADBJsonData(req,bpa_api,sWorkflowInstanceId,sExecutionLogId)
+/*        if (sExecutionLogId.includes("153590")) {
+            console.log(" ")
+            console.log("ISSUE TEST LOG - BPA API WF exe log stringify response: ")
+            console.log( JSON.stringify(response[i]))
+        } */
+            const bNoJson = true
+            const aHANADBWfExeLogJson = await loadWorkflowExeLogHANADBJsonData(req,bpa_api,sWorkflowInstanceId,sExecutionLogId,bNoJson)
             if (aHANADBWfExeLogJson !== null) {
-                const aHANADBWfExeLogChecksum = calcChecksum(aHANADBWfExeLogJson)
+                const aHANADBWfExeLogChecksum = calcChecksumNoJson(aHANADBWfExeLogJson)
 
     /*            console.log(" ")
                 console.log("WF exe log response: ", response[i])
                 console.log("aHANADBWfExeLogJson : ", aHANADBWfExeLogJson)*/
-                /* console.log("aAPIWfExeLogChecksum    : ", aAPIWfExeLogChecksum)
-                console.log("aHANADBWfExeLogChecksum : ", aHANADBWfExeLogChecksum) */
+//                console.log("aAPIWfExeLogChecksum    : ", aAPIWfExeLogChecksum)
+//                console.log("aHANADBWfExeLogChecksum : ", aHANADBWfExeLogChecksum) 
 
                 // Compare checksums: SAP BPA API vs HANA DB
     //            console.log("  ------ inner checksum test WF Execution Logs - i: " + i)
