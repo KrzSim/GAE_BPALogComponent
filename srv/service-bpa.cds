@@ -63,7 +63,7 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     // INITIAL LOAD: Transfer WF logs one by one through child objects
     action initLoadBPALogDataForDateRange(   // MAIN method to be used externally, same as transferMainWorkflowsForDateRange()
-        startDate: String, endDate: String, detailedLog : Boolean
+        startDate: String, endDate: String // , detailedLog : Boolean
     ) returns object;
 
     action transferMainWorkflowsForDateRange(          
@@ -76,7 +76,7 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     // *** DELTA LOAD: WF logs one by one through child objects, only traversing from "open" Root workflows in HANA DB (RUNNING, SUSPENDED, ERRONEOUS)
     action deltaLoadBPALogDataForDateRange(   // MAIN method to be used externally, same as transferAllOpenMainWfInDBDateRange()
-        startDate: String, endDate: String, detailedLog: Boolean
+        startDate: String, endDate: String //, detailedLog: Boolean
     ) returns object;
 
     action transferAllOpenMainWfInDBDateRange(
@@ -90,35 +90,15 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     // TODO: do we need single objec tests, or is inclusion as part of hierarchy test enough?
     action testTransferToHanaSingleObjects() returns object; // TC 1
 
-/*    type testOutput {
-        error: Boolean
-        testsTotal: Integer
-//        testsFailed : Integer
-    }; */
-
-
-
     // Hierarchy test
     action initLoadBPALogDataSingleMainWorkflowTest(
-        mainWorkflowId: String, detailedLog: Boolean
+        mainWorkflowId: String  // , detailedLog: Boolean
     ) returns String; // object;
 
     // Date range test
     action initLoadBPALogDataForDateRangeWithTest(
-        startDate: String, endDate: String, detailedLog: Boolean
+        startDate: String, endDate: String  //, detailedLog: Boolean
     ) returns object;
-
-    // Delta after load
-    // TODO:
-
-
-    // read single data instance for all entites (WF and Task Header, context etc)
-    // ...and calc checksum for each entity/object instance read. so we have covered all entity types
-    // call initLoadBPALogDataForDateRange (the method which is tested)
-    // read same instances from HANA DB
-    // ...and calc checksum for each entity/object instance read. so we have covered all entity types
-    // compare checksums
-
 
 
 

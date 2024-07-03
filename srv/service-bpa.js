@@ -306,7 +306,7 @@ const readOpenHanaDbWorkflows = async (req,sStartDate) => {
         }) 
     })
 
-    console.log("...AFTER SELECT in new TX (DELTA)")
+    //console.log("...AFTER SELECT in new TX (DELTA)")
     return result
 }
 
@@ -611,9 +611,9 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
             orgRawResponse  : JSON.stringify(response)
         }    
         // TODO: check if UPDATE is used at all by logging all:
-        console.log("   UPDATE wrappedJson header response: ", wrappedJson)
-        await UPDATE (WFHeaderRawDB,sWorkflowInstanceId) .with(wrappedJson) // const resultUpdate = 
-        console.log(stringWithSpaces + "UPDATE with WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultUpdate)
+//        console.log("   UPDATE wrappedJson header response: ", wrappedJson)
+        const resultUpdate =  await UPDATE (WFHeaderRawDB,sWorkflowInstanceId) .with(wrappedJson) // const resultUpdate = 
+//        console.log(stringWithSpaces + "UPDATE with WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultUpdate)
     } else {  // CREATE scenario
         sCreatedInDbAt = req.timestamp
         sUpdatedInDbAt = null    
@@ -699,7 +699,7 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
             counter         : nCounter,
             orgRawResponse  : splitResponse[nCounter]     // JSON.stringify(response)
         }
-        await UPSERT.into (WFContextRawDB, [wrappedJson])  // const result =  
+        const result = await UPSERT.into (WFContextRawDB, [wrappedJson])  // const result =  
 //        console.log("     UPSERT WFContextRawDB " + sWorkflowInstanceId + " - " + nCounter + " to Raw DB: ", result)
         remainingResponseLength = remainingResponseLength - nChunkSize;
         // if (remainingResponseLength > 0) { console.log("remainingResponseLength: ", remainingResponseLength) };     
@@ -1280,7 +1280,7 @@ module.exports = cds.service.impl(async function() {
     this.on('initLoadBPALogDataForDateRange', async(req) => {
         let sStartDate = req.data.startDate
         let sEndDate = req.data.endDate 
-        let bDetailedLog = req.data.detailedLog
+        let bDetailedLog = false //req.data.detailedLog  - Deactivated for now
 
         initLoadBPALogDataForDateRange(req,bpa_api,sStartDate,sEndDate,bDetailedLog)
     });   
@@ -1342,7 +1342,7 @@ module.exports = cds.service.impl(async function() {
 
     this.on('initLoadBPALogDataSingleMainWorkflowTest', async(req)=>{
         let sMainWorkflowId = req.data.mainWorkflowId
-        let bDetailedLog = req.data.detailedLog
+        let bDetailedLog = false /// req.data.detailedLog - deactivated for now
 
         initLoadBPALogDataSingleMainWorkflowTest(req,bpa_api,sMainWorkflowId,bDetailedLog)
 //        const aTestResult = getChecksumStats()
@@ -1353,7 +1353,7 @@ module.exports = cds.service.impl(async function() {
             testsTotal: 18,
             testsFailed : 2
         }*/
-        let sOut = "early return"  // JSON.stringify(aOutput) 
+        let sOut = ""  // JSON.stringify(aOutput) 
         return sOut  // aOutput
     });
     
@@ -1361,7 +1361,7 @@ module.exports = cds.service.impl(async function() {
         //        return await testTransferToHanaSingleObjects(req,bpa_api)
         let sStartDate = req.data.startDate
         let sEndDate = req.data.endDate 
-        let bDetailedLog = req.data.detailedLog
+        let bDetailedLog = false // req.data.detailedLog - deactivated for now
 
         initLoadBPALogDataForDateRangeWithTest(req,bpa_api,sStartDate,sEndDate,bDetailedLog)
     });

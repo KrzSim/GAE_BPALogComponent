@@ -16,8 +16,7 @@ POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataSingleMa
 Content-Type: application/json
 
 {
-  "mainWorkflowId": "eb47d866-0ead-11ef-9664-eeee0a86b688",
-  "detailedLog" : false
+  "mainWorkflowId": "eb47d866-0ead-11ef-9664-eeee0a86b688"
 }
 
 ### UNIT TEST CASE - LARGE WF CONTEXT - HIERARCHY TEST SINGLE WORKFLOW - from Raw Live API to Raw DB storage 
@@ -25,8 +24,7 @@ POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataSingleMa
 Content-Type: application/json
 
 {  
-  "mainWorkflowId": "2625fce0-1e08-11ef-a907-eeee0a8a70c5",
-  "detailedLog" : false
+  "mainWorkflowId": "2625fce0-1e08-11ef-a907-eeee0a8a70c5"
 }
 
 
@@ -38,8 +36,7 @@ Content-Type: application/json
 
 {
   "startDate" : "20240430051000",
-  "endDate"   : "20240430051959",
-  "detailedLog" : false
+  "endDate"   : "20240430051959"
 }
 
 
@@ -52,8 +49,7 @@ Content-Type: application/json
 
 {
   "startDate" : "20240618220000",
-  "endDate"   : "20241231235959",
-  "detailedLog" : false
+  "endDate"   : "20241231235959"
 }
 
 ### PRELOAD FOR DELTA TEST - EXTERNAL - TESTCASE 1A - Transfer with DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
@@ -62,8 +58,7 @@ Content-Type: application/json
 
 {
   "startDate" : "20240430051000",
-  "endDate"   : "20240430051959",
-  "detailedLog" : false
+  "endDate"   : "20240430051959"
 }
 
 
@@ -233,14 +228,27 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceAttributesRawLi
 ### Get stored DB Raw Workflow instances - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$count=true
 
+
+### Get SINGLE stored DB Raw Workflow instance - (GETDETAIL)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB('eb47d866-0ead-11ef-9664-eeee0a86b688')
+
+
 ### Get stored DB Raw Workflow Context - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowContextRawDB?$count=true
 
+### Get SINGLE DB Raw Workflow Context - (GETDETAIL)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowContextRawDB(workflow_id='eb47d866-0ead-11ef-9664-eeee0a86b688',counter=0)
+
+### Get SINGLE DB Raw Workflow Context with all COUNTER entries - (GETDETAIL)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowContextRawDB?$filter=workflow_id eq 'eb47d866-0ead-11ef-9664-eeee0a86b688'
+
+
+
 ### Get stored DB Raw Workflow Attributes - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesRawDB?$count=true
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesRawDB?$filter=workflow_id eq 'eb47d866-0ead-11ef-9664-eeee0a86b688'
 
 ### Get stored DB Raw Workflow Execution Logs - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogRawDB?$count=true
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogRawDB?$filter=workflow_id eq 'eb47d866-0ead-11ef-9664-eeee0a86b688'
 
 
 
@@ -271,11 +279,20 @@ Content-Type: application/json;IEEE754Compatible=true
 ### Get stored DB Raw Task Instance - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawDB?$count=true
 
+### Get SINGLE stored DB Raw Task Instance - (GETDETAIL)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawDB('f369258b-0ead-11ef-a499-eeee0a9946ac')
+
+
 ### Get stored DB Raw Task Attributes
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskAttributesRawDB
 
 ### Get stored DB Raw Task Context 
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskContextRawDB
+
+### Get SINGLE stored DB Raw Task Context 
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskContextRawDB('f369258b-0ead-11ef-a499-eeee0a9946ac')
+
+
 
 
 
