@@ -37,6 +37,11 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     entity WorkflowAttributesNormDB as projection on db.WFAttributesNormDB;
     entity WorkflowContextNormDB as projection on db.WFContextNormDB;
 
+    // ****************************************************************
+    // LOAD LOGGING
+    entity LoadLogging as projection on db.LoadLogging;
+
+
     @open
     type object {
         testOutput: String
@@ -75,6 +80,9 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
 
     // *** DELTA LOAD: WF logs one by one through child objects, only traversing from "open" Root workflows in HANA DB (RUNNING, SUSPENDED, ERRONEOUS)
+    action deltaLoadBPALogData(   // MAIN method to be used externally
+    ) returns object;
+    
     action deltaLoadBPALogDataForDateRange(   // MAIN method to be used externally, same as transferAllOpenMainWfInDBDateRange()
         startDate: String, endDate: String //, detailedLog: Boolean
     ) returns object;

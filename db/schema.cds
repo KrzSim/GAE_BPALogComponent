@@ -1,6 +1,23 @@
 using { managed, sap } from '@sap/cds/common';
 namespace bpamon.db;
 
+// *******  HANA DB LOGGING TABLE FOR LOADS *******
+// TODO: build logging table for load history
+entity LoadLogging {
+  key ID : UUID;
+  createdInDbAt         : Timestamp;  // log entry creation time
+  loadtype              : String(1);     // (I)NITIAL vs (D)ELTA
+  intervalStartDateTime : Timestamp; 
+  intervalEndDateTime   : Timestamp; 
+  loadCompletedEntry    : Boolean;
+  nrErrors              : Integer; 
+  maxRetries            : Int16;    // SMALLINT
+  executionTime         : Integer;
+  logComment            : String;
+  wfLevelsIncluded      : Int16;   // SMALLINT
+}
+
+
 // ****** Entities for Raw log data in HANA DB *********
 
 entity WFHeaderRawDB {

@@ -40,7 +40,20 @@ Content-Type: application/json
 
 # ************   MAIN LOAD TESTS   ***********
 
-### DELTA LOAD - EXTERNAL - FIND HANA DB OPEN WFs + TRANSFER - TESTCASE 1B - Transfer with DATE RANGE 
+### DELTA LOAD - USE THIS!!! - EXTERNAL - TIME RANGE CALCULATED INTERNALLY - FIND HANA DB OPEN WFs + TRANSFER
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadBPALogData
+Content-Type: application/json
+
+{
+}
+
+### Get stored LOAD LOGGING entries from DB - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/LoadLogging
+
+# **********
+
+
+### DELTA LOAD - FIND HANA DB OPEN WFs + TRANSFER - TESTCASE 1B - Transfer with DATE RANGE 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadBPALogDataForDateRange
 Content-Type: application/json
 
