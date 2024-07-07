@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import js from "@eslint/js";
 import { FlatCompat } from "@eslint/eslintrc";
+import { warn } from "node:console";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -36,6 +37,7 @@ export default [...compat.extends("eslint:recommended"), {
         "no-console": "off",
         "require-atomic-updates": "off",
         "prefer-const": "warn",
+        "no-undef": warn,
         "no-unused-vars": "off",
         "no-var": "error",
         "prefer-arrow-callback": "warn",
