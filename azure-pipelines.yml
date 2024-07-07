@@ -12,7 +12,7 @@ resources:
       options: --user 0:0 --privileged
 
 trigger:
-- develop
+- pipeline-test
 
 pool:
   vmImage: ubuntu-latest
@@ -110,6 +110,7 @@ stages:
             echo CLOUD FOUNDRY processing
             echo ls -al $(Pipeline.Workspace)/drop
             ls -al $(Pipeline.Workspace)/drop
+            cf login -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)"
 #            cf login --origin "$(CF-ORIGIN)" -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)"
 #            cf deploy $(Pipeline.Workspace)/drop/*.mtar -f
 
