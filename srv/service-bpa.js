@@ -671,7 +671,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,b
             workflowId: sWorkflowInstanceId,
             orgRawResponse: JSON.stringify(responseTasks[i])
         }
-        const result = await UPSERT.into (TSHeaderRawDB, [wrappedJson])  // let result = 
+        let result = await UPSERT.into (TSHeaderRawDB, [wrappedJson])  // let result = 
         //console.log("     UPSERT TSHeaderRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
 
         if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
