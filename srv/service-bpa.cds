@@ -4,7 +4,6 @@ using { bpamon.db as db } from '../db/schema';
 
 service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 {
-
     // *** RAW DATA Live API Read exposure *** 
     entity WorkflowInstanceRawLive as projection on db.WorkflowInstanceRawLive;
 
@@ -89,7 +88,7 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     action transferAllOpenMainWfInDBDateRange(
         startDate: String, endDate: String, transferToDB: Boolean, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean
-        ) returns object; // all WF's except COMPLETED and CANCELLED
+        ) returns object; // all WF's except COMPLETED and CANCELED
 
 
     // ****************************************************************
@@ -100,7 +99,7 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     action testExecutionLogChecksum() returns object;
 
-    // Hierarchy test
+    // TEST CASE 2 - Hierarchy test
     action initLoadBPALogDataSingleMainWorkflowTest(
         mainWorkflowId: String  // , detailedLog: Boolean
     ) returns String; // object;

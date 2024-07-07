@@ -2,16 +2,13 @@
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$count=true
 
 
-# ************   UNIT TESTS   ***********
+# ***************   UNIT TESTS   **************
 
-### UNIT TEST CASE 1 - EXECUTION LOGS CHECKSUM ISSUE TEST
-POST http://localhost:4004/odata/bpa/customBpaMonitor/testExecutionLogChecksum
-Content-Type: application/json
+### TODO: UNIT TEST CASE 1 - SINGLE OBJECT CHECKSUM TEST
+# ...
 
-{
-}
 
-### UNIT TEST CASE - HIERARCHY TEST SINGLE WORKFLOW - from Raw Live API to Raw DB storage 
+### UNIT TEST CASE 2 - HIERARCHY TEST SINGLE WORKFLOW - from API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataSingleMainWorkflowTest
 Content-Type: application/json
 
@@ -19,17 +16,8 @@ Content-Type: application/json
   "mainWorkflowId": "eb47d866-0ead-11ef-9664-eeee0a86b688"
 }
 
-### UNIT TEST CASE - LARGE WF CONTEXT - HIERARCHY TEST SINGLE WORKFLOW - from Raw Live API to Raw DB storage 
-POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataSingleMainWorkflowTest
-Content-Type: application/json
-
-{  
-  "mainWorkflowId": "2625fce0-1e08-11ef-a907-eeee0a8a70c5"
-}
-
-
-### UNIT TEST CASE - DATE RANGE !!!! - PRELOAD FOR DELTA TEST - from Raw Live API to Raw DB storage 
-POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRangeWithTest
+### UNIT TEST CASE 3 - DATE RANGE !!!! - PRELOAD FOR DELTA TEST - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
 Content-Type: application/json
 
 {
@@ -37,8 +25,40 @@ Content-Type: application/json
   "endDate"   : "20240430051959"
 }
 
+### UNIT TEST CASE 4 - DELTA LOAD (Update open WF + transfer New workflows) - from API to Raw DB storage
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadBPALogData
+Content-Type: application/json
 
+{
+}
+
+
+# ******
+
+### EXTRA UNIT TEST CASE 2B - LARGE WF CONTEXT - HIERARCHY TEST SINGLE WORKFLOW - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataSingleMainWorkflowTest
+Content-Type: application/json
+
+{  
+  "mainWorkflowId": "2625fce0-1e08-11ef-a907-eeee0a8a70c5"
+}
+
+### TROUBLESHOOTING TEST CASE - EXECUTION LOGS CHECKSUM ISSUE TEST
+POST http://localhost:4004/odata/bpa/customBpaMonitor/testExecutionLogChecksum
+Content-Type: application/json
+
+{
+}
+
+
+
+# *************************************************************************************************************
+# ******************************************************
 # ************   MAIN LOAD TESTS   ***********
+# ******************************************************
+# ** INITIAL LOAD - ONE TIME: Use 
+# ** DELTA LOAD - RECURRING:  Use deltaLoadBPALogData
+
 
 ### DELTA LOAD - USE THIS!!! - EXTERNAL - TIME RANGE CALCULATED INTERNALLY - FIND HANA DB OPEN WFs + TRANSFER
 POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadBPALogData
@@ -47,22 +67,8 @@ Content-Type: application/json
 {
 }
 
-### Get stored LOAD LOGGING entries from DB - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/LoadLogging
 
-# **********
-
-
-### DELTA LOAD - FIND HANA DB OPEN WFs + TRANSFER - TESTCASE 1B - Transfer with DATE RANGE 
-POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadBPALogDataForDateRange
-Content-Type: application/json
-
-{
-  "startDate" : "20240618220000",
-  "endDate"   : "20241231235959"
-}
-
-### PRELOAD FOR DELTA TEST - EXTERNAL - TESTCASE 1A - Transfer with DATE RANGE - ALL ROOT WORKFLOW artifacts - from Raw Live API to Raw DB storage 
+### INITIAL LOAD - PRELOAD FOR DELTA TEST - EXTERNAL - TESTCASE ?? - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
 Content-Type: application/json
 
@@ -70,6 +76,22 @@ Content-Type: application/json
   "startDate" : "20240430051000",
   "endDate"   : "20240430051959"
 }
+
+### INITIAL LOAD - PRELOAD FOR DELTA TEST - EXTERNAL - TESTCASE ?? - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240510000000",
+  "endDate"   : "20240511070000"
+}
+
+
+### Get stored LOAD LOGGING entries from DB - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/LoadLogging
+
+
+# *************************************************************************************************************
 
 
 # ************   MAIN LOAD TESTS - INTERNAL  ***********

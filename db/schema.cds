@@ -7,6 +7,7 @@ entity LoadLogging {
   key ID : UUID;
   createdInDbAt         : Timestamp;  // log entry creation time
   loadtype              : String(1);     // (I)NITIAL vs (D)ELTA
+  loadtypeDesc          : String(24);
   intervalStartDateTime : Timestamp; 
   intervalEndDateTime   : Timestamp; 
   loadCompletedEntry    : Boolean;

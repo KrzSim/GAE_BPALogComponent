@@ -256,23 +256,35 @@ const calcCurrentDateTime = async () => {
 }
 
 const convertDateTimeToTimestamp = async (sDateTime) => {
+//    const sConvertedDateTime = sDateTime.substring(0,4) + "-" + sDateTime.substring(4,6) + "-" + sDateTime.substring(6,8) 
+//    + "T" + sDateTime.substring(8,10) + ":" + sDateTime.substring(10,12) + ":" + sDateTime.substring(12,14) + "000Z"
+    // NOTE: for our purposes milliseconds should not be added
     const sConvertedDateTime = sDateTime.substring(0,4) + "-" + sDateTime.substring(4,6) + "-" + sDateTime.substring(6,8) 
-    + "T" + sDateTime.substring(8,10) + ":" + sDateTime.substring(10,12) + ":" + sDateTime.substring(12,14) + "000Z"
-    return sConvertedDateTime
+    + "T" + sDateTime.substring(8,10) + ":" + sDateTime.substring(10,12) + ":" + sDateTime.substring(12,14) + "Z"    
+
+    const sRealDate = new Date(sConvertedDateTime)
+    const sTimestampDateTime = sRealDate.getTime()
+
+    return sTimestampDateTime
 }
 
-const storeWorkflowLoadLogEntry = async (req,sCalculatedNewWfStartDateTime,sCalculatedNewWfEndDateTime,sLoadType,nNrErrors,nMaxRetriesPerformed,nExecutionTimeUsed,sLogComment,sWfLevelsIncluded) => {
+const storeWorkflowLoadLogEntry = async (req,sStartDateTime,sEndDateTime,sLoadType,nNrErrors,nMaxRetriesPerformed,nExecutionTimeUsed,sLogComment,sWfLevelsIncluded) => {
     // save entry for last INITIAL LOAD completed
+    const currentDate = new Date();
+    const sCreatedInDbAtTimestamp = currentDate.getTime();
 
-    const sCreatedInDbAt = req.timestamp
-    sTimestampNewWfStartDateTime = await convertDateTimeToTimestamp(sCalculatedNewWfStartDateTime)
-    sTimestampNewWfEndDateTime = await convertDateTimeToTimestamp(sCalculatedNewWfEndDateTime)
+    sTimestampStartDateTime = await convertDateTimeToTimestamp(sStartDateTime)
+    sTimestampEndDateTime = await convertDateTimeToTimestamp(sEndDateTime)
+
+    let sLoadTypeDesc = ""
+    if (sLoadType === "I") { sLoadTypeDesc = "INITIAL" } else { sLoadTypeDesc = "DELTA" }
 
     let wrappedJson = {
-        createdInDbAt: sCreatedInDbAt,      // log entry creation time
+        createdInDbAt: sCreatedInDbAtTimestamp,      // log entry creation time
         loadtype: sLoadType,                      // INITIAL vs DELTA
-//        intervalStartDateTime: "2024-04-30T05:10:00000Z",   //sTimestampNewWfStartDateTime, 
-//        intervalEndDateTime:  "2024-04-30T05:10:00000Z",   //sTimestampNewWfEndDateTime, 
+        loadtypeDesc: sLoadTypeDesc,
+        intervalStartDateTime: sTimestampStartDateTime, 
+        intervalEndDateTime:  sTimestampEndDateTime,
         loadCompletedEntry: true,
         nrErrors: nNrErrors,
         maxRetries: nMaxRetriesPerformed,
@@ -280,37 +292,14 @@ const storeWorkflowLoadLogEntry = async (req,sCalculatedNewWfStartDateTime,sCalc
         logComment: sLogComment,
         wfLevelsIncluded: sWfLevelsIncluded
     }
-    console.log(" ")
-    console.log(" INSERT wrappedJson: ", wrappedJson)
 
     const { LoadLogging } = cds.entities('bpamon.db') 
     const result = await INSERT.into (LoadLogging, [wrappedJson])    
-    console.log("  INSERT.into (LoadLogging...) result: ", result)
-
+//    console.log("  INSERT.into (LoadLogging...) result: ", result)
 
 }
 
 const fetchLastNewWorkflowLoadDateTime = async () => {
-
-/*    entity LoadLogging {
-        key ID : UUID;
-        createdInDbAt         : Timestamp;  // log entry creation time
-        loadtype              : String(1);     // INITIAL vs DELTA
-        intervalStartDateTime : Timestamp; 
-        intervalEndDateTime   : Timestamp; 
-        loadCompletedEntry    : Boolean;
-        nrErrors              : Integer;
-        maxRetries            : Integer;
-        executionTime         : Integer;
-        logComment            : String;
-        wfLevelsIncluded      : Integer;
-      } */
-    //result =  await SELECT.from(TSHeaderRawDB) .where ({ id: sTaskInstanceId })
-
-
-//    const sDateTime = sStartDate.substring(0,4) + "-" + sStartDate.substring(4,6) + "-" + sStartDate.substring(6,8) 
- //       + "T" + sStartDate.substring(8,10) + ":" + sStartDate.substring(10,12) + ":" + sStartDate.substring(12,14) + "000Z"
-    //console.log("Selecting all open HANA DB workflow entries from sDateTime: ", sDateTime)
 
     let result = null
     // fetch the last INITIAL LOAD 
@@ -324,57 +313,54 @@ const fetchLastNewWorkflowLoadDateTime = async () => {
         }).orderBy('intervalEndDateTime desc') 
     }) 
 
-/*     const { WFHeaderRawDB } = cds.entities('bpamon.db') 
-     await cds.tx (async ()=>{       
-        result =  await SELECT.from(WFHeaderRawDB) .where ({         
-            status: { '=': "RUNNING"}
-        }).orderBy('startedAt desc') 
-    }) */
-
-    console.log(" ALL DATA - fetch the last INITIAL LOAD: ", result)
-    console.log(" ONLY last - fetch the last INITIAL LOAD: ", result[0])
-
-
-    //console.log("...AFTER SELECT in new TX (DELTA)")
-    //return result
-
-    return "20240430051000"
+//    console.log(" ALL DATA - fetch the last INITIAL LOAD: ", result)
+    if (result.length > 0) {
+//        console.log(" ONLY last with latest intervalEndDateTime for INITIAL LOAD: ", result[0])
+        console.log("Latest intervalEndDateTime: ", result[0].intervalEndDateTime)
+        return result[0].intervalEndDateTime
+        //        return "20240430051000"
+    } else {
+        // No last initial load found, therefore use start date before first workflow ever created (feb 2024)
+        return "20240101000000"
+    }
 }
 
 const deltaAndNewWfLoadBPALogData = async (req,bpa_api,bDetailedLog) => {
 
-    const sStartDeltaUpdateDate = "20240101000000" // first workflow stored in production feb. 2024
-//    const date = new Date();
-//    const sEndDeltaUpdateDate = date.getFullYear() + ("0" + (date.getMonth() + 1)).slice(-2) + ("0" + date.getDate()).slice(-2) + ("0" + date.getHours() ).slice(-2) + ("0" + date.getMinutes()).slice(-2) + ("0" + date.getSeconds()).slice(-2);
-    const sEndDeltaUpdateDate = await calcCurrentDateTime()
-
+    // *******************  DELTA LOAD RUN ************************
+    const sStartDeltaUpdateDate = "20240101000000" // hardcoded -> will include all WF's since first workflow stored in production feb. 2024
+    const sEndDeltaUpdateDate = await calcCurrentDateTime() // DELTA LOAD always runs until current datetime
 
     console.log(">>> STARTING deltaLoadBPALogDataForDateRange " + sStartDeltaUpdateDate + "-" + sEndDeltaUpdateDate)
     await deltaLoadBPALogDataForDateRange(req,bpa_api,sStartDeltaUpdateDate,sEndDeltaUpdateDate,bDetailedLog)
 
 //    await storeWorkflowLoadLogEntry(req,sStartDeltaUpdateDate,sEndDeltaUpdateDate,nNrErrors,nMaxRetriesPerformed,nExecutionTimeUsed,sLogComment,sWfLevelsIncluded)
-    await storeWorkflowLoadLogEntry(req,sStartDeltaUpdateDate,sEndDeltaUpdateDate,"D",0,0,0,"DELTA LOAD comment...",3)
+//    await storeWorkflowLoadLogEntry(req,sStartDeltaUpdateDate,sEndDeltaUpdateDate,"D",0,0,0,"DELTA LOAD comment...",3)
     console.log(">>> COMPLETED deltaLoadBPALogDataForDateRange >>>")
 
-    // TODO: calculate start date based on last init flow run. 
-//    const sStartInitDate = "20240430051000"
+
+    // *******************  INITIAL LOAD RUN ************************
+    // Calculate start date based on last initial load run. 
+//    const sCalculatedNewWfStartDateTime = "20240430051000"
     const sCalculatedNewWfStartDateTime = await fetchLastNewWorkflowLoadDateTime()
-    // TODO: End date should be based on current date time, as it is to be 
-//    const sEndInitDate = "20240430051959" 
-    const sCalculatedNewWfEndDateTime = "20240430051959" // await calcCurrentDateTime()
+
+    // const sCalculatedNewWfEndDateTime = "20240430051959" 
+    const sCalculatedNewWfEndDateTime = await calcCurrentDateTime() // INITIAL LOAD for NEW workflows, always runs until current datetime
 
     console.log(">>> STARTING initLoadBPALogDataForDateRange " + sCalculatedNewWfStartDateTime + "-" + sCalculatedNewWfEndDateTime)
     const oInitLoadResult = await initLoadBPALogDataForDateRange(req,bpa_api,sCalculatedNewWfStartDateTime,sCalculatedNewWfEndDateTime,bDetailedLog)
-    console.log(">>> COMPLETED initLoadBPALogDataForDateRange >>>")
 
-    const nNrErrors = oInitLoadResult.nNrErrors
+
+/*    const nNrErrors = oInitLoadResult.nNrErrors
     const nMaxRetriesPerformed = oInitLoadResult.nMaxRetriesPerformed
     const nExecutionTimeUsed = oInitLoadResult.nExecutionTimeUsed
     const sLogComment = oInitLoadResult.sLogComment
     const sWfLevelsIncluded = oInitLoadResult.sWfLevelsIncluded
 
-    // TODO: store End of Initial load date in HANA DB log table, so it can be used in next run
+    // Storing End of Initial load date in HANA DB log table, so it can be used in next run
     await storeWorkflowLoadLogEntry(req,sCalculatedNewWfStartDateTime,sCalculatedNewWfEndDateTime,"I",nNrErrors,nMaxRetriesPerformed,nExecutionTimeUsed,sLogComment,sWfLevelsIncluded)
+*/  
+    console.log(">>> COMPLETED initLoadBPALogDataForDateRange >>>")
 }
 
 
@@ -418,7 +404,11 @@ const transferAllOpenMainWfInDBForDateRange = async (req,bpa_api,sStartDate,sEnd
     console.log("*** DELTA LOAD COMPLETED - TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + aWorkflowsToUpdate.length + " - Total WFs: " + nWFHeaderMassTotalCount + " ***")
     console.log("*** Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed + " , bTransferToDB: " + bTransferToDB)
     console.log(" ")
-//    return result.length // did it help removing this? 
+
+    const nExecutionTimeUsed = (timestampEnd-timestampStart)
+    const sLogComment = "DELTA LOAD COMPLETED - TOTAL TIME: " + nExecutionTimeUsed + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + aWorkflowsToUpdate.length + " - Total WFs: " + nWFHeaderMassTotalCount + " ***"
+    await storeWorkflowLoadLogEntry(req,sStartDate,sEndDate,"D",nNumberHttpCallErrors,nMaxRetriesPerformed,nExecutionTimeUsed,sLogComment,nIncludeWFlevels)
+
 }
 
 const readOpenHanaDbWorkflows = async (req,sStartDate) => {
@@ -509,8 +499,9 @@ const initLoadBPALogDataForDateRange = async (req,bpa_api,sStartDate,sEndDate,bD
     const nIncludeWFlevels = 3  // level 1 only transfers Main WF, and no children workflows 
     await transferMainWorkflowsForDateRange(req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bComparisonTest)
 
-    const oInitLoadResult = { nNrErrors: 0, nMaxRetriesPerformed: 0, nExecutionTimeUsed: 0, sLogComment: "Initial LOAD Test comment...", sWfLevelsIncluded: nIncludeWFlevels }
-    return oInitLoadResult
+    //const oInitLoadResult = { nNrErrors: 0, nMaxRetriesPerformed: 0, nExecutionTimeUsed: 0, sLogComment: "Initial LOAD Test comment...", sWfLevelsIncluded: nIncludeWFlevels }
+    //return oInitLoadResult
+    return 0
 }
 
 const initLoadBPALogDataForDateRangeWithTest = async (req,bpa_api,sStartDate,sEndDate,bDetailedLog) => {
@@ -557,11 +548,17 @@ const transferMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate
 
     const timestampEnd = Date.now()
     const [nNumberHttpCallErrors, nMaxRetriesPerformed] = await getNrHttpErrors()
+    const nExecutionTimeUsed = (timestampEnd-timestampStart)
 
-    console.log("*** INITIAL LOAD WF LOG COMPLETED - TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + response.length + " - Total WFs: " + nWFHeaderMassTotalCount  + " - " + sWfLevelText + " ***")
+    console.log("*** INITIAL LOAD WF LOG COMPLETED - TOTAL TIME: " + nExecutionTimeUsed + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + response.length + " - Total WFs: " + nWFHeaderMassTotalCount  + " - " + sWfLevelText + " ***")
     console.log("*** Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed + " , excludeCompletedCancelled: " + bExcludeCompletedCancelled + " , bTransferToDB: " + bTransferToDB)
     console.log("*** Initial main call was: ", sFullPath)
     console.log(" ")
+
+    // Storing End of Initial load date in HANA DB log table, so it can be used in next run
+    const sLogComment = "INITIAL LOAD COMPLETED - TOTAL TIME: " + nExecutionTimeUsed + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + response.length + " - Total WFs: " + nWFHeaderMassTotalCount  + " - " + sWfLevelText + " ***"
+    await storeWorkflowLoadLogEntry(req,sStartDate,sEndDate,"I",nNumberHttpCallErrors,nMaxRetriesPerformed,nExecutionTimeUsed,sLogComment,nIncludeWFlevels)
+
 }
 
 const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanceId,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest) => {
@@ -1411,11 +1408,6 @@ module.exports = cds.service.impl(async function() {
 
     this.on('deltaLoadBPALogData', async(req) => {
         const bDetailedLog = false
-/*        const sStartDate = "20240101000000" // first workflow stored in feb. 2024
-        const date = new Date();
-        const sEndDate = date.getFullYear() + ("0" + (date.getMonth() + 1)).slice(-2) + ("0" + date.getDate()).slice(-2) + ("0" + date.getHours() ).slice(-2) + ("0" + date.getMinutes()).slice(-2) + ("0" + date.getSeconds()).slice(-2);
-*/
-        //deltaLoadBPALogDataForDateRange(req,bpa_api,sStartDate,sEndDate,bDetailedLog)
 
         deltaAndNewWfLoadBPALogData(req,bpa_api,bDetailedLog)
     });
@@ -1439,7 +1431,6 @@ module.exports = cds.service.impl(async function() {
 
         transferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
 //        await transferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
-//        await deltaTransferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
     });
 
     // METHOD 1 : INITIAL LOAD - WF one by one with traversal through child objects
