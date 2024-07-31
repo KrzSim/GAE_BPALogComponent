@@ -1,0 +1,39 @@
+# Starter pipeline
+# Start with a minimal pipeline that you can customize to build and deploy your code.
+# Add steps that build, run tests, deploy, and more:
+# https://aka.ms/yaml
+
+
+name: cap-gaebpalogcomponent-TESTQA
+resources:
+  containers:
+    - container: cfcli
+      image: "ppiper/cf-cli"
+      options: --user 0:0 --privileged
+
+trigger:
+- develop
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+- stage: Test
+  variables:
+    hdiInstanceName: 'test_bpamon-cap-$(Build.BuildId)'
+  jobs:
+  - job: StaticCodeCheck
+    displayName: 'Static Code Check'
+    steps:
+    - task: NodeTool@0
+      displayName: 'Install Node.js'
+      inputs:
+        versionSpec: '20.x'
+    - script: npm install
+      displayName: 'Install Dependencies'
+    - script: npm run lint
+      displayName: 'Run ESLint'
+      condition: succeededOrFailed() 
+    - bash: |
+        echo THIS IS THE TESTQA pipeline 
+      displayName: TESTQA pipeline Dummy text  

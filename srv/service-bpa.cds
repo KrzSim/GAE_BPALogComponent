@@ -4,7 +4,6 @@ using { bpamon.db as db } from '../db/schema';
 
 service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 {
-
     // *** RAW DATA Live API Read exposure *** 
     entity WorkflowInstanceRawLive as projection on db.WorkflowInstanceRawLive;
 
@@ -37,8 +36,15 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     entity WorkflowAttributesNormDB as projection on db.WFAttributesNormDB;
     entity WorkflowContextNormDB as projection on db.WFContextNormDB;
 
+    // ****************************************************************
+    // LOAD LOGGING
+    entity LoadLogging as projection on db.LoadLogging;
+
+
     @open
-    type object {}; // test
+    type object {
+        testOutput: String
+    }; // test
     action testOpenType(input: object) returns object;
 
     // *** TRANSFER Live API to RAW DB *** 
@@ -56,10 +62,15 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     action transferWorkflowInstanceExecutionLogsLiveToNormDB() returns object; // returns Integer
         
 
+    // ****************************************************************
     // *** MAIN LOAD ACTIONS *** 
 
-    // INITIAL LOAD METHOD 1: WF one by one through child objects
-    action transferMainWorkflowsForDateRange( 
+    // INITIAL LOAD: Transfer WF logs one by one through child objects
+    action initLoadBPALogDataForDateRange(   // MAIN method to be used externally, same as transferMainWorkflowsForDateRange()
+        startDate: String, endDate: String // , detailedLog : Boolean
+    ) returns String; // { returnMsg: String };  // object;
+
+    action transferMainWorkflowsForDateRange(          
         startDate: String, endDate: String, excludeCompletedCancelled: Boolean, transferToDB: Boolean, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean
         ) returns object;
     action transferWorkflowInstanceAllArtifacts(mainWorkflowId : String, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean) returns object;
@@ -67,18 +78,46 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     action transferTasksForWorklowInstance() returns object;
 
 
-    // DELTA LOAD TESTS
+    // *** DELTA LOAD: WF logs one by one through child objects, only traversing from "open" Root workflows in HANA DB (RUNNING, SUSPENDED, ERRONEOUS)
+    action deltaLoadBPALogData(   // MAIN method to be used externally
+    ) returns String;
+    
+    action deltaLoadBPALogDataForDateRange(   // MAIN method to be used externally, same as transferAllOpenMainWfInDBDateRange()
+        startDate: String, endDate: String //, detailedLog: Boolean
+    ) returns String;
+
     action transferAllOpenMainWfInDBDateRange(
         startDate: String, endDate: String, transferToDB: Boolean, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean
-        ) returns object; // all WF's except COMPLETED and CANCELLED
+        ) returns object; // all WF's except COMPLETED and CANCELED
 
 
-    // *** MISC TESTS 
-    action testAsync() returns object;
-    action testAsyncSelectNoPromise(
-        startDate: String, endDate: String, transferToDB: Boolean, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean
+    // ****************************************************************
+    // *** TEST CASES - UNIT TEST
+    
+    // TODO: do we need single objec tests, or is inclusion as part of hierarchy test enough?
+//    action testTransferToHanaSingleObjects() returns object; // TC 1 - OBSOLETE ???
+
+    action testExecutionLogChecksum() returns object;
+
+    // TEST CASE 2 - Hierarchy test
+    action initLoadBPALogDataSingleMainWorkflowTest(
+        mainWorkflowId: String  // , detailedLog: Boolean
+    ) returns String; // object;
+
+    // Date range test
+    action initLoadBPALogDataForDateRangeWithTest(
+        startDate: String, endDate: String  //, detailedLog: Boolean
     ) returns object;
-    action testAsyncSelectWithPromise() returns object;
+
+
+
+    // ****************************************************************
+    // *** MISC EXPERIMENTAL TESTS 
+//    action testAsync() returns object;
+/*    action testAsyncSelectNoPromise(
+        startDate: String, endDate: String, transferToDB: Boolean, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean
+    ) returns object; */
+//    action testAsyncSelectWithPromise() returns object;
 
 
 //    function getWorkflowInstances() returns many db.Workflow_types.WorkflowInstance;

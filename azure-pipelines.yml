@@ -1,0 +1,131 @@
+# Starter pipeline
+# Start with a minimal pipeline that you can customize to build and deploy your code.
+# Add steps that build, run tests, deploy, and more:
+# https://aka.ms/yaml
+
+
+name: cap-gaebpalogcomponent-devops
+resources:
+  containers:
+    - container: cfcli
+      image: "ppiper/cf-cli"
+      options: --user 0:0 --privileged
+
+trigger:
+- develop
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+- stage: Test
+  variables:
+    hdiInstanceName: 'test_bpamon-cap-$(Build.BuildId)'
+  jobs:
+  - job: StaticCodeCheck
+    displayName: 'Static Code Check'
+    steps:
+    - task: NodeTool@0
+      displayName: 'Install Node.js'
+      inputs:
+        versionSpec: '20.x'
+    - script: npm install
+      displayName: 'Install Dependencies'
+    - script: npm run lint
+      displayName: 'Run ESLint'
+      condition: succeededOrFailed() 
+  - job: AutomatedTests
+    displayName: 'Automated Tests'
+    steps:
+# ZDVR-20240731: Replaced below method for installation with BASH script due to certificate error on cloudfoundry packages site...
+#    - task: CloudFoundryCLIInstall@0
+#      displayName: 'Install CF CLI'
+#      inputs:
+#        cfVersion: '8.7.11'  
+    - bash: |
+        wget -q -O - https://packages.cloudfoundry.org/debian/cli.cloudfoundry.org.key | sudo apt-key add - 
+        echo "deb https://packages.cloudfoundry.org/debian stable main" | sudo tee /etc/apt/sources.list.d/cloudfoundry-cli.list
+        sudo apt-get update
+        sudo apt-get install cf8-cli
+      displayName: 'Install CF cli -V8'
+
+# https://packages.cloudfoundry.org/stable?release=linux64-binary&version=8.7.11&source=azure-pipelines
+
+    - script: npm install
+      displayName: 'Install Dependencies'
+    - script: npm install -g @sap/cds-dk
+      displayName: 'Install cds-dk'      
+##    - script: npm run generate-types
+##      displayName: 'Generate types based on cds models'
+
+#    - script: cf login -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)" --sso-passcode "$(CF-PASSCODE)"
+#      displayName: CF LOGIN
+#    - script: cds bind -2 bpamon-cap-auth,bpamon-cap-dest
+#      displayName: 'Bind to auth and dest service'
+#    - script: npm run test:ci
+#      displayName: 'Run Test Suite for BPA log component'
+
+    - task: PublishTestResults@2
+      displayName: 'Publish Test Results for BPA log component'
+      inputs:
+        testResultsFormat: 'JUnit'
+        testResultsFiles: 'testResults/junit.xml'
+        testRunTitle: 'BPA log component'
+      condition: succeededOrFailed()
+    - task: PublishCodeCoverageResults@1
+      inputs: 
+        codeCoverageTool: Cobertura 
+        summaryFileLocation: 'coverage/cobertura-coverage.xml'
+      condition: succeededOrFailed()
+- stage: Build
+  jobs:
+  - job: BuildMTA
+    displayName: 'Build MTA Project'
+    steps:
+    - task: NodeTool@0
+      displayName: 'Install Node.js'
+      inputs:
+        versionSpec: '20.x'
+    - script: npm install -g mbt
+      displayName: 'Install Cloud MTA Build Tool'
+    - script: mbt build --source $(Build.SourcesDirectory)
+      displayName: 'Build MTA Project with Cloud MTA Build Tool'
+    - task: CopyFiles@2
+      displayName: 'Copy MTA to Staging Directory'
+      inputs:
+        SourceFolder: '$(Build.SourcesDirectory)/mta_archives'
+        Contents: '**'
+        TargetFolder: '$(Build.ArtifactStagingDirectory)'
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publish MTA for next Stage'
+      inputs:
+        PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+        ArtifactName: 'drop'
+        publishLocation: 'Container'
+- stage: Deploy
+  displayName: Deploy 
+  dependsOn:
+    - Build
+  jobs:
+    - job: deploy
+      pool:
+        vmImage: "ubuntu-latest"
+      container: cfcli
+      steps:            
+#        - checkout: none
+        - download: current
+          artifact: drop
+          displayName: Download artifact 
+        - bash: |
+            echo CLOUD FOUNDRY processing
+            echo ls -al $(Pipeline.Workspace)/drop
+            ls -al $(Pipeline.Workspace)/drop
+            echo cf login -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)" 
+            cf login -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)"
+            echo cf deploy $(Pipeline.Workspace)/drop/*.mtar -f 
+            cf deploy $(Pipeline.Workspace)/drop/*.mtar -f
+          displayName: Deploy MTAR
+
+#            cf login --origin "$(CF-ORIGIN)" -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)"
+
+
