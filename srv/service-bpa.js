@@ -1410,6 +1410,7 @@ module.exports = cds.service.impl(async function() {
         const bDetailedLog = false
 
         deltaAndNewWfLoadBPALogData(req,bpa_api,bDetailedLog)
+        return "Delta process for extraction of BPA logs started"
     });
 
     this.on('deltaLoadBPALogDataForDateRange', async(req) => {
@@ -1418,6 +1419,7 @@ module.exports = cds.service.impl(async function() {
         let bDetailedLog = req.data.detailedLog
         
         deltaLoadBPALogDataForDateRange(req,bpa_api,sStartDate,sEndDate,bDetailedLog)
+        return "Delta process for extraction of BPA logs started"
     });
 
     this.on('transferAllOpenMainWfInDBDateRange', async(req) => {
@@ -1441,6 +1443,7 @@ module.exports = cds.service.impl(async function() {
         let bDetailedLog = false //req.data.detailedLog  - Deactivated for now
 
         initLoadBPALogDataForDateRange(req,bpa_api,sStartDate,sEndDate,bDetailedLog)
+        return "Initial Load process for extraction of BPA logs started"
     });   
 
     this.on('transferMainWorkflowsForDateRange', async(req) => {
@@ -1519,8 +1522,8 @@ module.exports = cds.service.impl(async function() {
             testsTotal: 18,
             testsFailed : 2
         }*/
-        let sOut = ""  // JSON.stringify(aOutput) 
-        return sOut  // aOutput
+
+        return "Checksum test for single workflow extraction of BPA logs started"
     });
     
     this.on('initLoadBPALogDataForDateRangeWithTest', async(req)=>{

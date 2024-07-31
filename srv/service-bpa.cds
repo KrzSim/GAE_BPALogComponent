@@ -68,7 +68,7 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     // INITIAL LOAD: Transfer WF logs one by one through child objects
     action initLoadBPALogDataForDateRange(   // MAIN method to be used externally, same as transferMainWorkflowsForDateRange()
         startDate: String, endDate: String // , detailedLog : Boolean
-    ) returns object;
+    ) returns String; // { returnMsg: String };  // object;
 
     action transferMainWorkflowsForDateRange(          
         startDate: String, endDate: String, excludeCompletedCancelled: Boolean, transferToDB: Boolean, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean
@@ -80,11 +80,11 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     // *** DELTA LOAD: WF logs one by one through child objects, only traversing from "open" Root workflows in HANA DB (RUNNING, SUSPENDED, ERRONEOUS)
     action deltaLoadBPALogData(   // MAIN method to be used externally
-    ) returns object;
+    ) returns String;
     
     action deltaLoadBPALogDataForDateRange(   // MAIN method to be used externally, same as transferAllOpenMainWfInDBDateRange()
         startDate: String, endDate: String //, detailedLog: Boolean
-    ) returns object;
+    ) returns String;
 
     action transferAllOpenMainWfInDBDateRange(
         startDate: String, endDate: String, transferToDB: Boolean, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean
