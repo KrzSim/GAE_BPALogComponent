@@ -37,7 +37,7 @@ stages:
   - job: AutomatedTests
     displayName: 'Automated Tests'
     steps:
-    - task: CloudFoundryCLIInstall@0
+    - task: ms-vsts.cloud-foundry-build-extension.cloud-foundry-cli-install-task.CloudFoundryCLIInstall@0
       displayName: 'Install CF CLI'
       inputs:
         cfVersion: '8.7.10'  
