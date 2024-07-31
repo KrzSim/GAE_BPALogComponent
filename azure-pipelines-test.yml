@@ -12,7 +12,7 @@ resources:
       options: --user 0:0 --privileged
 
 trigger:
-- pipeline-test
+- develop
 
 pool:
   vmImage: ubuntu-latest
