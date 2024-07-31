@@ -37,10 +37,10 @@ stages:
   - job: AutomatedTests
     displayName: 'Automated Tests'
     steps:
-    - task: ms-vsts.cloud-foundry-build-extension.cloud-foundry-cli-install-task.CloudFoundryCLIInstall@0
+    - task: CloudFoundryCLIInstall@0
       displayName: 'Install CF CLI'
       inputs:
-        cfVersion: '8.7.10'  
+        cfVersion: '8.7.11'  
     - script: npm install
       displayName: 'Install Dependencies'
     - script: npm install -g @sap/cds-dk
