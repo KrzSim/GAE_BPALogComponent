@@ -122,9 +122,10 @@ stages:
             ls -al $(Pipeline.Workspace)/drop
             echo cf login -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)" 
             cf login -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)"
-#            cf login --origin "$(CF-ORIGIN)" -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)"
             cf deploy $(Pipeline.Workspace)/drop/*.mtar -f
           displayName: Deploy MTAR
+
+#            cf login --origin "$(CF-ORIGIN)" -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)"
 
 
 ############################################################
