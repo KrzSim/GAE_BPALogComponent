@@ -37,10 +37,20 @@ stages:
   - job: AutomatedTests
     displayName: 'Automated Tests'
     steps:
-    - task: CloudFoundryCLIInstall@0
-      displayName: 'Install CF CLI'
-      inputs:
-        cfVersion: '8.7.11'  
+#    - task: CloudFoundryCLIInstall@0
+#      displayName: 'Install CF CLI'
+#      inputs:
+#        cfVersion: '8.7.11'  
+
+    - bash: |
+        wget -q -O - https://packages.cloudfoundry.org/debian/cli.cloudfoundry.org.key | sudo apt-key add - 
+        echo "deb https://packages.cloudfoundry.org/debian stable main" | sudo tee /etc/apt/sources.list.d/cloudfoundry-cli.list
+        sudo apt-get update
+        sudo apt-get install cf8-cli
+      displayName: 'Install CF cli -V8'
+
+# https://packages.cloudfoundry.org/stable?release=linux64-binary&version=8.7.11&source=azure-pipelines
+
     - script: npm install
       displayName: 'Install Dependencies'
     - script: npm install -g @sap/cds-dk
