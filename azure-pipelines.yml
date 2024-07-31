@@ -37,11 +37,11 @@ stages:
   - job: AutomatedTests
     displayName: 'Automated Tests'
     steps:
+# ZDVR-20240731: Replaced below method for installation with BASH script due to certificate error on cloudfoundry packages site...
 #    - task: CloudFoundryCLIInstall@0
 #      displayName: 'Install CF CLI'
 #      inputs:
 #        cfVersion: '8.7.11'  
-
     - bash: |
         wget -q -O - https://packages.cloudfoundry.org/debian/cli.cloudfoundry.org.key | sudo apt-key add - 
         echo "deb https://packages.cloudfoundry.org/debian stable main" | sudo tee /etc/apt/sources.list.d/cloudfoundry-cli.list
@@ -122,18 +122,10 @@ stages:
             ls -al $(Pipeline.Workspace)/drop
             echo cf login -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)" 
             cf login -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)"
+            echo deploy $(Pipeline.Workspace)/drop/*.mtar -f 
             cf deploy $(Pipeline.Workspace)/drop/*.mtar -f
           displayName: Deploy MTAR
 
 #            cf login --origin "$(CF-ORIGIN)" -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)"
 
 
-############################################################
-#steps:
-#- script: echo Hello AGAIN world!
-#  displayName: 'Run a one-line script'
-
-#- script: |
-#    echo Add other tasks to build, test, and deploy your project.
-#    echo See https://aka.ms/yaml
-#  displayName: 'Run a multi-line script'
