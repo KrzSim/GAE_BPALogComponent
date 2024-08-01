@@ -2,7 +2,7 @@ using { managed, sap } from '@sap/cds/common';
 namespace bpamon.db;
 
 // *******  HANA DB LOGGING TABLE FOR LOADS *******
-// TODO: build logging table for load history
+// Logging table for load history, to be used by delta load
 entity LoadLogging {
   key ID : UUID;
   createdInDbAt         : Timestamp;  // log entry creation time

@@ -37,7 +37,7 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     entity WorkflowContextNormDB as projection on db.WFContextNormDB;
 
     // ****************************************************************
-    // LOAD LOGGING
+    // LOAD LOGGING, used by delta load 
     entity LoadLogging as projection on db.LoadLogging;
 
 
@@ -58,17 +58,38 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     action transferTaskInstanceAttributesLiveToRawDB() returns object; // returns Integer
 
     // *** TRANSFER Live API to NORMALIZED DB *** 
+    // TODO: to be completed when finalizing the normalized data model
     action transferWorkflowInstanceAttributesLiveToNormDB() returns object; // returns Integer
     action transferWorkflowInstanceExecutionLogsLiveToNormDB() returns object; // returns Integer
         
 
-    // ****************************************************************
-    // *** MAIN LOAD ACTIONS *** 
+    // *****************************************************************************************
+    // *****************************************************************************************
+    // *** EXTERNAL API's - MAIN LOAD Actions *** 
 
     // INITIAL LOAD: Transfer WF logs one by one through child objects
     action initLoadBPALogDataForDateRange(   // MAIN method to be used externally, same as transferMainWorkflowsForDateRange()
-        startDate: String, endDate: String // , detailedLog : Boolean
-    ) returns String; // { returnMsg: String };  // object;
+        startDate: String, endDate: String 
+    ) returns String; 
+
+    // DELTA LOAD: WF logs one by one through child objects, only traversing from "open" Root workflows in HANA DB (status: RUNNING, SUSPENDED, ERRONEOUS)
+    action deltaLoadBPALogData(             // MAIN method to be used externally
+    ) returns String;
+
+    // *****************************************************************************************
+    // *** FOR UNIT TEST
+    action transferWorkflowInstanceBpaToHanaDB(bpaWorkflowId: String) returns String;
+    action calcChecksumSingleWorkflowObject(bpaWorkflowId: String, hanaDbWorkflowId: String) returns String;
+
+    // TEST CASE - Single main workflow transfer Hierarchy test
+    action initLoadBPALogDataSingleMainWorkflowTest(mainWorkflowId: String) returns String; 
+
+    // *****************************************************************************************
+
+
+    action deltaLoadBPALogDataForDateRange(   // MAIN method to be used externally, same as transferAllOpenMainWfInDBDateRange()
+        startDate: String, endDate: String 
+    ) returns String;
 
     action transferMainWorkflowsForDateRange(          
         startDate: String, endDate: String, excludeCompletedCancelled: Boolean, transferToDB: Boolean, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean
@@ -77,39 +98,20 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     action recursiveFindAndTransferWFChildren() returns object;
     action transferTasksForWorklowInstance() returns object;
 
-
-    // *** DELTA LOAD: WF logs one by one through child objects, only traversing from "open" Root workflows in HANA DB (RUNNING, SUSPENDED, ERRONEOUS)
-    action deltaLoadBPALogData(   // MAIN method to be used externally
-    ) returns String;
-    
-    action deltaLoadBPALogDataForDateRange(   // MAIN method to be used externally, same as transferAllOpenMainWfInDBDateRange()
-        startDate: String, endDate: String //, detailedLog: Boolean
-    ) returns String;
-
     action transferAllOpenMainWfInDBDateRange(
         startDate: String, endDate: String, transferToDB: Boolean, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean
         ) returns object; // all WF's except COMPLETED and CANCELED
 
 
     // ****************************************************************
-    // *** TEST CASES - UNIT TEST
+    // *** Actions for troubleshooting checksum test
     
-    // TODO: do we need single objec tests, or is inclusion as part of hierarchy test enough?
-//    action testTransferToHanaSingleObjects() returns object; // TC 1 - OBSOLETE ???
-
     action testExecutionLogChecksum() returns object;
-
-    // TEST CASE 2 - Hierarchy test
-    action initLoadBPALogDataSingleMainWorkflowTest(
-        mainWorkflowId: String  // , detailedLog: Boolean
-    ) returns String; // object;
 
     // Date range test
     action initLoadBPALogDataForDateRangeWithTest(
         startDate: String, endDate: String  //, detailedLog: Boolean
     ) returns object;
-
-
 
     // ****************************************************************
     // *** MISC EXPERIMENTAL TESTS 
