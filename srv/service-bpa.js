@@ -68,6 +68,11 @@ const loadWorkflowHeaderHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId)
         result =  await SELECT.from(WFHeaderRawDB) .where ({ id: sWorkflowInstanceId })
     })
 
+    if (result.length === 0) {
+        console.log("WARNING! WF header data for id " + sWorkflowInstanceId + " not found in HANA DB - (function loadWorkflowHeaderHANADBJsonData())")
+        return []
+    }
+
     let sTemp = JSON.stringify(result[0].orgRawResponse)
     sTemp = sTemp.replace(/\\"/g, '"');
 
@@ -320,7 +325,7 @@ const fetchLastNewWorkflowLoadDateTime = async () => {
         return result[0].intervalEndDateTime
         //        return "20240430051000"
     } else {
-        // No last initial load found, therefore use start date before first workflow ever created (feb 2024)
+        // No last initial load found, therefore use start date before first Novo Nordisk Global Approval Engine workflow ever created (january 1, 2024)
         return "20240101000000"
     }
 }
@@ -341,10 +346,8 @@ const deltaAndNewWfLoadBPALogData = async (req,bpa_api,bDetailedLog) => {
 
     // *******************  INITIAL LOAD RUN ************************
     // Calculate start date based on last initial load run. 
-//    const sCalculatedNewWfStartDateTime = "20240430051000"
     const sCalculatedNewWfStartDateTime = await fetchLastNewWorkflowLoadDateTime()
 
-    // const sCalculatedNewWfEndDateTime = "20240430051959" 
     const sCalculatedNewWfEndDateTime = await calcCurrentDateTime() // INITIAL LOAD for NEW workflows, always runs until current datetime
 
     console.log(">>> STARTING initLoadBPALogDataForDateRange " + sCalculatedNewWfStartDateTime + "-" + sCalculatedNewWfEndDateTime)
@@ -578,7 +581,7 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
     let stringWithSpaces = ""
     await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,stringWithSpaces,bOnlyUpdate,bComparisonTest)
     await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bComparisonTest)
-    //response =      await transferWorkflowInstanceAttributesLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
+    //response =      await transferWorkflowInstanceAttributesLiveToRawDB(req,bpa_api,sWorkflowInstanceId) // Attributes are transferred together with header object in other method
     await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bDetailedLog,bComparisonTest)  
 
     // *** Transfer all Tasks related for Main WF instance ***
@@ -1303,6 +1306,29 @@ const test = async (req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,b
 
 }
 
+const calcChecksumSingleWorkflowObject = async (req,bpa_api,sBpaWorkflowId,sHanaDbWorkflowId) => {
+
+    console.log("***************************************")
+    console.log("****** Checksum calculation test ******")
+
+    // Read WF object from BPA API
+    const sPath = "/workflow/rest/v1/workflow-instances/" + sBpaWorkflowId
+    const response = await callGetBpaApi(req,bpa_api,sPath)   
+
+    // Calculate checksum for WF object data form BPA API
+    const nAPIWfHeaderChecksum = calcChecksum(response)
+    console.log("BPA API - Workflow ID: ", sBpaWorkflowId)
+    console.log("BPA API - Checksum: ", nAPIWfHeaderChecksum)
+
+    // Read and calculate checksum for WF object in HANA DB
+    const aHANADBWfHeaderJson = await loadWorkflowHeaderHANADBJsonData(req,bpa_api,sHanaDbWorkflowId)
+    const nHANADBWfHeaderChecksum = calcChecksum(aHANADBWfHeaderJson)
+    console.log("HANA DB - Workflow ID: ", sHanaDbWorkflowId)
+    console.log("HANA DB - Checksum: ", nHANADBWfHeaderChecksum)
+    console.log("***************************************")
+
+}
+
 
 //*************************************************************************************************************
 //*************************************************************************************************************
@@ -1354,8 +1380,13 @@ module.exports = cds.service.impl(async function() {
     // *****************   TRANSFER METHODS TO RAW DB  *****************
 
     // --- WORKFLOW
-    this.on('transferWorkflowInstanceLiveToRawDB', async(req)=>{   
-        return await transferWorkflowInstanceLiveToRawDB(req,bpa_api,"f132e47b-0ead-11ef-a499-eeee0a9946ac","")
+    this.on('transferWorkflowInstanceBpaToHanaDB', async(req)=>{   
+        let sBpaWorkflowId = req.data.bpaWorkflowId
+        await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sBpaWorkflowId,"",false,false)   
+        const sOutput = "Workflow object " + sBpaWorkflowId + " read from BPA and stored in HANA DB" 
+        console.log(sOutput)
+        return sOutput
+//        return await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sBpaWorkflowId,"",false,false)    //"f132e47b-0ead-11ef-a499-eeee0a9946ac","")
     });
 
     this.on('transferWorkflowInstanceContextLiveToRawDB', async(req)=>{
@@ -1401,17 +1432,64 @@ module.exports = cds.service.impl(async function() {
         return await transferWorkflowInstanceExecutionLogsLiveToNormDB(req,bpa_api,"9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6")
     });
 
-
+    // *********************************************************
     // *****************   MAIN LOAD METHODS   *****************
 
-    // METHOD 1 : DELTA LOAD - WF one by one with traversal through child objects
+    // INITIAL LOAD - WF one by one with traversal through child objects
+    this.on('initLoadBPALogDataForDateRange', async(req) => {
+        let sStartDate = req.data.startDate
+        let sEndDate = req.data.endDate 
+        let bDetailedLog = false //req.data.detailedLog  - Deactivated for now
 
+        initLoadBPALogDataForDateRange(req,bpa_api,sStartDate,sEndDate,bDetailedLog)
+        return "Initial Load process for extraction of BPA logs started"
+    }); 
+
+    // DELTA LOAD - WF one by one with traversal through child objects
     this.on('deltaLoadBPALogData', async(req) => {
         const bDetailedLog = false
 
         deltaAndNewWfLoadBPALogData(req,bpa_api,bDetailedLog)
         return "Delta process for extraction of BPA logs started"
     });
+
+    // *********************************************************
+    // ************ UNIT TEST - TEST CASES ***************
+
+    this.on('calcChecksumSingleWorkflowObject', async(req)=>{
+        let sBpaWorkflowId = req.data.bpaWorkflowId
+        let sHanaDbWorkflowId = req.data.hanaDbWorkflowId
+//        let bDetailedLog = false /// req.data.detailedLog - deactivated for now
+
+        calcChecksumSingleWorkflowObject(req,bpa_api,sBpaWorkflowId,sHanaDbWorkflowId)
+
+        return "Checksum test for single workflow object - (BPA API data compared to HANA DB data) started"
+    });
+
+    this.on('initLoadBPALogDataSingleMainWorkflowTest', async(req)=>{
+        let sMainWorkflowId = req.data.mainWorkflowId
+        let bDetailedLog = false /// req.data.detailedLog - deactivated for now
+
+        initLoadBPALogDataSingleMainWorkflowTest(req,bpa_api,sMainWorkflowId,bDetailedLog)
+//        const aTestResult = getChecksumStats()
+//        console.log("aTestResult: ", aTestResult)
+
+        return "Checksum test for single workflow hierarchy extraction of BPA logs started"
+    });
+
+    // *********************************************************
+
+    this.on('initLoadBPALogDataForDateRangeWithTest', async(req)=>{
+        let sStartDate = req.data.startDate
+        let sEndDate = req.data.endDate 
+        let bDetailedLog = false // req.data.detailedLog - deactivated for now
+
+        initLoadBPALogDataForDateRangeWithTest(req,bpa_api,sStartDate,sEndDate,bDetailedLog)
+    });
+    // *********************************************************
+
+
+
 
     this.on('deltaLoadBPALogDataForDateRange', async(req) => {
         let sStartDate = req.data.startDate
@@ -1435,17 +1513,7 @@ module.exports = cds.service.impl(async function() {
 //        await transferAllOpenMainWfInDBForDateRange(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
     });
 
-    // METHOD 1 : INITIAL LOAD - WF one by one with traversal through child objects
-
-    this.on('initLoadBPALogDataForDateRange', async(req) => {
-        let sStartDate = req.data.startDate
-        let sEndDate = req.data.endDate 
-        let bDetailedLog = false //req.data.detailedLog  - Deactivated for now
-
-        initLoadBPALogDataForDateRange(req,bpa_api,sStartDate,sEndDate,bDetailedLog)
-        return "Initial Load process for extraction of BPA logs started"
-    });   
-
+  
     this.on('transferMainWorkflowsForDateRange', async(req) => {
         let sStartDate = req.data.startDate
         let sEndDate = req.data.endDate 
@@ -1493,9 +1561,7 @@ module.exports = cds.service.impl(async function() {
     });
     
 
-    // ************ UNIT TEST - TEST CASES ***************
-
-
+    // ****************** MISC TESTS ****************
     this.on('testExecutionLogChecksum', async(req)=>{
         let sMainWorkflowId = "" // req.data.mainWorkflowId
         let bDetailedLog = false /// req.data.detailedLog - deactivated for now
@@ -1509,34 +1575,6 @@ module.exports = cds.service.impl(async function() {
         testTransferToHanaSingleObjects(req,bpa_api)
     });
 
-    this.on('initLoadBPALogDataSingleMainWorkflowTest', async(req)=>{
-        let sMainWorkflowId = req.data.mainWorkflowId
-        let bDetailedLog = false /// req.data.detailedLog - deactivated for now
-
-        initLoadBPALogDataSingleMainWorkflowTest(req,bpa_api,sMainWorkflowId,bDetailedLog)
-//        const aTestResult = getChecksumStats()
-//        console.log("aTestResult: ", aTestResult)
-
-/*        let aOutput = {
-            allTestsPassed: false,
-            testsTotal: 18,
-            testsFailed : 2
-        }*/
-
-        return "Checksum test for single workflow extraction of BPA logs started"
-    });
-    
-    this.on('initLoadBPALogDataForDateRangeWithTest', async(req)=>{
-        let sStartDate = req.data.startDate
-        let sEndDate = req.data.endDate 
-        let bDetailedLog = false // req.data.detailedLog - deactivated for now
-
-        initLoadBPALogDataForDateRangeWithTest(req,bpa_api,sStartDate,sEndDate,bDetailedLog)
-    });
-
-
-
-    // ****************** MISC TESTS ****************
     // test open Type
     this.on('testOpenType', async(req)=>{
         console.log("...  ACTION testOpenType() ...");        

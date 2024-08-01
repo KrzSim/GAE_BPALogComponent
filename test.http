@@ -2,10 +2,34 @@
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$count=true
 
 
+# *********************************************
 # ***************   UNIT TESTS   **************
 
-### TODO: UNIT TEST CASE 1 - SINGLE OBJECT CHECKSUM TEST
-# ...
+### UNIT TEST CASE 1A - STORE SINGLE OBJECT IN HANA DB FOR CHECKSUM TEST
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowInstanceBpaToHanaDB
+Content-Type: application/json
+
+{
+  "bpaWorkflowId": "eb47d866-0ead-11ef-9664-eeee0a86b688"
+}
+
+### UNIT TEST CASE 1B - SINGLE OBJECT CHECKSUM TEST
+POST http://localhost:4004/odata/bpa/customBpaMonitor/calcChecksumSingleWorkflowObject
+Content-Type: application/json
+
+{
+  "bpaWorkflowId": "eb47d866-0ead-11ef-9664-eeee0a86b688",
+  "hanaDbWorkflowId": "..."
+}
+
+### UNIT TEST CASE 1C - SINGLE OBJECT CHECKSUM TEST
+POST http://localhost:4004/odata/bpa/customBpaMonitor/calcChecksumSingleWorkflowObject
+Content-Type: application/json
+
+{
+  "bpaWorkflowId": "eb47d866-0ead-11ef-9664-eeee0a86b688",
+  "hanaDbWorkflowId": "eb47d866-0ead-11ef-9664-eeee0a86b688"
+}
 
 
 ### UNIT TEST CASE 2 - HIERARCHY TEST SINGLE WORKFLOW - from API to Raw DB storage 
@@ -31,6 +55,8 @@ Content-Type: application/json
 
 {
 }
+
+# *********************************************
 
 
 # ******
