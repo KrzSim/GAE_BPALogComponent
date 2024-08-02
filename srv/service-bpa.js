@@ -9,7 +9,8 @@ dotenv.config();
 
 let nWFHeaderCount = 0
 let nWFHeaderMassTotalCount = 0
-
+let nWFExecutionLogCount = 0
+let nTaskCount = 0
 
 // *****************************************************************************
 // *** UNIT TESTS ***
@@ -451,7 +452,7 @@ const deltaTransferWorkflowsFromList = async (req,bpa_api,bTransferToDB,bDetaile
 
 // DUMMY TEST -> TROUBLESHOOTING EXECUTION LOG CHECKSUM ISSUE
 const testExecutionLogChecksum = async (req,bpa_api,sMainWorkflowId,bDetailedLog) => {
-    console.log("***** TEST START with checksum comparison BPA API <-> HANA DB for Main WF: " + sMainWorkflowId + " *****")
+    console.log("***** START Transfer of single WF hierarchy with checksum comparison BPA API <-> HANA DB for Main WF: " + sMainWorkflowId + " *****")
 
     initChecksumCounters()
 
@@ -465,11 +466,11 @@ const testExecutionLogChecksum = async (req,bpa_api,sMainWorkflowId,bDetailedLog
 
     await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest)
     const aTestResult = await getChecksumStats()
-    console.log("***************************** TEST RESULTS *******************************")
+    console.log("************************************** TEST RESULTS ****************************************")
     if (aTestResult.length > 0) {
         console.log("* Total checksum tests: " + aTestResult[0] + " , Tests failed: " + aTestResult[1] + " - Main WF: " + sMainWorkflowId)
     }
-    console.log("**************************************************************************")
+    console.log("********************************************************************************************")
 }    
 
 
@@ -486,11 +487,11 @@ const initLoadBPALogDataSingleMainWorkflowTest = async (req,bpa_api,sMainWorkflo
 
     await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest)
     const aTestResult = await getChecksumStats()
-    console.log("***************************** TEST RESULTS *******************************")
+    console.log("************************************** TEST RESULTS ****************************************")
     if (aTestResult.length > 0) {
         console.log("* Total checksum tests: " + aTestResult[0] + " , Tests failed: " + aTestResult[1] + " - Main WF: " + sMainWorkflowId)
     }
-    console.log("**************************************************************************")
+    console.log("********************************************************************************************")
 }
 
 const initLoadBPALogDataForDateRange = async (req,bpa_api,sStartDate,sEndDate,bDetailedLog) => {
@@ -575,6 +576,9 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
 //    console.log("*** bRestrictWorkflowLevel: ", bRestrictWFLevel) 
 
     nWFHeaderCount = 0
+    nTaskCount = 0
+    nWFExecutionLogCount = 0
+
     let nTechIncludeWFlevels = nIncludeWFlevels - 1
 
     // *** Transfer all WF related for Main WF instance ***
@@ -591,7 +595,7 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
     await recursiveFindAndTransferWFChildren(req,bpa_api,sWorkflowInstanceId,0,bDetailedLog,bRestrictWFLevel,nTechIncludeWFlevels,bOnlyUpdate,bComparisonTest)
 
     const timestampEnd = Date.now()
-    console.log("      -> TIME USED: " + (timestampEnd-timestampStart) + " ms - Nr of Workflows stored: " + nWFHeaderCount + " for ROOT WF: " + sWorkflowInstanceId + " *")
+    console.log(" -> TIME USED: " + (timestampEnd-timestampStart) + " ms - Workflows stored: " + nWFHeaderCount + " for ROOT WF: " + sWorkflowInstanceId + ", Tasks: " + nTaskCount + ", Exe.Logs: ", nWFExecutionLogCount)
 
     return 0
 }
@@ -676,6 +680,8 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,b
         }
         let result = await UPSERT.into (TSHeaderRawDB, [wrappedJson])  // let result = 
         //console.log("     UPSERT TSHeaderRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
+
+        nTaskCount++
 
         if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
             const aAPITaskHeaderChecksum = calcChecksum(responseTasks[i])
@@ -969,6 +975,8 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
             orgRawResponse  : JSON.stringify(response[i])   //response[i]
         }
         await UPSERT.into (WFExecutionLogsRawDB, [wrappedJson])  // const result = 
+        nWFExecutionLogCount++
+
         if (bDetailedLog === true) {
 //            console.log("     UPSERT WFExecutionLogsRawDB " + sWorkflowInstanceId + " - i - " + i + " to Raw DB: ", result)
             //        console.log("  ------> EXECUTION LOG JSON.stringify(response[i]).length: <------", JSON.stringify(response[i]).length);            
