@@ -583,7 +583,9 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
 
     // *** Transfer all WF related for Main WF instance ***
     let stringWithSpaces = ""
-    await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,stringWithSpaces,bOnlyUpdate,bComparisonTest)
+    let sRootWorkflowId = sWorkflowInstanceId // Main workflow id = root
+
+    await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest)
     await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bComparisonTest)
     //response =      await transferWorkflowInstanceAttributesLiveToRawDB(req,bpa_api,sWorkflowInstanceId) // Attributes are transferred together with header object in other method
     await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bDetailedLog,bComparisonTest)  
@@ -592,7 +594,7 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
     await transferTasksForWorklowInstance(req,bpa_api,sWorkflowInstanceId,bDetailedLog,bComparisonTest)
 
     // *** Find sub WF's and for each WF transfer: Header, Context,Attributes,Execution logs, Tasks
-    await recursiveFindAndTransferWFChildren(req,bpa_api,sWorkflowInstanceId,0,bDetailedLog,bRestrictWFLevel,nTechIncludeWFlevels,bOnlyUpdate,bComparisonTest)
+    await recursiveFindAndTransferWFChildren(req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,0,bDetailedLog,bRestrictWFLevel,nTechIncludeWFlevels,bOnlyUpdate,bComparisonTest)
 
     const timestampEnd = Date.now()
     console.log(" -> TIME USED: " + (timestampEnd-timestampStart) + " ms - Workflows stored: " + nWFHeaderCount + " for ROOT WF: " + sWorkflowInstanceId + ", Tasks: " + nTaskCount + ", Exe.Logs: ", nWFExecutionLogCount)
@@ -600,7 +602,7 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
     return 0
 }
 
-const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceId,numOfSpaces,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest) => {
+const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,numOfSpaces,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest) => {
     let stringWithSpaces = ' '.repeat(numOfSpaces*4);
     numOfSpaces++
 
@@ -634,7 +636,7 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
         if (bDetailedLog) { process.stdout.write(stringWithSpaces + "LOOP i: " + i + " , childWF id: " + sChildWorkflowId + " - subject: '" + childrenResponse[i].subject + "'") }
 
         // *** Transfer all WF related for WF instance ***
-        let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest)
+        let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest)
         response =      await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sChildWorkflowId,bComparisonTest)
         //response =      await transferWorkflowInstanceAttributesLiveToRawDB(req,bpa_api,sChildWorkflowId,numOfSpaces)
         response =      await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sChildWorkflowId,bDetailedLog,bComparisonTest)  
@@ -642,7 +644,7 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
         // *** Transfer all Task related for WF instance ***
         await transferTasksForWorklowInstance(req,bpa_api,sChildWorkflowId,bDetailedLog,numOfSpaces,bComparisonTest)
 
-        await recursiveFindAndTransferWFChildren(req,bpa_api,childrenResponse[i].id,numOfSpaces,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest)
+        await recursiveFindAndTransferWFChildren(req,bpa_api,childrenResponse[i].id,sRootWorkflowId,numOfSpaces,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest)
         i++
     }
 //    console.log("  ")
@@ -748,7 +750,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,b
 
 // *** WORKFLOW component transfers
 
-const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,stringWithSpaces,bOnlyUpdate,bComparisonTest) => {
+const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest) => {
 //    let stringWithSpaces = ' '.repeat(numOfSpaces*3);
 
     // ------ READ from LIVE API ------
@@ -793,6 +795,7 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
             startedAt       : response.startedAt,
             createdInDbAt   : sCreatedInDbAt,
             updatedInDbAt   : sUpdatedInDbAt,
+            rootWorkflowId  : sRootWorkflowId, //!!! Need main workfow id            
             orgRawResponse: JSON.stringify(response)
         }
     
@@ -1390,11 +1393,11 @@ module.exports = cds.service.impl(async function() {
     // --- WORKFLOW
     this.on('transferWorkflowInstanceBpaToHanaDB', async(req)=>{   
         let sBpaWorkflowId = req.data.bpaWorkflowId
-        await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sBpaWorkflowId,"",false,false)   
+        let sRootWorkflowId = req.data.rootWorkflowId
+        await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sBpaWorkflowId,sRootWorkflowId,"",false,false)   
         const sOutput = "Workflow object " + sBpaWorkflowId + " read from BPA and stored in HANA DB" 
         console.log(sOutput)
         return sOutput
-//        return await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sBpaWorkflowId,"",false,false)    //"f132e47b-0ead-11ef-a499-eeee0a9946ac","")
     });
 
     this.on('transferWorkflowInstanceContextLiveToRawDB', async(req)=>{

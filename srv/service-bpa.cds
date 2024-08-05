@@ -78,7 +78,7 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     // *****************************************************************************************
     // *** FOR UNIT TEST
-    action transferWorkflowInstanceBpaToHanaDB(bpaWorkflowId: String) returns String;
+    action transferWorkflowInstanceBpaToHanaDB(bpaWorkflowId: String, rootWorkflowId: String) returns String;
     action calcChecksumSingleWorkflowObject(bpaWorkflowId: String, hanaDbWorkflowId: String) returns String;
 
     // TEST CASE - Single main workflow transfer Hierarchy test

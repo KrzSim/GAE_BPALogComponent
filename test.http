@@ -10,7 +10,8 @@ POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowInstanceBp
 Content-Type: application/json
 
 {
-  "bpaWorkflowId": "eb47d866-0ead-11ef-9664-eeee0a86b688"
+  "bpaWorkflowId": "eb47d866-0ead-11ef-9664-eeee0a86b688",
+  "rootWorkflowId": "eb47d866-0ead-11ef-9664-eeee0a86b688"
 }
 
 ### UNIT TEST CASE 1B - SINGLE OBJECT CHECKSUM TEST
