@@ -26,6 +26,7 @@ entity WFHeaderRawDB {
   definitionId      : String(255);
   status            : String(24);
   parentWorkflowId  : String(36);
+  rootWorkflowId    : String(36);  
   startedAt         : Timestamp;
   createdInDbAt     : Timestamp;
   updatedInDbAt     : Timestamp;
