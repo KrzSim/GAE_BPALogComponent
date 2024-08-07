@@ -1,6 +1,9 @@
 ### Get locally stored DB Raw Workflow instances - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$count=true
 
+### Get locally stored DB LOGGING ENTRIES  - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/LoadLogging?$count=true
+
 
 # *********************************************
 # ***************   UNIT TESTS   **************
@@ -48,6 +51,15 @@ Content-Type: application/json
 {
   "startDate" : "20240430051000",
   "endDate"   : "20240430051959"
+}
+
+### UNIT TEST CASE 3B - DATE RANGE !!!! - PRELOAD FOR DELTA TEST - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240802020000",
+  "endDate"   : "20240806051959"
 }
 
 ### UNIT TEST CASE 4 - DELTA LOAD (Update open WF + transfer New workflows) - from API to Raw DB storage
