@@ -261,6 +261,7 @@ const calcCurrentDateTime = async () => {
     return sCurrentDateFormatted
 }
 
+
 const convertDateTimeToTimestamp = async (sDateTime) => {
 //    const sConvertedDateTime = sDateTime.substring(0,4) + "-" + sDateTime.substring(4,6) + "-" + sDateTime.substring(6,8) 
 //    + "T" + sDateTime.substring(8,10) + ":" + sDateTime.substring(10,12) + ":" + sDateTime.substring(12,14) + "000Z"
@@ -279,8 +280,13 @@ const storeWorkflowLoadLogEntry = async (req,sStartDateTime,sEndDateTime,sLoadTy
     const currentDate = new Date();
     const sCreatedInDbAtTimestamp = currentDate.getTime();
 
+/*    console.log("storeWorkflowLoadLogEntry() - sStartDateTime: ",sStartDateTime)
+    console.log("storeWorkflowLoadLogEntry() - sEndDateTime: ",sEndDateTime)*/
     sTimestampStartDateTime = await convertDateTimeToTimestamp(sStartDateTime)
     sTimestampEndDateTime = await convertDateTimeToTimestamp(sEndDateTime)
+
+/*    console.log("storeWorkflowLoadLogEntry() - sTimestampStartDateTime: ",sTimestampStartDateTime)
+    console.log("storeWorkflowLoadLogEntry() - sTimestampEndDateTime: ",sTimestampEndDateTime)*/
 
     let sLoadTypeDesc = ""
     if (sLoadType === "I") { sLoadTypeDesc = "INITIAL" } else { sLoadTypeDesc = "DELTA" }
@@ -322,12 +328,21 @@ const fetchLastNewWorkflowLoadDateTime = async () => {
 //    console.log(" ALL DATA - fetch the last INITIAL LOAD: ", result)
     if (result.length > 0) {
 //        console.log(" ONLY last with latest intervalEndDateTime for INITIAL LOAD: ", result[0])
-        console.log("Latest intervalEndDateTime: ", result[0].intervalEndDateTime)
-        return result[0].intervalEndDateTime
+        const sLastTimestamp = result[0].intervalEndDateTime
+        console.log("Latest intervalEndDateTime: ", sLastTimestamp)
+
+        const sLastIntervalEndDateTime = sLastTimestamp.substring(0,4) + sLastTimestamp.substring(5,7) + sLastTimestamp.substring(8,10) 
+        + sLastTimestamp.substring(11,13) + sLastTimestamp.substring(14,16) + sLastTimestamp.substring(17,19)     
+        console.log("Latest intervalEndDateTime from Logging table: ", sLastIntervalEndDateTime)
+
+        return sLastIntervalEndDateTime
+        //return result[0].intervalEndDateTime  // TODO this needs to be converted for use in storing 
         //        return "20240430051000"
     } else {
         // No last initial load found, therefore use start date before first Novo Nordisk Global Approval Engine workflow ever created (january 1, 2024)
-        return "20240101000000"
+        const sLastIntervalEndDateTime = "20240101000000"
+        console.log("Latest intervalEndDateTime: ", sLastIntervalEndDateTime)
+        return sLastIntervalEndDateTime
     }
 }
 
@@ -341,7 +356,6 @@ const deltaAndNewWfLoadBPALogData = async (req,bpa_api,bDetailedLog) => {
     await deltaLoadBPALogDataForDateRange(req,bpa_api,sStartDeltaUpdateDate,sEndDeltaUpdateDate,bDetailedLog)
 
 //    await storeWorkflowLoadLogEntry(req,sStartDeltaUpdateDate,sEndDeltaUpdateDate,nNrErrors,nMaxRetriesPerformed,nExecutionTimeUsed,sLogComment,sWfLevelsIncluded)
-//    await storeWorkflowLoadLogEntry(req,sStartDeltaUpdateDate,sEndDeltaUpdateDate,"D",0,0,0,"DELTA LOAD comment...",3)
     console.log(">>> COMPLETED deltaLoadBPALogDataForDateRange >>>")
 
 
@@ -350,6 +364,7 @@ const deltaAndNewWfLoadBPALogData = async (req,bpa_api,bDetailedLog) => {
     const sCalculatedNewWfStartDateTime = await fetchLastNewWorkflowLoadDateTime()
 
     const sCalculatedNewWfEndDateTime = await calcCurrentDateTime() // INITIAL LOAD for NEW workflows, always runs until current datetime
+//    const sCalculatedNewWfEndDateTime = await calcCurrentDateTimeFormatTimestamp() 
 
     console.log(">>> STARTING initLoadBPALogDataForDateRange " + sCalculatedNewWfStartDateTime + "-" + sCalculatedNewWfEndDateTime)
     const oInitLoadResult = await initLoadBPALogDataForDateRange(req,bpa_api,sCalculatedNewWfStartDateTime,sCalculatedNewWfEndDateTime,bDetailedLog)
