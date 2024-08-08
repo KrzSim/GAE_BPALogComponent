@@ -4,7 +4,6 @@
 # https://aka.ms/yaml
 
 
-name: cap-gaebpalogcomponent-devops
 resources:
   containers:
     - container: cfcli
