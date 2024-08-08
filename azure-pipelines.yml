@@ -102,6 +102,12 @@ stages:
         PathtoPublish: '$(Build.ArtifactStagingDirectory)'
         ArtifactName: 'drop'
         publishLocation: 'Container'
+    - task: PowerShell@2
+      displayName: Build Version output
+      inputs:
+        targetType: "inline"
+        script: |                     
+          Write-Error "Build version is $(resources.pipeline.buildPipeline.runName)"         
 - stage: Deploy
   displayName: Deploy 
   dependsOn:
