@@ -1,71 +1,112 @@
-_schema-version: '3.1'
+_schema-version: "3.1"
 ID: bpamon-cap
+description: BPA logs monitor component
 version: 1.0.0
-description: "BPA logs monitor component"
+modules:
+- name: bpamon-cap-srv
+  type: nodejs
+  path: gen/srv
+  requires:
+  - name: bpamon-cap-auth
+  - name: bpamon-cap-dest
+  - name: bpamon-cap-db
+  - name: bpamon-cap-logging
+  provides:
+  - name: srv-api
+    properties:
+      srv-url: ${default-url}
+  parameters:
+    buildpack: nodejs_buildpack
+    readiness-health-check-http-endpoint: /health
+    readiness-health-check-type: http
+  build-parameters:
+    builder: npm
+- name: bpamon-cap-db-deployer
+  type: hdb
+  path: gen/db
+  requires:
+  - name: bpamon-cap-db
+  parameters:
+    buildpack: nodejs_buildpack
+- name: bpamon-cap-app-content
+  type: com.sap.application.content
+  path: .
+  requires:
+  - name: bpamon-cap-auth
+  - name: bpamon-cap-repo-host
+    parameters:
+      content-target: true
+  build-parameters:
+    build-result: resources
+    requires:
+    - artifacts:
+      - jobexecutionlog.zip
+      name: jobexecutionlog
+      target-path: resources/
+- name: jobexecutionlog
+  type: html5
+  path: app/jobexecutionlog
+  build-parameters:
+    build-result: dist
+    builder: custom
+    commands:
+    - npm install
+    - npm run build:cf
+    supported-platforms: []
+resources:
+- name: bpamon-cap-auth
+  type: org.cloudfoundry.managed-service
+  parameters:
+    config:
+      tenant-mode: dedicated
+      xsappname: bpamon-cap-${org}-${space}
+    path: ./xs-security.json
+    service: xsuaa
+    service-keys:
+    - name: bpamon-cap-auth-key
+    service-name: bpamon-cap-auth
+    service-plan: application
+- name: bpamon-cap-dest
+  type: org.cloudfoundry.managed-service
+  parameters:
+    config:
+      HTML5Runtime_enabled: false
+      init_data:
+        instance:
+          destinations:
+          - Authentication: NoAuthentication
+            Name: ui5
+            ProxyType: Internet
+            Type: HTTP
+            URL: https://ui5.sap.com
+          existing_destinations_policy: update
+    service: destination
+    service-keys:
+    - name: bpamon-cap-dest-key
+    service-name: bpamon-cap-dest
+    service-plan: lite
+- name: bpamon-cap-db
+  type: com.sap.xs.hdi-container
+  parameters:
+    service: hana
+    service-plan: hdi-shared
+- name: bpamon-cap-logging
+  type: org.cloudfoundry.managed-service
+  parameters:
+    service: application-logs
+    service-plan: lite
+- name: bpamon-cap-repo-host
+  type: org.cloudfoundry.managed-service
+  parameters:
+    service: html5-apps-repo
+    service-name: bpamon-cap-html5-srv
+    service-plan: app-host
 parameters:
+  deploy_mode: html5-repo
   enable-parallel-deployments: true
 build-parameters:
   before-all:
-    - builder: custom
-      commands:
-        - npm ci
-        - npx cds build --production
-modules:
-  - name: bpamon-cap-srv
-    type: nodejs
-    path: gen/srv
-    parameters:
-      buildpack: nodejs_buildpack
-      readiness-health-check-type: http
-      readiness-health-check-http-endpoint: /health
-    build-parameters:
-      builder: npm
-    provides:
-      - name: srv-api # required by consumers of CAP services (e.g. approuter)
-        properties:
-          srv-url: ${default-url}
-    requires:
-      - name: bpamon-cap-auth
-      - name: bpamon-cap-dest
-      - name: bpamon-cap-db
-      - name: bpamon-cap-logging
-
-  - name: bpamon-cap-db-deployer
-    type: hdb
-    path: gen/db
-    parameters:
-      buildpack: nodejs_buildpack
-    requires:
-      - name: bpamon-cap-db
-
-resources:
-  - name: bpamon-cap-auth
-    type: org.cloudfoundry.managed-service
-    parameters:
-      path: ./xs-security.json
-      service: xsuaa
-      service-plan: application
-      service-name: bpamon-cap-auth
-      service-keys:
-        - name: bpamon-cap-auth-key
-      config:
-        xsappname: bpamon-cap-${org}-${space}
-        tenant-mode: dedicated
-  - name: bpamon-cap-dest
-    type: org.cloudfoundry.managed-service
-    parameters:
-      service: destination
-      service-plan: lite
-      service-name: bpamon-cap-dest
-      service-keys:
-        - name: bpamon-cap-dest-key
-  - name: bpamon-cap-db
-    type: com.sap.xs.hdi-container
-    parameters:
-      service: hana
-      service-plan: hdi-shared
-  - name: bpamon-cap-logging
-    type: org.cloudfoundry.managed-service
-    parameters:
-      service: application-logs
-      service-plan: lite
+  - builder: custom
+    commands:
+    - npm ci
+    - npx cds build --production
