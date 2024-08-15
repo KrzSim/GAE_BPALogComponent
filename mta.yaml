@@ -53,6 +53,36 @@ modules:
     - npm install
     - npm run build:cf
     supported-platforms: []
+- name: bpamon-cap-destination-content
+  type: com.sap.application.content
+  requires:
+  - name: bpamon-cap-destination-service
+    parameters:
+      content-target: true
+  - name: bpamon-cap-repo-host
+    parameters:
+      service-key:
+        name: bpamon-cap-repo-host-key
+  - name: bpamon-cap-auth
+    parameters:
+      service-key:
+        name: bpamon-cap-auth-key
+  parameters:
+    content:
+      instance:
+        destinations:
+        - Name: nn_joblog_bpamon_cap_repo_host
+          ServiceInstanceName: bpamon-cap-html5-srv
+          ServiceKeyName: bpamon-cap-repo-host-key
+          sap.cloud.service: nn.joblog
+        - Authentication: OAuth2UserTokenExchange
+          Name: nn_joblog_bpamon_cap_auth
+          ServiceInstanceName: bpamon-cap-auth
+          ServiceKeyName: bpamon-cap-auth-key
+          sap.cloud.service: nn.joblog
+        existing_destinations_policy: ignore
+  build-parameters:
+    no-source: true
 resources:
 - name: bpamon-cap-auth
   type: org.cloudfoundry.managed-service
@@ -66,6 +96,15 @@ resources:
     - name: bpamon-cap-auth-key
     service-name: bpamon-cap-auth
     service-plan: application
+- name: bpamon-cap-destination-service
+  type: org.cloudfoundry.managed-service
+  parameters:
+    config:
+      HTML5Runtime_enabled: true
+      version: 1.0.0
+    service: destination
+    service-name: bpamon-cap-destination-service
+    service-plan: lite
 - name: bpamon-cap-dest
   type: org.cloudfoundry.managed-service
   parameters:
