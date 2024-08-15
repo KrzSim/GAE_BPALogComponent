@@ -1,7 +1,7 @@
 _schema-version: "3.1"
 ID: bpamon-cap
 description: BPA logs monitor component
-version: 1.0.0
+version: 1.0.1
 modules:
 - name: bpamon-cap-srv
   type: nodejs
@@ -56,7 +56,7 @@ modules:
 - name: bpamon-cap-destination-content
   type: com.sap.application.content
   requires:
-  - name: bpamon-cap-destination-service
+  - name: bpamon-cap-dest
     parameters:
       content-target: true
   - name: bpamon-cap-repo-host
@@ -96,20 +96,11 @@ resources:
     - name: bpamon-cap-auth-key
     service-name: bpamon-cap-auth
     service-plan: application
-- name: bpamon-cap-destination-service
-  type: org.cloudfoundry.managed-service
-  parameters:
-    config:
-      HTML5Runtime_enabled: true
-      version: 1.0.0
-    service: destination
-    service-name: bpamon-cap-destination-service
-    service-plan: lite
 - name: bpamon-cap-dest
   type: org.cloudfoundry.managed-service
   parameters:
     config:
-      HTML5Runtime_enabled: false
+      HTML5Runtime_enabled: true
       init_data:
         instance:
           destinations:
@@ -118,12 +109,21 @@ resources:
             ProxyType: Internet
             Type: HTTP
             URL: https://ui5.sap.com
+          - Authentication: NoAuthentication
+            HTML5.DynamicDestination: true
+            HTML5.ForwardAuthToken: true
+            Name: bpamon-cap-srv-api
+            ProxyType: Internet
+            Type: HTTP
+            URL: ~{srv-api/srv-url}            
           existing_destinations_policy: update
     service: destination
     service-keys:
     - name: bpamon-cap-dest-key
     service-name: bpamon-cap-dest
     service-plan: lite
+  requires:
+  - name: srv-api  
 - name: bpamon-cap-db
   type: com.sap.xs.hdi-container
   parameters:
