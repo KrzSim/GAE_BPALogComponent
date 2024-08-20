@@ -5,27 +5,27 @@ annotate service.LoadLogging with @(
         Data : [
             {
                 $Type : 'UI.DataField',
-                Label : 'createdInDbAt',
+                Label : 'Log entry creation',
                 Value : createdInDbAt,
             },
             {
                 $Type : 'UI.DataField',
-                Label : 'loadtype',
+                Label : 'Initial/Delta',
                 Value : loadtype,
             },
             {
                 $Type : 'UI.DataField',
-                Label : 'loadtypeDesc',
+                Label : 'Load type',
                 Value : loadtypeDesc,
             },
             {
                 $Type : 'UI.DataField',
-                Label : 'intervalStartDateTime',
+                Label : 'Interval Start',
                 Value : intervalStartDateTime,
             },
             {
                 $Type : 'UI.DataField',
-                Label : 'intervalEndDateTime',
+                Label : 'Interval End',
                 Value : intervalEndDateTime,
             },
             {
@@ -35,27 +35,27 @@ annotate service.LoadLogging with @(
             },
             {
                 $Type : 'UI.DataField',
-                Label : 'nrErrors',
+                Label : 'Nr of errors',
                 Value : nrErrors,
             },
             {
                 $Type : 'UI.DataField',
-                Label : 'maxRetries',
+                Label : 'Max retries for single API call',
                 Value : maxRetries,
             },
             {
                 $Type : 'UI.DataField',
-                Label : 'executionTime',
+                Label : 'Execution time',
                 Value : executionTime,
             },
             {
                 $Type : 'UI.DataField',
-                Label : 'logComment',
+                Label : 'Log comment',
                 Value : logComment,
             },
             {
                 $Type : 'UI.DataField',
-                Label : 'wfLevelsIncluded',
+                Label : 'WF levels included',
                 Value : wfLevelsIncluded,
             },
         ],
@@ -71,29 +71,34 @@ annotate service.LoadLogging with @(
     UI.LineItem : [
         {
             $Type : 'UI.DataField',
-            Label : 'createdInDbAt',
+            Label : 'Log entry creation',
             Value : createdInDbAt,
         },
         {
             $Type : 'UI.DataField',
-            Label : 'loadtype',
+            Label : 'Load type',
             Value : loadtype,
         },
         {
             $Type : 'UI.DataField',
-            Label : 'loadtypeDesc',
+            Label : 'Load type description',
             Value : loadtypeDesc,
         },
         {
             $Type : 'UI.DataField',
-            Label : 'intervalStartDateTime',
+            Label : 'Interval start',
             Value : intervalStartDateTime,
         },
         {
             $Type : 'UI.DataField',
-            Label : 'intervalEndDateTime',
+            Label : 'Interval end',
             Value : intervalEndDateTime,
         },
+        {
+            $Type : 'UI.DataField',
+            Label : 'Log comment',
+            Value : logComment,
+        }
     ],
 );
 

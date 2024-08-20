@@ -5,7 +5,7 @@
         "type": "application",
         "i18n": "i18n/i18n.properties",
         "applicationVersion": {
-            "version": "0.0.1"
+            "version": "0.0.3"
         },
         "title": "{{appTitle}}",
         "description": "{{appDescription}}",
@@ -22,6 +22,18 @@
                 "settings": {
                     "annotations": [],
                     "odataVersion": "4.0"
+                }
+            }
+        },
+        "crossNavigation": {
+            "inbounds": {
+                "intent1": {
+                    "signature": {
+                        "parameters": {},
+                        "additionalParameters": "allowed"
+                    },
+                    "semanticObject": "BPAJobLog",
+                    "action": "display"
                 }
             }
         }
@@ -138,5 +150,9 @@
     "sap.fiori": {
         "registrationIds": [],
         "archeType": "transactional"
+    },
+    "sap.cloud": {
+        "public": true,
+        "service": "nn.joblog"
     }
 }

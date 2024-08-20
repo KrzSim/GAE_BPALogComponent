@@ -9,7 +9,7 @@
 |**Service Type**<br>Local Cap|
 |**Service URL**<br>http://localhost:4004/odata/bpa/customBpaMonitor/|
 |**Module Name**<br>jobexecutionlog|
-|**Application Title**<br>BAP Log extractor - Job execution log|
+|**Application Title**<br>BPA Log extractor - Job execution log|
 |**Namespace**<br>|
 |**UI5 Theme**<br>sap_horizon|
 |**UI5 Version**<br>1.127.0|
