@@ -9,6 +9,7 @@ gen/
 node_modules/
 target/
 dist/
+app/*/dist/
 
 # Web IDE, App Studio
 .che/

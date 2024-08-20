@@ -64,7 +64,7 @@ annotate service.LoadLogging with @(
         {
             $Type : 'UI.ReferenceFacet',
             ID : 'GeneratedFacet1',
-            Label : 'General Information',
+            Label : 'Detailed Information',
             Target : '@UI.FieldGroup#GeneratedGroup',
         },
     ],
@@ -77,11 +77,6 @@ annotate service.LoadLogging with @(
         {
             $Type : 'UI.DataField',
             Label : 'Load type',
-            Value : loadtype,
-        },
-        {
-            $Type : 'UI.DataField',
-            Label : 'Load type description',
             Value : loadtypeDesc,
         },
         {
@@ -98,7 +93,12 @@ annotate service.LoadLogging with @(
             $Type : 'UI.DataField',
             Label : 'Log comment',
             Value : logComment,
-        }
+        },
+        {
+            $Type : 'UI.DataField',
+            Label : 'Execution time',
+            Value : executionTime,
+        }        
     ],
 );
 
