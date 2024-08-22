@@ -623,7 +623,6 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
     let stringWithSpaces = ' '.repeat(numOfSpaces*4);
     numOfSpaces++
 
-//    console.log("  bRestrictWFLevel - recursiveFindAndTransferWFChildren: ", bRestrictWFLevel)
 //    console.log(stringWithSpaces + "nIncludeWFlevels: " + nIncludeWFlevels + " - recursiveFindAndTransferWFChildren for WF: " + sWorkflowInstanceId)
 
     if ((bRestrictWFLevel) && (nIncludeWFlevels <= 0)) {
@@ -633,7 +632,8 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
     }
     
     // for processing the WF level goes from a high number to low, for log display it makes sense to reverse it
-    nCurrentWFLevel = (nTotalWFLevelsToInclude - nIncludeWFlevels) + 1
+    //nCurrentWFLevel = (nTotalWFLevelsToInclude - nIncludeWFlevels) + 1
+    let nLocalWFLevel = (nTotalWFLevelsToInclude - nIncludeWFlevels) + 1
 
     // TODO: CONSIDER REMOVING THIS CALL and transfer subject field as function parameter
     await getWorkflowSingleInstanceRawLive(req,bpa_api,sWorkflowInstanceId)  // const mainFlowResponse = 
@@ -654,12 +654,12 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
         if (bDetailedLog) { process.stdout.write(stringWithSpaces + "LOOP i: " + i + " , childWF id: " + sChildWorkflowId + " - subject: '" + childrenResponse[i].subject + "'") }
 
         // *** Transfer all WF related for WF instance ***
-        let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nCurrentWFLevel)
-        response =      await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sChildWorkflowId,bComparisonTest,nCurrentWFLevel)
-        response =      await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sChildWorkflowId,bDetailedLog,bComparisonTest,nCurrentWFLevel)  
+        let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nLocalWFLevel)
+        response =      await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sChildWorkflowId,bComparisonTest,nLocalWFLevel)
+        response =      await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sChildWorkflowId,bDetailedLog,bComparisonTest,nLocalWFLevel)  
 
         // *** Transfer all Task related for WF instance ***
-        await transferTasksForWorklowInstance(req,bpa_api,sChildWorkflowId,bDetailedLog,numOfSpaces,bComparisonTest,nCurrentWFLevel)
+        await transferTasksForWorklowInstance(req,bpa_api,sChildWorkflowId,bDetailedLog,numOfSpaces,bComparisonTest,nLocalWFLevel)
 
         nIncludeWFlevels = nIncludeWFlevels - 1 
         await recursiveFindAndTransferWFChildren(req,bpa_api,childrenResponse[i].id,sRootWorkflowId,numOfSpaces,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,nTotalWFLevelsToInclude)
@@ -712,7 +712,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,b
             console.log("aHANADBTaskHeaderChecksum :", aHANADBTaskHeaderChecksum)
             console.log("aHANADBTaskHeaderJson: ", aHANADBTaskHeaderJson)  */
             // Compare checksums: SAP BPA API vs HANA DB
-            compareChecksums(nCurrentWFLevel,aAPITaskHeaderChecksum,aHANADBTaskHeaderChecksum,true,"Task Header",sWorkflowInstanceId,sTaskInstanceId,"")            
+            compareChecksums(nCurrentWFLevel,aAPITaskHeaderChecksum,aHANADBTaskHeaderChecksum,true,"Task Header",sWorkflowInstanceId,sTaskInstanceId,"","TASK")            
         }
 
         // CONTEXT
@@ -741,7 +741,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,b
             console.log("aAPITaskContextChecksum    :", aAPITaskContextChecksum)
             console.log("aHANADBTaskContextChecksum :", aHANADBTaskContextChecksum)  */
             // Compare checksums: SAP BPA API vs HANA DB
-            compareChecksums(nCurrentWFLevel,aAPITaskContextChecksum,aHANADBTaskContextChecksum,true,"Task Context",sWorkflowInstanceId,sTaskInstanceId,"")            
+            compareChecksums(nCurrentWFLevel,aAPITaskContextChecksum,aHANADBTaskContextChecksum,true,"Task Context",sWorkflowInstanceId,sTaskInstanceId,"","TASK")            
         }
         
 // TODO: ACTIVATED AGAIN - SKIPPED TASK ATTRIBUTES
@@ -800,7 +800,6 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
             orgRawResponse  : JSON.stringify(response)
         }    
         // TODO: check if UPDATE is used at all by logging all:
-//        console.log("   UPDATE wrappedJson header response: ", wrappedJson)
         const resultUpdate =  await UPDATE (WFHeaderRawDB,sWorkflowInstanceId) .with(wrappedJson) // const resultUpdate = 
 //        console.log(stringWithSpaces + "UPDATE with WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultUpdate)
     } else {  // CREATE scenario
@@ -818,7 +817,6 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
             orgRawResponse: JSON.stringify(response)
         }
     
-//        console.log("   UPSERT wrappedJson header response: ", wrappedJson)
         await UPSERT.into (WFHeaderRawDB, [wrappedJson])  // const resultCreate = 
 //        console.log(stringWithSpaces + "UPSERT WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultCreate)
         //console.log("  ------> WF INSTANCE JSON.stringify(response).length: <------", JSON.stringify(response).length);
@@ -828,9 +826,8 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
             const aHANADBWfHeaderJson = await loadWorkflowHeaderHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
             const aHANADBWfHeaderChecksum = calcChecksum(aHANADBWfHeaderJson)
         
-            // Compare checksums: SAP BPA API vs HANA DB
-//            compareChecksums(nCurrentWFLevel,aAPIWfHeaderChecksum,aHANADBWfHeaderChecksum,true,"WF Header",sWorkflowInstanceId,"","")            
-            compareChecksums(nCurrentWFLevel,aAPIWfHeaderChecksum,aHANADBWfHeaderChecksum,true,"HEADER: " + sWorkflowHeaderSubject,sWorkflowInstanceId,"","")            
+            // Compare checksums: SAP BPA API vs HANA DB 
+            compareChecksums(nCurrentWFLevel,aAPIWfHeaderChecksum,aHANADBWfHeaderChecksum,true,sWorkflowHeaderSubject,sWorkflowInstanceId,"","","WFHEADER")            
         }
     }
 
@@ -860,7 +857,7 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
         const aHANADBWfAttrChecksum = calcChecksum(aHANADBWfAttrJson)
 
         // Compare checksums: SAP BPA API vs HANA DB
-        compareChecksums(nCurrentWFLevel,aAPIWfAttrChecksum,aHANADBWfAttrChecksum,true,"WF Attributes",sWorkflowInstanceId,"","")
+        compareChecksums(nCurrentWFLevel,aAPIWfAttrChecksum,aHANADBWfAttrChecksum,true,"WF Attributes",sWorkflowInstanceId,"","","WFATTRIBUTES")
     }
 
     return 0
@@ -933,7 +930,7 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
 //        console.log("aHANADBWfContextChecksum : ", aHANADBWfContextChecksum)
 
         // Compare checksums: SAP BPA API vs HANA DB
-        compareChecksums(nCurrentWFLevel,aAPIWfContextChecksum,aHANADBWfContextChecksum,true,"WF Context",sWorkflowInstanceId,"","")
+        compareChecksums(nCurrentWFLevel,aAPIWfContextChecksum,aHANADBWfContextChecksum,true,"WF Context",sWorkflowInstanceId,"","","WFCONTEXT")
 
     }
 
@@ -1027,7 +1024,7 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
 
                 // Compare checksums: SAP BPA API vs HANA DB
     //            console.log("  ------ inner checksum test WF Execution Logs - i: " + i)
-                compareChecksums(nCurrentWFLevel,aAPIWfExeLogChecksum,aHANADBWfExeLogChecksum,true,"WF Exe. log",sWorkflowInstanceId,"",sExecutionLogId)
+                compareChecksums(nCurrentWFLevel,aAPIWfExeLogChecksum,aHANADBWfExeLogChecksum,true,"WF Exe. log",sWorkflowInstanceId,"",sExecutionLogId,"WFEXELOG")
             }
         }
 

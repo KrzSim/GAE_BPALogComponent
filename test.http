@@ -42,7 +42,7 @@ Content-Type: application/json
 
 {
   "mainWorkflowId": "eb47d866-0ead-11ef-9664-eeee0a86b688",
-  "numberOfWorkflowLevels": 3  
+  "numberOfWorkflowLevels": 4  
 }
 
 ### UNIT TEST CASE 3 - DATE RANGE !!!! - PRELOAD FOR DELTA TEST - from API to Raw DB storage 

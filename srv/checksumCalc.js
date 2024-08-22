@@ -79,13 +79,30 @@ function calcChecksum(aJsonData) {
     return checksum
 }
 
-function compareChecksums(nCurrentWFLevel,checksum1,checksum2,bDisplayLog,sLogPrefixText,sWorkflowId,sTaskId,sExecutionLogId) {
+function compareChecksums(nCurrentWFLevel,checksum1,checksum2,bDisplayLog,sLogPrefixText,sWorkflowId,sTaskId,sExecutionLogId,sType) {
     
+    let sText = ""
+    if (sType === "WFHEADER") {    
+
+        sLogPrefixText = '"'  + sLogPrefixText + '"'   // '"TEST"'
+
+        sText = "WF lv: " + nCurrentWFLevel + " " + "HEADER " + sLogPrefixText + "  WF: " + sWorkflowId
+    } else {
+        sText = "WF lev: " + nCurrentWFLevel + " " + sLogPrefixText + "  WF: " + sWorkflowId
+    }
+
+    if (sType === "WFEXELOG") {
+        sText = sText + " EXE LOG: " + sExecutionLogId
+    }
+    if (sType === "TASK") {
+        sText = sText + " TASK: " + sTaskId
+    }
+
     if (checksum1 === checksum2) { 
-        if (bDisplayLog) console.log("WF lev: " + nCurrentWFLevel + " " + sLogPrefixText + "  WF: " + sWorkflowId + " TASK: " + sTaskId + " EXE LOG: " + sExecutionLogId + " -  checksum test SUCCESS")
+        if (bDisplayLog) console.log(sText + " - checksum test SUCCESS")   
         bChecksumEqual = true
     } else { 
-        if (bDisplayLog) console.log("WF lev: " + nCurrentWFLevel + " " + sLogPrefixText + "  WF: " + sWorkflowId + " TASK: " + sTaskId + " EXE LOG: " + sExecutionLogId + " -  checksum test FAILED !!!")
+        if (bDisplayLog) console.log(sText + " - checksum test FAILED !!!")
         bChecksumEqual = false
         nNumberChecksumTestsFailed++
     }   
