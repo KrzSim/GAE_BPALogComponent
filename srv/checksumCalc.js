@@ -79,13 +79,13 @@ function calcChecksum(aJsonData) {
     return checksum
 }
 
-function compareChecksums(checksum1,checksum2,bDisplayLog,sLogPrefixText,sWorkflowId,sTaskId,sExecutionLogId) {
+function compareChecksums(nCurrentWFLevel,checksum1,checksum2,bDisplayLog,sLogPrefixText,sWorkflowId,sTaskId,sExecutionLogId) {
     
     if (checksum1 === checksum2) { 
-        if (bDisplayLog) console.log(sLogPrefixText + "  WF: " + sWorkflowId + " TASK: " + sTaskId + " EXE LOG: " + sExecutionLogId + " ---  checksum test SUCCESS")
+        if (bDisplayLog) console.log("WF lev: " + nCurrentWFLevel + " " + sLogPrefixText + "  WF: " + sWorkflowId + " TASK: " + sTaskId + " EXE LOG: " + sExecutionLogId + " -  checksum test SUCCESS")
         bChecksumEqual = true
     } else { 
-        if (bDisplayLog) console.log(sLogPrefixText + "  WF: " + sWorkflowId + " TASK: " + sTaskId + " EXE LOG: " + sExecutionLogId + " ---  checksum test FAILED !!!")
+        if (bDisplayLog) console.log("WF lev: " + nCurrentWFLevel + " " + sLogPrefixText + "  WF: " + sWorkflowId + " TASK: " + sTaskId + " EXE LOG: " + sExecutionLogId + " -  checksum test FAILED !!!")
         bChecksumEqual = false
         nNumberChecksumTestsFailed++
     }   

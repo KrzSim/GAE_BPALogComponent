@@ -69,12 +69,14 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     // INITIAL LOAD: Transfer WF logs one by one through child objects
     action initLoadBPALogDataForDateRange(   // MAIN method to be used externally, same as transferMainWorkflowsForDateRange()
-        startDate: String, endDate: String 
+        startDate: String, endDate: String, numberOfWorkflowLevels: Int16, maxRetryValue: Int16
     ) returns String; 
 
     // DELTA LOAD: WF logs one by one through child objects, only traversing from "open" Root workflows in HANA DB (status: RUNNING, SUSPENDED, ERRONEOUS)
     action deltaLoadBPALogData(             // MAIN method to be used externally
+        numberOfWorkflowLevels: Int16, maxRetryValue: Int16
     ) returns String;
+
 
     // *****************************************************************************************
     // *** FOR UNIT TEST
@@ -82,7 +84,7 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     action calcChecksumSingleWorkflowObject(bpaWorkflowId: String, hanaDbWorkflowId: String) returns String;
 
     // TEST CASE - Single main workflow transfer Hierarchy test
-    action initLoadBPALogDataSingleMainWorkflowTest(mainWorkflowId: String) returns String; 
+    action initLoadBPALogDataSingleMainWorkflowTest(mainWorkflowId: String, numberOfWorkflowLevels: Int16) returns String; 
 
     // *****************************************************************************************
 

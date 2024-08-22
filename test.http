@@ -41,7 +41,8 @@ POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataSingleMa
 Content-Type: application/json
 
 {
-  "mainWorkflowId": "eb47d866-0ead-11ef-9664-eeee0a86b688"
+  "mainWorkflowId": "eb47d866-0ead-11ef-9664-eeee0a86b688",
+  "numberOfWorkflowLevels": 3  
 }
 
 ### UNIT TEST CASE 3 - DATE RANGE !!!! - PRELOAD FOR DELTA TEST - from API to Raw DB storage 
@@ -49,8 +50,9 @@ POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateR
 Content-Type: application/json
 
 {
-  "startDate" : "20240430051000",
-  "endDate"   : "20240430051959"
+  "startDate"     : "20240430051000",
+  "endDate"       : "20240430051959",
+  "maxRetryValue" : 1
 }
 
 ### UNIT TEST CASE 3B - DATE RANGE !!!! - PRELOAD FOR DELTA TEST - from API to Raw DB storage 
@@ -67,6 +69,7 @@ POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadBPALogData
 Content-Type: application/json
 
 {
+  "maxRetryValue" : 1
 }
 
 # *********************************************
