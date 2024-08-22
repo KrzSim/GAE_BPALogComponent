@@ -35,7 +35,7 @@ const callGetBpaApiInner = async (req,bpa_api,sPath) => {
     try {
         const response = await bpa_api.send({
             method: "GET",
-            path: sPath,      //        path: `/workflow/rest/v1/workflow-instances/f132e47b-0ead-11ef-a499-eeee0a9946ac/context`,
+            path: sPath,      //        example path: `/workflow/rest/v1/workflow-instances/f132e47b-0ead-11ef-a499-eeee0a9946ac/context`,
             headers: {
                 "DataServiceVersion": "2.0",
                 "Accept": "application/json",
@@ -57,6 +57,13 @@ const getNrHttpErrors = async () => {
     return [nNumberHttpCallErrors, nMaxRetriesPerformed]
 }
 
+const resetErrorAndRetryCounters = async () => {
+    nNumberHttpCallErrors = 0
+    nMaxRetriesPerformed = 0
+    console.log("resetErrorAndRetryCounters - cleared", nNumberHttpCallErrors)
+}
+
+
 /* async function init() {
     console.log(1);
     await sleep(1000);
@@ -70,5 +77,5 @@ const getNrHttpErrors = async () => {
   }
 
 module.exports = {
-    callGetBpaApi, getNrHttpErrors
+    callGetBpaApi, getNrHttpErrors, resetErrorAndRetryCounters
 }

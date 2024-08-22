@@ -1,5 +1,5 @@
 const cds = require("@sap/cds");
-const { callGetBpaApi, getNrHttpErrors } = require('./helper');
+const { callGetBpaApi, getNrHttpErrors, resetErrorAndRetryCounters } = require('./helper');
 const { calcChecksum, compareChecksums, getChecksumStats, calcChecksumNoJson, initChecksumCounters } = require('./checksumCalc');
 
 const dotenv = require('dotenv');  
@@ -396,6 +396,7 @@ const deltaLoadBPALogDataForDateRange = async (req,bpa_api,sStartDate,sEndDate,b
 const transferAllOpenMainWfInDBForDateRange = async (req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) => {
     console.log("************************************************************************************************************************")     
     nWFHeaderMassTotalCount = 0
+    await resetErrorAndRetryCounters() // clear error counters
     let sWfLevelText = "" 
     if (bRestrictWorkflowLevel) {  sWfLevelText = "WF Levels included: " + nIncludeWFlevels;    } 
     console.log("*** DELTA LOAD WF LOG STARTED - " + " DATE RANGE: " + sStartDate + "-" + sEndDate + " "  + sWfLevelText)
@@ -539,6 +540,7 @@ const transferMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate
     const timestampStart = Date.now()
 
     nWFHeaderMassTotalCount = 0
+    await resetErrorAndRetryCounters() // clear error counters
     let sPath = "/workflow/rest/v1/workflow-instances?$top=1000&definitionId=eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicMain&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate 
     let sFullPath = ""
 
@@ -1280,6 +1282,7 @@ const test = async (req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,b
 
     console.log("************************************************************************************************************************")     
     nWFHeaderMassTotalCount = 0
+    await resetErrorAndRetryCounters() // clear error counters
     let sWfLevelText = "" 
     if (bRestrictWorkflowLevel) {  sWfLevelText = "WF Levels included: " + nIncludeWFlevels;    } 
     console.log("*** DELTA LOAD WF LOG STARTED - " + " DATE RANGE: " + sStartDate + "-" + sEndDate + " "  + sWfLevelText)

@@ -40,7 +40,7 @@ annotate service.LoadLogging with @(
             },
             {
                 $Type : 'UI.DataField',
-                Label : 'Max retries for single API call',
+                Label : 'Max retries for a single API call',
                 Value : maxRetries,
             },
             {
