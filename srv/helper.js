@@ -1,11 +1,12 @@
 // calc number of HTTP errors here and provide getter 
 let nNumberHttpCallErrors = 0
 let nMaxRetriesPerformed = 0
+let nMaxRetries = 5         // default value
+
 
 const callGetBpaApi = async (req,bpa_api,sPath) => {
 
-    const nMaxRetries = 5        
-    const nWaitUntilRetry = 3000
+    const nWaitUntilRetry = 3000 // wait 3 sec. until next retry
 
     let response = await callGetBpaApiInner(req,bpa_api,sPath)
 
@@ -35,7 +36,7 @@ const callGetBpaApiInner = async (req,bpa_api,sPath) => {
     try {
         const response = await bpa_api.send({
             method: "GET",
-            path: sPath,      //        path: `/workflow/rest/v1/workflow-instances/f132e47b-0ead-11ef-a499-eeee0a9946ac/context`,
+            path: sPath,      //        example path: `/workflow/rest/v1/workflow-instances/f132e47b-0ead-11ef-a499-eeee0a9946ac/context`,
             headers: {
                 "DataServiceVersion": "2.0",
                 "Accept": "application/json",
@@ -57,6 +58,15 @@ const getNrHttpErrors = async () => {
     return [nNumberHttpCallErrors, nMaxRetriesPerformed]
 }
 
+const resetErrorAndRetryCounters = async () => {
+    nNumberHttpCallErrors = 0
+    nMaxRetriesPerformed = 0
+}
+
+const setMaxRetryValue = async (nMaxRetriesToBe) => {
+    nMaxRetries = nMaxRetriesToBe
+}
+
 /* async function init() {
     console.log(1);
     await sleep(1000);
@@ -70,5 +80,5 @@ const getNrHttpErrors = async () => {
   }
 
 module.exports = {
-    callGetBpaApi, getNrHttpErrors
+    callGetBpaApi, getNrHttpErrors, resetErrorAndRetryCounters, setMaxRetryValue
 }
