@@ -5,7 +5,7 @@ sap.ui.require(
 		'jobexecutionlog/test/integration/pages/LoadLoggingList',
 		'jobexecutionlog/test/integration/pages/LoadLoggingObjectPage'
     ],
-    function(JourneyRunner, opaJourney, LoadLoggingList, LoadLoggingObjectPage) {
+    function(JourneyRunnerComingIn, opaJourney, LoadLoggingList, LoadLoggingObjectPage) {
         'use strict';
         var JourneyRunner = new JourneyRunner({
             // start index.html in web folder
