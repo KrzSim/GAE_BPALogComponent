@@ -2,12 +2,11 @@
 let nNumberHttpCallErrors = 0
 let nMaxRetriesPerformed = 0
 let nMaxRetries = 5         // default value
-console.log("nMaxRetries is initially set to default: ", nMaxRetries)
 
 
 const callGetBpaApi = async (req,bpa_api,sPath) => {
 
-    const nWaitUntilRetry = 3000
+    const nWaitUntilRetry = 3000 // wait 3 sec. until next retry
 
     let response = await callGetBpaApiInner(req,bpa_api,sPath)
 
@@ -62,12 +61,10 @@ const getNrHttpErrors = async () => {
 const resetErrorAndRetryCounters = async () => {
     nNumberHttpCallErrors = 0
     nMaxRetriesPerformed = 0
-    console.log("resetErrorAndRetryCounters - cleared")
 }
 
 const setMaxRetryValue = async (nMaxRetriesToBe) => {
     nMaxRetries = nMaxRetriesToBe
-    console.log("setMaxRetryValue - nMaxRetries set to: ", nMaxRetries)
 }
 
 /* async function init() {

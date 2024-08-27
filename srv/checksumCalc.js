@@ -86,9 +86,9 @@ function compareChecksums(nCurrentWFLevel,checksum1,checksum2,bDisplayLog,sLogPr
 
         sLogPrefixText = '"'  + sLogPrefixText + '"'   // '"TEST"'
 
-        sText = "WF lv: " + nCurrentWFLevel + " " + "HEADER " + sLogPrefixText + "  WF: " + sWorkflowId
+        sText = "WF lev: " + nCurrentWFLevel + " " + "HEADER " + sLogPrefixText + "  WF: " + sWorkflowId
     } else {
-        sText = "WF lev: " + nCurrentWFLevel + " " + sLogPrefixText + "  WF: " + sWorkflowId
+        sText = "WF lev:  " + nCurrentWFLevel + " " + sLogPrefixText + "  WF: " + sWorkflowId
     }
 
     if (sType === "WFEXELOG") {

@@ -84,7 +84,9 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     action calcChecksumSingleWorkflowObject(bpaWorkflowId: String, hanaDbWorkflowId: String) returns String;
 
     // TEST CASE - Single main workflow transfer Hierarchy test
-    action initLoadBPALogDataSingleMainWorkflowTest(mainWorkflowId: String, numberOfWorkflowLevels: Int16) returns String; 
+    action initLoadBPALogDataSingleMainWorkflowTest(
+        mainWorkflowId: String, numberOfWorkflowLevels: Int16, maxRetryValue: Int16
+    ) returns String; 
 
     // *****************************************************************************************
 

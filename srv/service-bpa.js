@@ -1469,14 +1469,21 @@ module.exports = cds.service.impl(async function() {
         let bDetailedLog = false //req.data.detailedLog  - Deactivated for now
         let sStartDate = req.data.startDate
         let sEndDate = req.data.endDate 
+
         let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
+        if (nIncludeWFlevels === null) {
+            console.log("initLoadBPALogDataForDateRange - WF level limit not passed in API. Setting to default 3.")
+            nIncludeWFlevels = 3
+        } else {
+            console.log("initLoadBPALogDataForDateRange - WF level limit set to value from API call: ", nIncludeWFlevels)
+        }
 
         let nMaxRetryValue = req.data.maxRetryValue
         if (nMaxRetryValue === null) {
-            console.log("initLoadBPALogDataForDateRange - max retry value from API was NULL !!! setting to default 5.")
+            console.log("initLoadBPALogDataForDateRange - max retry value not passed in API. Setting to default 5.")
             nMaxRetryValue = 5
         } else {
-            console.log("initLoadBPALogDataForDateRange - setting max retry value to value from API call: ", nMaxRetryValue)
+            console.log("initLoadBPALogDataForDateRange - max retry value set to value from API call: ", nMaxRetryValue)
         }
         await setMaxRetryValue(nMaxRetryValue)
 
@@ -1488,14 +1495,21 @@ module.exports = cds.service.impl(async function() {
     // DELTA LOAD - WF one by one with traversal through child objects
     this.on('deltaLoadBPALogData', async(req) => {
         const bDetailedLog = false
+
         let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
+        if (nIncludeWFlevels === null) {
+            console.log("deltaLoadBPALogData - WF level limit not passed in API. Setting to default 3.")
+            nIncludeWFlevels = 3
+        } else {
+            console.log("deltaLoadBPALogData - WF level limit set to value from API call: ", nIncludeWFlevels)
+        }
 
         let nMaxRetryValue = req.data.maxRetryValue
         if (nMaxRetryValue === null) {
-            console.log("deltaLoadBPALogData - max retry value from API was NULL !!! setting to default 5.")
+            console.log("deltaLoadBPALogData - max retry value not passed in API. Setting to default 5.")
             nMaxRetryValue = 5
         } else {
-            console.log("deltaLoadBPALogData - setting max retry value to value from API call: ", nMaxRetryValue)
+            console.log("deltaLoadBPALogData - max retry value set to value from API call: ", nMaxRetryValue)
         }
         await setMaxRetryValue(nMaxRetryValue)
 
@@ -1518,15 +1532,24 @@ module.exports = cds.service.impl(async function() {
     this.on('initLoadBPALogDataSingleMainWorkflowTest', async(req)=>{
         let sMainWorkflowId = req.data.mainWorkflowId
         let bDetailedLog = false /// req.data.detailedLog - deactivated for now
-        let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
 
+        let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
         if (nIncludeWFlevels === null) {
-            console.log("initLoadBPALogDataSingleMainWorkflowTest - WF level was NULL !!! setting to default 3.")
+            console.log("initLoadBPALogDataSingleMainWorkflowTest - WF level limit not passed in API. Setting to default 3.")
             nIncludeWFlevels = 3
         } else {
-            console.log("initLoadBPALogDataSingleMainWorkflowTest - WF level to use: ", nIncludeWFlevels)
+            console.log("initLoadBPALogDataSingleMainWorkflowTest - WF level limit set to value from API call: ", nIncludeWFlevels)
         }
-        
+
+        let nMaxRetryValue = req.data.maxRetryValue
+        if (nMaxRetryValue === null) {
+            console.log("initLoadBPALogDataSingleMainWorkflowTest - max retry value not passed in API. Setting to default 5.")
+            nMaxRetryValue = 5
+        } else {
+            console.log("initLoadBPALogDataSingleMainWorkflowTest - max retry value set to value from API call: ", nMaxRetryValue)
+        }
+        await setMaxRetryValue(nMaxRetryValue)
+
         initLoadBPALogDataSingleMainWorkflowTest(req,bpa_api,sMainWorkflowId,bDetailedLog,nIncludeWFlevels)
 
         return "Checksum test for single workflow hierarchy extraction of BPA logs started"
