@@ -110,7 +110,7 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     // ****************************************************************
     // *** Actions for troubleshooting checksum test
     
-    action testExecutionLogChecksum() returns object;
+//    action testExecutionLogChecksum() returns object;
 
     // Date range test
     action initLoadBPALogDataForDateRangeWithTest(
