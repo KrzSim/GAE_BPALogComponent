@@ -937,43 +937,6 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
     return 0
 }
 
-// TODO: not used?, delete?
-/* const transferWorkflowInstanceAttributesLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,numOfSpaces) => {
-    let stringWithSpaces = ' '.repeat(numOfSpaces*4);
-    // ------ READ from LIVE API ------
-    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/attributes"
-    const response = await callGetBpaApi(req,bpa_api,sPath)   
-//    console.log("transferWorkflowInstanceAttributesLiveToRawDB() - response from Live API: ", response) 
-
-    if (Object.keys(response).length === 0) {  // end condition, No tasks found
-//        console.log(stringWithSpaces + "-> NO ATTRIBUTES FOUND for Workflow: " + sWorkflowInstanceId)
-        return 
-    } 
-
-    // ------ WRITE TO DB ------    
-    //console.log("  ------> ATTRIBUTES JSON.stringify(response).length: <------", JSON.stringify(response).length);
-    const { WFAttributesRawDB } = cds.entities('bpamon.db') 
-    const nChunkSize = 5000
-    let remainingResponseLength = JSON.stringify(response).length
-    let splitResponse = JSON.stringify(response).match(/(.{1,5000})/g)
-
-    let nCounter = 0;
-    while (remainingResponseLength > 0) {
-
-        let wrappedJson = {
-            workflow_id     : sWorkflowInstanceId,
-            counter         : nCounter,
-            orgRawResponse  : splitResponse[nCounter]     // JSON.stringify(response)
-        }
-        const result = await UPSERT.into (WFAttributesRawDB, [wrappedJson])
-//        console.log("     UPSERT WFAttributesRawDB " + sWorkflowInstanceId + " - " + nCounter + " to Raw DB: ", result)
-        remainingResponseLength = remainingResponseLength - nChunkSize;        
-        // if (remainingResponseLength > 0) { console.log("remainingResponseLength: ", remainingResponseLength) };  
-        nCounter++       
-    }
-
-    return 0
-} */
 
 const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,bDetailedLog,bComparisonTest,nCurrentWFLevel) => {
     // ------ READ from LIVE API ------
