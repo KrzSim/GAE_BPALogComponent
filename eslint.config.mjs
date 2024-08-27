@@ -39,7 +39,7 @@ export default [...compat.extends("eslint:recommended"), {
         "prefer-const": "warn",
         "no-undef": "warn",
         "no-unused-vars": "off",
-        "no-var": "error",
+        "no-var": "warn",
         "prefer-arrow-callback": "warn",
         "no-unused-expressions": "off"        
     },
