@@ -1,3 +1,21 @@
+### Get locally stored DB NORM Workflow instances - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogNormDB?$count=true
+
+
+
+# ******************************************************
+# ***************   NORMALIZATION TESTS   **************
+
+### Transfer Raw to Norm - WF exe.logs
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowExecutionLogsLiveToNormDB
+Content-Type: application/json
+
+{
+}
+
+
+# ******************************************************
+
 ### Get locally stored DB Raw Workflow instances - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$count=true
 
@@ -72,8 +90,8 @@ POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateR
 Content-Type: application/json
 
 {
-  "startDate" : "20240806020000",
-  "endDate"   : "20240802051959"
+  "startDate" : "20240802020000",
+  "endDate"   : "20240806051959"
 }
 
 ### UNIT TEST CASE 4 - DELTA LOAD (Update open WF + transfer New workflows) - from API to Raw DB storage

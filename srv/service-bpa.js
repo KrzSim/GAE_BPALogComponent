@@ -1114,7 +1114,6 @@ const transferWorkflowInstanceAttributesLiveToNormDB = async (req,bpa_api,sWorkf
     return 0
 }
 
-// TODO: ON HOLD for the moment, do this normalized exection logs later
 const transferWorkflowInstanceExecutionLogsLiveToNormDB = async (req,bpa_api,sWorkflowInstanceId) => {
     // ------ READ from LIVE API ------
     let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/execution-logs"
@@ -1122,18 +1121,20 @@ const transferWorkflowInstanceExecutionLogsLiveToNormDB = async (req,bpa_api,sWo
 
     // ------ WRITE TO DB ------
     await cds.connect.to("customBpaMonitor")       
-    const { WorkflowExecutionLogsNormDB } = cds.entities('bpamon.db') 
+    const { WFExecutionLogsNormDB } = cds.entities('bpamon.db') 
 
-//    var jsonArray = [];
-//    jsonArray.push({
-//        "workflow_id": sWorkflowInstanceId
-//    });    
     let i = 0;
+    let jsonArray = [];   
     while (response[i]) {
-        console.log(" response[i]: ",response[i])
-        let jsonArray = [];
+     
+        const sExecutionLogId = response[i].id
+
+/*        console.log(" i: " + i + " - response[" + i + "]: ", response[i])
+        console.log("sWorkflowInstanceId: ", sWorkflowInstanceId)
+        console.log("sExecutionLogId: ", sExecutionLogId)*/
+
         jsonArray.push(response[i]);
-        console.log("jsonArray: ", jsonArray)
+//        console.log("jsonArray: ", jsonArray)
         jsonArray[i].workflow_id = sWorkflowInstanceId
 
 /*        let baseJson = `{
@@ -1143,23 +1144,36 @@ const transferWorkflowInstanceExecutionLogsLiveToNormDB = async (req,bpa_api,sWo
         let oBaseJson = JSON.parse(baseJson)
         console.log("typeof oBaseJson: ", typeof oBaseJson)
         oBaseJson.push(response[0])  */
-
-        console.log("   ")
-        console.log(" ------------------ "); console.log(" i: ", i); console.log(" ------------------ "); 
-        console.log(jsonArray);  
-
         //        console.log(JSON.stringify(oBaseJson));
 
+/*        console.log("   ")
+        console.log(" ------------------ "); console.log(" i: ", i); console.log(" ------------------ ");  console.log(jsonArray);  */
+
         // TODO: use UPSERT.entries for passing multiple records at once
-        console.log("     UPSERT WorkflowExecutionLogsNormDB " + sWorkflowInstanceId + " : " + i + " to Raw DB: ")
-        console.log(await UPSERT.into (WorkflowExecutionLogsNormDB, [jsonArray]) )
+        //console.log("     UPSERT WorkflowExecutionLogsNormDB " + sWorkflowInstanceId + " : " + i + " to Raw DB: ")
+
+        let wrappedJson = {
+            workflow_id     : sWorkflowInstanceId,
+            id              : sExecutionLogId
+            //orgRawResponse  : JSON.stringify(response[i])   //response[i]
+        }
+//        const result3 = await UPSERT.into (WFExecutionLogsNormDB, [wrappedJson]) 
+//        console.log(result3)
+
+/*      const result2 = await UPSERT.into (WFExecutionLogsNormDB, [jsonArray])
+        console.log(result2)   */
+
+        //console.log(await UPSERT.into (WFExecutionLogsNormDB, [jsonArray]) )
 
         i++;
     }
+    console.log("FINAL jsonArray: ", jsonArray);  
+//    console.log(await UPSERT.into (WFExecutionLogsNormDB, [jsonArray]) )
+    console.log(await UPSERT.into (WFExecutionLogsNormDB).entries(jsonArray) )
 
-    //console.log("     UPSERT WorkflowExecutionLog " + sWorkflowInstanceId + " to Raw DB: ", await UPSERT.into (WorkflowInstanceExecutionLogNormDB, [wrappedJson]) )
+
+    //console.log("     UPSERT WFExecutionLogsNormDB " + sWorkflowInstanceId + " to Raw DB: ", await UPSERT.into (WorkflowInstanceExecutionLogNormDB, [wrappedJson]) )
     return 0
-
 }
 
 //*****************************************************************************************

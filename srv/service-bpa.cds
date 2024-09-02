@@ -60,12 +60,19 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     // *** TRANSFER Live API to NORMALIZED DB *** 
     // TODO: to be completed when finalizing the normalized data model
     action transferWorkflowInstanceAttributesLiveToNormDB() returns object; // returns Integer
-    action transferWorkflowInstanceExecutionLogsLiveToNormDB() returns object; // returns Integer
+    action transferWorkflowExecutionLogsLiveToNormDB() returns object; // returns Integer
         
 
     // *****************************************************************************************
+    // *** NORMALIZED DATA MAPPING AND STORAGE Actions *** 
+
+    // TODO: 
+
+
+
     // *****************************************************************************************
-    // *** EXTERNAL API's - MAIN LOAD Actions *** 
+    // *****************************************************************************************
+    // *** EXTERNAL API's - RAW DATA MAIN LOAD Actions *** 
 
     // INITIAL LOAD: Transfer WF logs one by one through child objects
     action initLoadBPALogDataForDateRange(   // MAIN method to be used externally, same as transferMainWorkflowsForDateRange()
