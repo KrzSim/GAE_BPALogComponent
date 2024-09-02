@@ -14,14 +14,6 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskHeaderNormDB?$count=tru
 # ******************************************************
 # ***************   NORMALIZATION TESTS   **************
 
-### Transfer Raw to Norm - Task Header logs
-POST http://localhost:4004/odata/bpa/customBpaMonitor/transferTaskHeaderLiveToNormDB
-Content-Type: application/json
-
-{
-  "taskInstanceId": "ed6ac5f5-f25a-11ee-b378-eeee0a979ac3"
-}
-
 ### Transfer Raw to Norm - WF Header logs
 POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowHeaderLiveToNormDB
 Content-Type: application/json
@@ -46,5 +38,10 @@ Content-Type: application/json
   "mainWorkflowId": "9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6"
 }
 
+### Transfer Raw to Norm - Task Header logs
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferTaskHeaderLiveToNormDB
+Content-Type: application/json
 
-
+{
+  "taskInstanceId": "ed6ac5f5-f25a-11ee-b378-eeee0a979ac3"
+}

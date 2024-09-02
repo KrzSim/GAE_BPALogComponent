@@ -1,6 +1,7 @@
 const cds = require("@sap/cds");
 const { callGetBpaApi, getNrHttpErrors, resetErrorAndRetryCounters, setMaxRetryValue } = require('./helper');
 const { calcChecksum, compareChecksums, getChecksumStats, calcChecksumNoJson, initChecksumCounters } = require('./checksumCalc');
+const { transferWorkflowHeaderLiveToNormDB, transferWorkflowAttributesLiveToNormDB, transferWorkflowExecutionLogsLiveToNormDB, transferTaskHeaderLiveToNormDB } = require('./normalizationMappings');
 
 const dotenv = require('dotenv');  
 const req = require("express/lib/request");
@@ -15,17 +16,6 @@ let nTaskCount = 0
 
 // *****************************************************************************
 // *** UNIT TESTS ***
-
-// TODO: delete?
-/*const loadWorkflowHeaderAPIData = async (req,bpa_api,sWorkflowInstanceId) => {
-    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId
-    const response = await callGetBpaApi(req,bpa_api,sPath)       
-
-//    let keysA = Object.keys(response).sort()
-//    console.log("keysA: ", keysA)
-
-    return response
-}*/
 
 const loadTaskHeaderHANADBJsonData = async (req,bpa_api,sTaskInstanceId) => {
         await cds.connect.to("customBpaMonitor")   
@@ -177,35 +167,7 @@ const loadWorkflowExeLogHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId,
 
 }
 
-
-
-/* // TODO: not used???
-const testTransferToHanaSingleWfHeader = async (req,bpa_api) => {
-    // test prep
-    const sWorkflowInstanceId = "f132e47b-0ead-11ef-a499-eeee0a9946ac"
-    const bOnlyUpdate = false
-    const sStringWithSpaces = ""
-
-    // Load checksums for one specific workflow and task and all related types from SAP BPA API
-    const aAPIWfHeaderJson = await loadWorkflowHeaderAPIData(req,bpa_api,sWorkflowInstanceId)
-    const aAPIWfHeaderChecksum = calcChecksum(aAPIWfHeaderJson)
-//    console.log("aAPIWfHeaderJson : ", aAPIWfHeaderJson)
-    console.log("aAPIWfHeaderChecksum: ", aAPIWfHeaderChecksum)
-
-    // Transfer WF data to HANA DB
-    await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,sStringWithSpaces,bOnlyUpdate)
-    console.log("workflow " + sWorkflowInstanceId + " transferred to HANA DB...")
-
-    // Load checksums for one specific workflow and task and all related types from HANA DB
-    const aHANADBWfHeaderJson = await loadWorkflowHeaderHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
-    const aHANADBWfHeaderChecksum = calcChecksum(aHANADBWfHeaderJson)
-//    console.log("aHANADBWfHeaderJson : ", aHANADBWfHeaderJson)
-    console.log("aHANADBWfHeaderChecksum: ", aHANADBWfHeaderChecksum)
-
-    // Compare checksums: SAP BPA API vs HANA DB
-    if (aAPIWfHeaderChecksum === aHANADBWfHeaderChecksum) { return true } else { return false }
-} */   
-
+ 
 const testTransferToHanaSingleWfContext = async (req,bpa_api) => {
     // test prep
     const sWorkflowInstanceId = "f132e47b-0ead-11ef-a499-eeee0a9946ac"
@@ -1072,88 +1034,6 @@ const transferTaskInstanceAttributesLiveToRawDB = async (req,bpa_api,sTaskInstan
 } 
 
 
-
-// ************ NORM TRANSFER METHODS ************
-
-// TODO: COMPLETE AND TEST THESE !!!
-
-const transferWorkflowHeaderLiveToNormDB = async (req,bpa_api,sWorkflowInstanceId) => {
-    // ------ READ from LIVE API ------
-    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/"
-    const response = await callGetBpaApi(req,bpa_api,sPath)
-    console.log("transferWorkflowHeaderLiveToNormDB() - response from Live API: ", response)
-
-    // ------ WRITE TO DB ------
-    await cds.connect.to("customBpaMonitor")   
-    const { WFHeaderNormDB } = cds.entities('bpamon.db') 
-    console.log("     UPSERT WFHeaderNormDB " + sWorkflowInstanceId + " to Raw DB: ", await UPSERT.into (WFHeaderNormDB, [response]) )
-    return 0
-} 
-
-const transferWorkflowAttributesLiveToNormDB = async (req,bpa_api,sWorkflowInstanceId) => {
-    // ------ READ from LIVE API ------
-    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/attributes"
-    const response = await callGetBpaApi(req,bpa_api,sPath)    
-
-    // ------ WRITE TO DB ------
-    await cds.connect.to("customBpaMonitor")       
-    const { WFAttributesNormDB } = cds.entities('bpamon.db') 
-
-    let i = 0;
-    while (response[i]) {
-        console.log(" response[i]: ",response[i])
-        let wrappedJson = {
-            workflow_id: sWorkflowInstanceId,
-            id: response[i].id,
-            label: response[i].label,
-            type: response[i].type,
-            value: response[i].value
-        }
-        console.log("     UPSERT WorkflowAttributesNormDB " + sWorkflowInstanceId + " : " + i + " to Raw DB: ", await UPSERT.into (WFAttributesNormDB, [wrappedJson]) )
-        i++;
-    }
-    return 0
-}
-
-const transferWorkflowInstanceExecutionLogsLiveToNormDB = async (req,bpa_api,sWorkflowInstanceId) => {
-    // ------ READ from LIVE API ------
-    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/execution-logs"
-    const response = await callGetBpaApi(req,bpa_api,sPath)       
-
-    // ------ WRITE TO DB ------
-    await cds.connect.to("customBpaMonitor")       
-    const { WFExecutionLogsNormDB } = cds.entities('bpamon.db') 
-
-    let i = 0;
-    let jsonArray = [];   
-    while (response[i]) {     
-//        const sExecutionLogId = response[i].id
-        jsonArray.push(response[i]);
-        jsonArray[i].workflow_id = sWorkflowInstanceId
-
-        i++;
-    }
-//    console.log(await UPSERT.into (WFExecutionLogsNormDB, [jsonArray]) )
-
-    const sResult = await UPSERT.into (WFExecutionLogsNormDB).entries(jsonArray)
-    console.log("     UPSERT WFExecutionLogsNormDB " + sWorkflowInstanceId + " to Norm DB - result: ", sResult )
-    return 0
-}
-
-const transferTaskHeaderLiveToNormDB = async (req,bpa_api,sTaskInstanceId) => {
-    // ------ READ from LIVE API ------
-//    let sPath = "/workflow/rest/v1/task-instances?workflowInstanceId=" + sWorkflowInstanceId + "/"
-    let sPath = "/workflow/rest/v1/task-instances/" + sTaskInstanceId + "/"
-    const response = await callGetBpaApi(req,bpa_api,sPath)
-    console.log("transferTaskHeaderLiveToNormDB() - response from Live API: ", response)
-
-    // ------ WRITE TO DB ------
-    await cds.connect.to("customBpaMonitor")   
-    const { TSHeaderNormDB } = cds.entities('bpamon.db') 
-    console.log("     UPSERT TSHeaderNormDB " + sTaskInstanceId + " to Raw DB: ", await UPSERT.into (TSHeaderNormDB, [response]) )
-    return 0
-} 
-
 //*****************************************************************************************
 
 // --- WORKFLOWS GET
@@ -1420,10 +1300,9 @@ module.exports = cds.service.impl(async function() {
 
     this.on('transferWorkflowExecutionLogsLiveToNormDB', async(req)=>{
         let sMainWorkflowId = req.data.mainWorkflowId
-        return await transferWorkflowInstanceExecutionLogsLiveToNormDB(req,bpa_api,sMainWorkflowId)
+        return await transferWorkflowExecutionLogsLiveToNormDB(req,bpa_api,sMainWorkflowId)
     });
 
-    
     this.on('transferTaskHeaderLiveToNormDB', async(req)=>{
         let sTaskInstanceId = req.data.taskInstanceId
         return await transferTaskHeaderLiveToNormDB(req,bpa_api,sTaskInstanceId)
