@@ -55,13 +55,10 @@
     },
     "fullWidth": true
   },
-  "sap.platform.cf": {
-    "ui5VersionNumber": "1.118.20"
-  },
   "sap.ui5": {
     "flexEnabled": true,
     "dependencies": {
-      "minUI5Version": "1.118.20",
+      "minUI5Version": "1.127.0",
       "libs": {
         "sap.m": {},
         "sap.ui.core": {},
