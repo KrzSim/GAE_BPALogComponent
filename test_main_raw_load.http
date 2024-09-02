@@ -1,0 +1,40 @@
+
+# ******************************************************
+# ************   MAIN LOAD TESTS   ***********
+# ******************************************************
+# ** INITIAL LOAD - ONE TIME: Use 
+# ** DELTA LOAD - RECURRING:  Use deltaLoadBPALogData
+
+
+### DELTA LOAD - USE THIS!!! - EXTERNAL - TIME RANGE CALCULATED INTERNALLY - FIND HANA DB OPEN WFs + TRANSFER
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadBPALogData
+Content-Type: application/json
+
+{
+}
+
+
+### INITIAL LOAD - PRELOAD FOR DELTA TEST - EXTERNAL - TESTCASE ?? - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240430051000",
+  "endDate"   : "20240430051959"
+}
+
+### INITIAL LOAD - PRELOAD FOR DELTA TEST - EXTERNAL - TESTCASE ?? - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240510000000",
+  "endDate"   : "20240511070000"
+}
+
+
+### Get stored LOAD LOGGING entries from DB - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/LoadLogging
+
+
+

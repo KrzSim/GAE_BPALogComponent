@@ -30,11 +30,13 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     entity TaskContextRawDB as projection on db.TSContextRawDB;
 
 
-    // TODO: *** NORMALIZED DATA exposure ***
-    entity WorkflowInstanceNormDB as projection on db.WFHeaderNormDB;
+    // *** NORMALIZED DATA exposure ***
+    entity WorkflowHeaderNormDB as projection on db.WFHeaderNormDB;
     entity WorkflowExecutionLogNormDB as projection on db.WFExecutionLogsNormDB;
     entity WorkflowAttributesNormDB as projection on db.WFAttributesNormDB;
     entity WorkflowContextNormDB as projection on db.WFContextNormDB;
+    entity TaskHeaderNormDB as projection on db.TSHeaderNormDB;
+
 
     // ****************************************************************
     // LOAD LOGGING, used by delta load 
@@ -57,17 +59,22 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     action transferTaskInstanceContextLiveToRawDB() returns object; // returns Integer
     action transferTaskInstanceAttributesLiveToRawDB() returns object; // returns Integer
 
-    // *** TRANSFER Live API to NORMALIZED DB *** 
-    // TODO: to be completed when finalizing the normalized data model
-    action transferWorkflowInstanceAttributesLiveToNormDB() returns object; // returns Integer
-    action transferWorkflowExecutionLogsLiveToNormDB() returns object; // returns Integer
+    // *** SINGLE TRANSFER Live API to NORMALIZED DB *** 
+    action transferWorkflowHeaderLiveToNormDB( mainWorkflowId: String ) returns object; // returns Integer
+    action transferWorkflowAttributesLiveToNormDB( mainWorkflowId: String ) returns object; // returns Integer
+    action transferWorkflowExecutionLogsLiveToNormDB( mainWorkflowId: String ) returns object; // returns Integer
         
+    // TODO: to be implemented 
+    action transferTaskHeaderLiveToNormDB( taskInstanceId: String ) returns object; // returns Integer
+
 
     // *****************************************************************************************
     // *** NORMALIZED DATA MAPPING AND STORAGE Actions *** 
 
-    // TODO: 
+    // TODO: Transfer Live BPA API -> NORM. API
 
+
+    // TODO: Transfer HANA DB Raw data -> NORM. API
 
 
     // *****************************************************************************************
