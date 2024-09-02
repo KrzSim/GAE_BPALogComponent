@@ -48,12 +48,10 @@ const transferWorkflowExecutionLogsLiveToNormDB = async (req,bpa_api,sWorkflowIn
 
     // ------ WRITE TO DB ------
     await cds.connect.to("customBpaMonitor")       
-    const { WFExecutionLogsNormDB } = cds.entities('bpamon.db') 
 
     let i = 0;
     let jsonArray = [];   
     while (response[i]) {     
-//        const sExecutionLogId = response[i].id
         jsonArray.push(response[i]);
         jsonArray[i].workflow_id = sWorkflowInstanceId
 
@@ -61,6 +59,7 @@ const transferWorkflowExecutionLogsLiveToNormDB = async (req,bpa_api,sWorkflowIn
     }
 //    console.log(await UPSERT.into (WFExecutionLogsNormDB, [jsonArray]) )
 
+    const { WFExecutionLogsNormDB } = cds.entities('bpamon.db') 
     const sResult = await UPSERT.into (WFExecutionLogsNormDB).entries(jsonArray)
     console.log("     UPSERT WFExecutionLogsNormDB " + sWorkflowInstanceId + " to Norm DB - result: ", sResult )
     return 0

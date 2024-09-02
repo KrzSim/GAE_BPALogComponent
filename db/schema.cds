@@ -95,6 +95,9 @@ entity WFHeaderNormDB {
     startedBy           : String; 
     completedAt         : String; // null or timestamp "2024-04-15T08:29:29.386Z" 
     startedAt           : String; // "2024-04-15T08:29:29.386Z"
+    createdInDbAt     : Timestamp;
+    updatedInDbAt     : Timestamp;
+    environmentId       : String;
     attributes          : Association to many WFAttributesNormDB on attributes.workflow = $self;     
     WFcontext           : Association to WFContextNormDB on WFcontext.workflow = $self; 
     executionLog        : Association to many WFExecutionLogsNormDB on executionLog.workflow = $self;   
@@ -124,6 +127,7 @@ entity WFExecutionLogsNormDB {
   timestamp           : String;
   referenceInstanceId : String;
   parentInstanceId    : String;
+  rootInstanceId      : String;
   activityId          : String;
   userId              : String;
   subject             : String;
