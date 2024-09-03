@@ -10,7 +10,7 @@ node_modules/
 target/
 dist/
 
-resources/jobexecutionlog.zip
+resources/
 
 # Web IDE, App Studio
 .che/

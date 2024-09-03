@@ -82,7 +82,7 @@ entity TSContextRawDB {
 
 entity WFHeaderNormDB {
     key id              : String(36);
-    definitionId        : String(64);
+    definitionId        : String;
     definitionVersion   : String;
     subject             : String;
     status              : String; // "RUNNING",
