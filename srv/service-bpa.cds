@@ -77,6 +77,11 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
         numberOfWorkflowLevels: Int16, maxRetryValue: Int16
     ) returns String;
 
+    // DELTA LOAD: Single workflow log transfer (complete WF hierarchy), based on arbitrary input sub workflow 
+    action deltaLoadSingleWorkflow(
+        subWorkflowId: String, numberOfWorkflowLevels: Int16, maxRetryValue: Int16
+    ) returns String;
+
 
     // *****************************************************************************************
     // *** FOR UNIT TEST

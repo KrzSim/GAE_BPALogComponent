@@ -4,6 +4,26 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$coun
 ### Get locally stored DB LOGGING ENTRIES  - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/LoadLogging?$count=true
 
+# *********************************************
+# 50bb12c2-660d-11ef-b2c1-eeee0a85c50d
+
+### DELTA SINGLE WF - HIERARCHY SINGLE WORKFLOW - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId": "572464b4-660f-11ef-93eb-eeee0a957cbf"
+}
+
+### PREP UNIT TEST CASE 0 - HIERARCHY TEST SINGLE WORKFLOW - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataSingleMainWorkflowTest
+Content-Type: application/json
+
+{
+  "mainWorkflowId": "4f6b88bc-660d-11ef-a38e-eeee0a8ad714",
+  "numberOfWorkflowLevels": 2  
+}
+
 
 # *********************************************
 # ***************   UNIT TESTS   **************
@@ -42,7 +62,7 @@ Content-Type: application/json
 
 {
   "mainWorkflowId": "eb47d866-0ead-11ef-9664-eeee0a86b688",
-  "numberOfWorkflowLevels": 1  
+  "numberOfWorkflowLevels": 4  
 }
 
 ### UNIT TEST CASE 3 - DATE RANGE !!!! - PRELOAD FOR DELTA TEST - from API to Raw DB storage 
