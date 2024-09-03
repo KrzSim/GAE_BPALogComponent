@@ -21,7 +21,7 @@ Content-Type: application/json
 
 {
   "mainWorkflowId": "4f6b88bc-660d-11ef-a38e-eeee0a8ad714",
-  "numberOfWorkflowLevels": 2  
+  "numberOfWorkflowLevels": 3  
 }
 
 

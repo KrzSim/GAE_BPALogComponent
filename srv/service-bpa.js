@@ -1539,6 +1539,7 @@ module.exports = cds.service.impl(async function() {
         let sSubWorkflowId = req.data.subWorkflowId
         const result = await deltaLoadSingleWorkflow(req,bpa_api,sSubWorkflowId,nIncludeWFlevels)
         console.log(result)
+        return result
     });
 
 
