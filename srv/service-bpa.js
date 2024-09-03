@@ -452,6 +452,35 @@ const testExecutionLogChecksum = async (req,bpa_api,sMainWorkflowId,bDetailedLog
     console.log("********************************************************************************************")
 }    
 
+const findRootWorkflowViaSubWorkflow = async (req,sSubWorkflowId) => {
+    const { WFHeaderRawDB } = cds.entities('bpamon.db') 
+    
+    let result = null
+    await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
+        // SOLVED by reading this: https://cap.cloud.sap/docs/node.js/cds-tx#manual-transactions
+        result =  await SELECT.one.from(WFHeaderRawDB) .where ({ id: { '=': sSubWorkflowId } }) 
+    })
+    if (typeof result === "undefined") {
+        return null
+    }    
+    return result.rootWorkflowId
+}
+const deltaLoadSingleWorkflow = async (req,bpa_api,sSubWorkflowId,nIncludeWFlevels) => {
+    // find root workflow id for arbitrary sub workflow by reading HANA DB
+    const sMainWorkflowId = await findRootWorkflowViaSubWorkflow(req,sSubWorkflowId)
+    let bOnlyUpdate = true
+    // if WF does not exist in HANA DB, we cannot find the root workflow id. Return error
+    if (sMainWorkflowId === null) {
+        return "deltaLoadSingleWorkflow - ERROR! Input workflow id " + sSubWorkflowId + " could not be found in HANA DB."
+    }
+    // execute transfer BPA log 
+    const bComparisonTest = false
+    const bRestrictWorkflowLevel = true
+    const bDetailedLog = false
+    await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest)
+    return "deltaLoadSingleWorkflow - Success! Root WF " + sMainWorkflowId + " hierarchy transferred for input WF: " + sSubWorkflowId
+}
+
 
 // *** INITIAL LOAD w DATE RANGE - INCLUDES ALL STATUS's
 const initLoadBPALogDataSingleMainWorkflowTest = async (req,bpa_api,sMainWorkflowId,bDetailedLog,nIncludeWFlevels) => {
@@ -1392,6 +1421,29 @@ module.exports = cds.service.impl(async function() {
         return "Delta process for extraction of BPA logs started"
     });
 
+    this.on('deltaLoadSingleWorkflow', async(req) => {
+        let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
+        if (nIncludeWFlevels === null) {
+            console.log("deltaLoadSingleWorkflow - WF level limit not passed in API. Setting to default 3.")
+            nIncludeWFlevels = 3
+        } else {
+            console.log("deltaLoadSingleWorkflow - WF level limit set to value from API call: ", nIncludeWFlevels)
+        }
+        let nMaxRetryValue = req.data.maxRetryValue
+        if (nMaxRetryValue === null) {
+            console.log("deltaLoadSingleWorkflow - max retry value not passed in API. Setting to default 5.")
+            nMaxRetryValue = 5
+        } else {
+            console.log("deltaLoadSingleWorkflow - max retry value set to value from API call: ", nMaxRetryValue)
+        }
+        await setMaxRetryValue(nMaxRetryValue)
+        let sSubWorkflowId = req.data.subWorkflowId
+        const result = await deltaLoadSingleWorkflow(req,bpa_api,sSubWorkflowId,nIncludeWFlevels)
+        console.log(result)
+        return result
+    });
+
+    
     // ********************************************************************************************
     // ********************************************************************************************
 
