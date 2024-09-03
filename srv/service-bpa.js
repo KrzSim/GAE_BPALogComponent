@@ -711,6 +711,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,b
         jsonArray.push(response);
         jsonArray[0].createdInDbAt = sCreatedInDbAt
         jsonArray[0].updatedInDbAt = sUpdatedInDbAt */
+        responseTasks[i].workflow_id = sWorkflowInstanceId
         console.log("     UPSERT TSHeaderNormDB " + sTaskInstanceId + " to Raw DB: ", await UPSERT.into (TSHeaderNormDB, responseTasks[i]) )
 
 
