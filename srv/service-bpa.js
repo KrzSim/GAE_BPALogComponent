@@ -673,7 +673,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,b
   //  console.log(stringWithSpaces + "TASKS FOUND for Workflow: " + sWorkflowInstanceId)
   
     // ------ WRITE TO DB ------ 
-    const { TSHeaderRawDB, TSContextRawDB, TSAttributesRawDB } = cds.entities('bpamon.db') 
+    const { TSHeaderRawDB, TSContextRawDB, TSAttributesRawDB, TSHeaderNormDB } = cds.entities('bpamon.db') 
 
     let i = 0;
     while (responseTasks[i]) {
@@ -705,6 +705,14 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,b
             // Compare checksums: SAP BPA API vs HANA DB
             compareChecksums(nCurrentWFLevel,aAPITaskHeaderChecksum,aHANADBTaskHeaderChecksum,true,"Task Header",sWorkflowInstanceId,sTaskInstanceId,"","TASK")            
         }
+
+        // Store normalized entry in DB with CREATE timestamp
+/*        let jsonArray = [];   
+        jsonArray.push(response);
+        jsonArray[0].createdInDbAt = sCreatedInDbAt
+        jsonArray[0].updatedInDbAt = sUpdatedInDbAt */
+        console.log("     UPSERT TSHeaderNormDB " + sTaskInstanceId + " to Raw DB: ", await UPSERT.into (TSHeaderNormDB, responseTasks[i]) )
+
 
         // CONTEXT
         let sPath = "/workflow/rest/v1/task-instances/"+sTaskInstanceId+"/context"
@@ -1443,7 +1451,7 @@ module.exports = cds.service.impl(async function() {
         return result
     });
 
-    
+
     // ********************************************************************************************
     // ********************************************************************************************
 
