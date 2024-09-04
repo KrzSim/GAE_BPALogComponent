@@ -1007,15 +1007,38 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
     }
 
     // *** Store normalized data entry in DB
+    const { WFExecutionLogsNormDB } = cds.entities('bpamon.db') 
     let k = 0;
     let jsonArray = [];   
     while (response[k]) {     
+//        if (response[k].id === "143628") {  // TODO: remove again
+/*            console.log("response k: ", response[k])    
+            console.log("subflow.workflowInstanceId: ", response[k].subflow.workflowInstanceId)
+            console.log("subflow.wfdef: ", response[k].subflow.workflowDefinitionId)
+            console.log("subflow.businessKey: ", response[k].subflow.businessKey)
+            console.log("  --------------- ")   */
+
+            if ((typeof response[k].subflow !== "undefined")) {
+                console.log("hello...")
+                response[k].subflowWorkflowInstanceId = response[k].subflow.workflowInstanceId
+                response[k].subflowWorkflowDefinitionId = response[k].subflow.workflowDefinitionId    
+                response[k].subflowBusinessKey = response[k].subflow.businessKey  
+                delete response[k].subflow
+            }
+
+/*                    jsonArray.push(response[k]);
+                    jsonArray[0].workflow_id = sWorkflowInstanceId 
+                    const sResult = await UPSERT.into (WFExecutionLogsNormDB).entries(jsonArray)
+                    console.log("     UPSERT WFExecutionLogsNormDB " + sWorkflowInstanceId + " to Norm DB - result: ", sResult )
+*/                
+//        }
         jsonArray.push(response[k]);
-        jsonArray[k].workflow_id = sWorkflowInstanceId
+        jsonArray[k].workflow_id = sWorkflowInstanceId 
+
         k++;
     }
+console.log("jsonArray: ", jsonArray)
 
-    const { WFExecutionLogsNormDB } = cds.entities('bpamon.db') 
     const sResult = await UPSERT.into (WFExecutionLogsNormDB).entries(jsonArray)
     console.log("     UPSERT WFExecutionLogsNormDB " + sWorkflowInstanceId + " to Norm DB - result: ", sResult )
 

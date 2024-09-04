@@ -20,16 +20,18 @@ Content-Type: application/json
 
 {
   "startDate" : "20240430051000",
-  "endDate"   : "20240430051959"
+  "endDate"   : "20240430051559",
+  "numberOfWorkflowLevels": 1  
 }
 
+# test intervals : "startDate" : "20240510000000" -> "20240511070000"
 ### INITIAL LOAD - PRELOAD FOR DELTA TEST - EXTERNAL - TESTCASE ?? - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
 Content-Type: application/json
 
 {
-  "startDate" : "20240510000000",
-  "endDate"   : "20240511070000"
+  "startDate" : "20240802020000",
+  "endDate"   : "20240805151959"
 }
 
 

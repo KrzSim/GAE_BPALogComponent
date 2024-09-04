@@ -116,7 +116,7 @@ entity WFContextNormDB { // TODO: challenge to normalize without adding custom f
   key workflow    : Association to WFHeaderNormDB;
 //  startEvent : String;
 //  custom: String;
-  orgRawResponse  : String;
+  orgRawResponse  : String(5000);
 }
 
 @open
@@ -131,7 +131,10 @@ entity WFExecutionLogsNormDB {
   activityId          : String;
   userId              : String;
   subject             : String;
-  subflow             : String;
+  subflow             : String(1000);
+  subflowWorkflowInstanceId   : String;
+  subflowWorkflowDefinitionId : String;
+  subflowBusinessKey          : String;
   recipientUsers      : array of String;  
   recipientGroups     : array of String;  
   initiatorId         : String;
