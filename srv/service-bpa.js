@@ -1019,11 +1019,33 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
             console.log("  --------------- ")   */
 
             if ((typeof response[k].subflow !== "undefined")) {
-                console.log("hello...")
                 response[k].subflowWorkflowInstanceId = response[k].subflow.workflowInstanceId
                 response[k].subflowWorkflowDefinitionId = response[k].subflow.workflowDefinitionId    
                 response[k].subflowBusinessKey = response[k].subflow.businessKey  
                 delete response[k].subflow
+            }
+            if ((typeof response[k].actionTask !== "undefined")) {
+                response[k].actionTaskActionIdentifier = response[k].actionTask.actionIdentifier
+                response[k].actionTaskDestination = response[k].actionTask.destination    
+                delete response[k].actionTask
+            }
+
+//  error_message, error_errorCode, error_logId,
+
+            if ((typeof response[k].error !== "undefined")) {
+console.log("response[k].error.message: ", response[k].error.message)
+console.log("response[k].error.errorCode: ", response[k].error.errorCode)
+console.log("response[k].error.logId: ", response[k].error.logId)
+                response[k].errorMessage = response[k].error.message
+                response[k].errorCode = response[k].error.errorCode
+                response[k].errorLogId = response[k].error.logId 
+                delete response[k].error
+            }
+
+            if ((typeof response[k].ruleService !== "undefined")) {
+                response[k].ruleServiceId = response[k].ruleService.id
+                response[k].ruleServiceVersion = response[k].ruleService.version
+                delete response[k].ruleService
             }
 
 /*                    jsonArray.push(response[k]);

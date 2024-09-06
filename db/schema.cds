@@ -135,6 +135,15 @@ entity WFExecutionLogsNormDB {
   subflowWorkflowInstanceId   : String;
   subflowWorkflowDefinitionId : String;
   subflowBusinessKey          : String;
+  runId                       : String;
+  retriesRemaining            : Int16;
+  errorMessage                : String(1000);
+  errorCode                   : String;
+  errorLogId                  : String;
+  actionTaskActionIdentifier  : String;  
+  actionTaskDestination       : String;  
+  ruleServiceId               : String;
+  ruleServiceVersion          : String;
   recipientUsers      : array of String;  
   recipientGroups     : array of String;  
   initiatorId         : String;

@@ -11,6 +11,7 @@ target/
 dist/
 
 resources/
+resources/jobexecutionlog.zip
 
 # Web IDE, App Studio
 .che/
