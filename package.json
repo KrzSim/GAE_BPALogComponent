@@ -23,7 +23,7 @@
     "@eslint/js": "^9.5.0",
     "@sap/cds-dk": "^7",
     "@sap/eslint-plugin-cds": "^2",
-    "@sap/ux-specification": "^1.120.16",
+    "@sap/ux-specification": "^1.124.0",
     "chai": "^4.4.0",
     "chai-as-promised": "^7.1.1",
     "chai-http": "^4.4.0",
@@ -48,7 +48,8 @@
     "watch-jobexecutionlog": "cds watch --open jobexecutionlog/webapp/index.html?sap-ui-xx-viewCache=false",
     "undeploy": "cf undeploy bpamon-cap --delete-services --delete-service-keys --delete-service-brokers",
     "build": "rimraf resources mta_archives && mbt build --mtar archive",
-    "deploy": "cf deploy mta_archives/archive.mtar --retries 1"
+    "deploy": "cf deploy mta_archives/archive.mtar --retries 1",
+    "watch-bpamon-fiori01": "cds watch --open bpamon-fiori01/webapp/index.html?sap-ui-xx-viewCache=false"
   },
   "cds": {
     "requires": {

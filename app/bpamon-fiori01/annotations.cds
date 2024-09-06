@@ -1,0 +1,1 @@
+using customBpaMonitor as service from '../../srv/service-bpa';

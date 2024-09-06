@@ -1,0 +1,20 @@
+<mvc:View controllerName="bpamonfiori01.controller.View1"
+    xmlns:mvc="sap.ui.core.mvc" displayBlock="true"
+    xmlns="sap.m">
+    <Page id="page" title="{i18n>title}">
+        <content>
+
+            <List
+                id="objList"
+                headerText="test"
+                class="sapUiResponsiveMargin"
+                width="auto"
+                items="{
+                    path : '>/WorkflowInstanceRawDB'
+                }"
+            >     
+                <Text id="text1" text="Test tekst" />
+            </List>     
+        </content>
+    </Page>
+</mvc:View>
