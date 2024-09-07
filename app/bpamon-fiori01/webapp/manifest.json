@@ -43,7 +43,7 @@
     }
   },
   "sap.ui5": {
-    "flexEnabled": true,
+    "flexEnabled": false,
     "dependencies": {
       "minUI5Version": "1.127.0",
       "libs": {
@@ -68,11 +68,12 @@
           "bundleName": "bpamonfiori01.i18n.i18n"
         }
       },
-      "": {
+      "srvModel": {
         "dataSource": "mainService",
         "preload": true,
         "settings": {
           "operationMode": "Server",
+          "synchronizationMode": "None",
           "autoExpandSelect": true,
           "earlyRequests": true
         }

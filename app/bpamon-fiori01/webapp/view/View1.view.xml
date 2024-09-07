@@ -10,10 +10,28 @@
                 class="sapUiResponsiveMargin"
                 width="auto"
                 items="{
-                    path : '>/WorkflowInstanceRawDB'
+                    path : 'srvModel>/WorkflowInstanceRawDB'
                 }"
             >     
-                <Text id="text1" text="Test tekst" />
+                <headerToolbar>
+                    <Toolbar>
+                        <Title text="{i18n>ListTitle}" />
+                        <ToolbarSpacer />
+                        <SearchField
+                            width="50%"
+                            search=".onFilterSpecial"
+                        />
+                    </Toolbar>
+                </headerToolbar>
+
+                <items>
+                    <StandardListItem
+                        title="{srvModel>id}"
+                        description="{srvModel>status}"
+                    >
+                    </StandardListItem>
+                </items>
+
             </List>     
         </content>
     </Page>
