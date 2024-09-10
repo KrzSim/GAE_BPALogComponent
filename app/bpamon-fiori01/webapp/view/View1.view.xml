@@ -10,7 +10,7 @@
                 class="sapUiResponsiveMargin"
                 width="auto"
                 items="{
-                    path : 'srvModel>/WorkflowInstanceRawDB'
+                    path : 'srvModel>/TaskHeaderNormDB'
                 }"
             >     
                 <headerToolbar>
@@ -26,8 +26,10 @@
 
                 <items>
                     <StandardListItem
-                        title="{srvModel>id}"
-                        description="{srvModel>status}"
+                        title="{srvModel>subject}"
+                        description="{srvModel>status} - created At: {srvModel>createdAt}"
+                        info="Parent WF: {srvModel>workflow/subject} - {srvModel>workflow/status}"
+
                     >
                     </StandardListItem>
                 </items>
