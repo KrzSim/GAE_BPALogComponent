@@ -29,7 +29,8 @@
                         title="{srvModel>subject}"
                         description="{srvModel>status} - created At: {srvModel>createdAt}"
                         info="Parent WF: {srvModel>workflow/subject} - {srvModel>workflow/status}"
-
+                type="Navigation"
+                press=".onPress" 
                     >
                     </StandardListItem>
                 </items>

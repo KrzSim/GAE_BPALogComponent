@@ -10,6 +10,14 @@ function (Controller,Filter,FilterOperator) {
         onInit: function () {
 
         },
+		onPress: function(oEvent) {
+			console.log("...onPress() pressed")
+
+			const oRouter = this.getOwnerComponent().getRouter();
+			console.log("oRouter: ",oRouter)
+			oRouter.navTo("Detail");
+
+		},
         onFilterSpecial: function(oEvent) {
             console.log("entered onFilterSpecial...")
 			var oModel = this.getOwnerComponent().getModel("srvModel");
@@ -39,30 +47,6 @@ function (Controller,Filter,FilterOperator) {
 				console.log("oActionContext: ",oActionContext.getObject());
 
 			}.bind(this));
-
-
-
-/*			function fnSuccessRead (oData, oResponse) {
-				console.log("..... read success callback: ");
-				console.log("      oData from callback: ", oData);
-				console.log("      oResponse: ", oResponse);                
-            }
-
-			function fnErrorRead (oError) {
-				console.log("  ..... read ERROR callback: ", oError);
-				console.log(oError.responseText);
-				var a = JSON.parse(oError.responseText);
-				var errDetails = a.error.innererror.errordetails; 
-				console.log(errDetails);
-			}
-
-//            var sPathSuffix = "/CustomerSet(CustomerId='" + sCustomerId + "',CompCode='" + sCompanyCode + "')/";
-            var sPathSuffix = "/WorkflowExecutionLogRawDB";
-
-			oModel.read(sPathSuffix, {
-				success: fnSuccessRead.bind(this),
-				error: fnErrorRead
-			}); */
 
         }
 

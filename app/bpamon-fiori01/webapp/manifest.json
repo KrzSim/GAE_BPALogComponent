@@ -90,8 +90,9 @@
       "config": {
         "routerClass": "sap.m.routing.Router",
         "viewType": "XML",
+        "type": "View",
         "async": true,
-        "viewPath": "bpamonfiori01.view",
+        "path": "bpamonfiori01.view",
         "controlAggregation": "pages",
         "controlId": "app",
         "clearControlAggregation": false
@@ -99,11 +100,16 @@
       "routes": [
         {
           "name": "RouteView1",
-          "pattern": ":?query:",
+          "pattern": "",
           "target": [
             "TargetView1"
           ]
-        }
+        },
+        {
+          "pattern": "Detail",
+          "name": "Detail",
+          "target": "Detail"
+        }        
       ],
       "targets": {
         "TargetView1": {
@@ -112,7 +118,11 @@
           "clearControlAggregation": false,
           "viewId": "View1",
           "viewName": "View1"
-        }
+        },
+        "Detail": {
+          "id": "Detail",
+          "name": "Detail"
+        }        
       }
     },
     "rootView": {
