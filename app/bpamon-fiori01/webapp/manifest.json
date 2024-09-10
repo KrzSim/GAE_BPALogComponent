@@ -106,7 +106,7 @@
           ]
         },
         {
-          "pattern": "Detail",
+          "pattern": "Detail/{id}",
           "name": "Detail",
           "target": "Detail"
         }        
