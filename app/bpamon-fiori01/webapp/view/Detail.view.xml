@@ -1,8 +1,23 @@
-<mvc:View
-	xmlns="sap.m"
+<mvc:View 
+    controllerName="bpamonfiori01.controller.Detail"
+    xmlns="sap.m"
 	xmlns:mvc="sap.ui.core.mvc">
 	<Page
 		title="{i18n>detailPageTitle}">
-		<ObjectHeader title="Detail view"/>
+		<!-- ObjectHeader 
+            binding="{srvModel>/TaskHeaderNormDB}"
+            intro="test"
+            title="Detail view" >
+        
+            <ObjectAttribute text="{srvModel>id}" />
+
+        </ObjectHeader-->
+
+		<ObjectHeader title="{srvModel>id}" intro="test">
+
+
+        </ObjectHeader>
+
+
 	</Page>
 </mvc:View>

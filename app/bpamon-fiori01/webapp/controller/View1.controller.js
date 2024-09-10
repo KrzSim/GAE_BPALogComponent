@@ -14,8 +14,12 @@ function (Controller,Filter,FilterOperator) {
 			console.log("...onPress() pressed")
 
 			const oRouter = this.getOwnerComponent().getRouter();
-			console.log("oRouter: ",oRouter)
-			oRouter.navTo("Detail");
+			var itemContext = oEvent.getSource().getBindingContext("srvModel");
+			console.log("itemContext: ", itemContext);
+			var taskId = itemContext.getProperty("id");
+			console.log("id from itemContext: ", taskId)
+
+			oRouter.navTo("Detail", { id: taskId });
 
 		},
         onFilterSpecial: function(oEvent) {
