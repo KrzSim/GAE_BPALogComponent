@@ -466,10 +466,10 @@ Content-Type: application/json
 # ******************** GET FROM NORMALIZED DB **************************
 
 ### TODO: Use this for NORM entities instead - Get stored DB Workflow Attributes expand - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$expand=attributes
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowHeaderNormDB?$expand=attributes
 
 ### TODO: Use this for NORM entities instead - Get stored DB Raw Workflow Context expand - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$expand=WFcontext
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowHeaderNormDB?$expand=WFcontext
 
 
 
@@ -483,7 +483,7 @@ Content-Type: application/json
 }
 
 
-******
+# ******
 
 ### Get stored DB Raw Task instances - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawDB
@@ -491,6 +491,20 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawDB
 ### Get stored DB Raw Task instances and referenced workflow instance - (GETLIST+EXPAND)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawDB?$expand=workflow
 
+
+# **** EXPAND TESTS
+
+### Get stored DB WF norm instances and referenced context instance - (GETLIST+EXPAND)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowHeaderNormDB?$expand=attributes
+
+
+
+### Get stored DB Raw WF Attributes and referenced workflow instance - (GETLIST+EXPAND)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesRawDB?$expand=workflow
+
+
+### Get stored DB Raw Task instances and referenced workflow instance - (GETLIST+EXPAND)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskHeaderNormDB?$expand=workflow
 
 
 

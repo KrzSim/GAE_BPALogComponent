@@ -169,7 +169,7 @@ entity TSHeaderNormDB {
     dueDate             : Timestamp;
     workflowInstanceId  : String;
     workflowDefinitionId: String; 
-    workflow : Association to WFHeaderRawDB; // on workflow.id = workflowInstanceId;
+    workflow : Association to WFHeaderNormDB; // on workflow.id = workflowInstanceId;
     recipientUsers : array of String;
     recipientGroups : array of String;
 }
