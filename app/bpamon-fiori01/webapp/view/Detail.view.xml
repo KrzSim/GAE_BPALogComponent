@@ -4,19 +4,19 @@
 	xmlns:mvc="sap.ui.core.mvc">
 	<Page
 		title="{i18n>detailPageTitle}">
-		<!-- ObjectHeader 
-            binding="{srvModel>/TaskHeaderNormDB}"
-            intro="test"
+		<ObjectHeader 
+            binding="{srvModel>/TaskHeaderNormDB('a0d77472-06b0-11ef-bff6-eeee0a856c2f')}"
+            intro="intro tekst"
             title="Detail view" >
         
-            <ObjectAttribute text="{srvModel>id}" />
-
-        </ObjectHeader-->
-
-		<ObjectHeader title="{srvModel>id}" intro="test">
-
+            <ObjectAttribute text="{ path: 'srvModel>id', targetType: 'any' }" />
+            <ObjectAttribute text="{ path: 'srvModel>status', targetType: 'any' }" />
+            <ObjectAttribute text="{ path: 'srvModel>subject', targetType: 'any' }" />
 
         </ObjectHeader>
+
+		<!--- ObjectHeader id="idObjectHeader" intro="introtest">
+        </ObjectHeader -->
 
 
 	</Page>

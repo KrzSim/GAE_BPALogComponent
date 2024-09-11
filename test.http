@@ -344,8 +344,10 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$coun
 
 
 ### Get SINGLE stored DB Raw Workflow instance - (GETDETAIL)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB('eb47d866-0ead-11ef-9664-eeee0a86b688')
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB/98593aa8-06b0-11ef-bce9-eeee0a809977/id
 
+
+# eb47d866-0ead-11ef-9664-eeee0a86b688 , 98593aa8-06b0-11ef-bce9-eeee0a809977
 
 ### Get stored DB Raw Workflow Context - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowContextRawDB?$count=true
@@ -490,6 +492,11 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawDB
 
 ### Get stored DB Raw Task instances and referenced workflow instance - (GETLIST+EXPAND)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawDB?$expand=workflow
+
+
+### Get stored DB NORM Task instance 
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskHeaderNormDB/a0d77472-06b0-11ef-bff6-eeee0a856c2f/id
+
 
 
 # **** EXPAND TESTS

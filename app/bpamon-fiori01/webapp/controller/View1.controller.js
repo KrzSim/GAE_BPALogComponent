@@ -45,13 +45,13 @@ function (Controller,Filter,FilterOperator) {
 
 
 			// test call of action - no parameters
-			const oActionODataContextBinding = oModel.bindContext("/recursiveFindAndTransferWFChildren(...)");
+/*			const oActionODataContextBinding = oModel.bindContext("/recursiveFindAndTransferWFChildren(...)");
 			oActionODataContextBinding.execute().then( function() {
 				var oActionContext = oActionODataContextBinding.getBoundContext();
 				console.log("oActionContext: ",oActionContext.getObject());
 
 			}.bind(this));
-
+*/
         }
 
 
