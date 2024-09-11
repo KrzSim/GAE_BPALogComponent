@@ -490,6 +490,10 @@ Content-Type: application/json
 ### Get stored DB Raw Task instances - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawDB
 
+### Get stored DB Raw Task instances - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskContextRawDB
+
+
 ### Get stored DB Raw Task instances and referenced workflow instance - (GETLIST+EXPAND)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawDB?$expand=workflow
 

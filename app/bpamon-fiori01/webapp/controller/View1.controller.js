@@ -15,11 +15,19 @@ function (Controller,Filter,FilterOperator) {
 
 			const oRouter = this.getOwnerComponent().getRouter();
 			var itemContext = oEvent.getSource().getBindingContext("srvModel");
-			console.log("itemContext: ", itemContext);
-			var taskId = itemContext.getProperty("id");
-			console.log("id from itemContext: ", taskId)
+			var sTaskId = itemContext.getProperty("id");
+			console.log("id from itemContext: ", sTaskId)
 
-			oRouter.navTo("Detail", { id: taskId });
+			//oRouter.navTo("Detail", { id: sTaskId });
+
+			var element = this.getView().byId("idMainObjectHeader")
+			console.log("element: ", element)
+
+			element.bindElement({
+				path: "/TaskHeaderNormDB('" + sTaskId + "')",
+				model: "srvModel"
+			}); 
+
 
 		},
         onFilterSpecial: function(oEvent) {

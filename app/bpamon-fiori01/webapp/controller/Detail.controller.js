@@ -20,25 +20,22 @@ function (Controller,Filter,FilterOperator) {
             var sIdPassed =  oEvent.getParameter("arguments").id
             console.log("argument id", sIdPassed)
 
-            // get oModel
-			//var oModel = this.getOwnerComponent().getModel("srvModel");
 
 // option A) bindElement
 
             var element = this.getView().byId("idObjectHeader")
             console.log("element: ", element)
 
-            //element.bindElement("srvModel>/WFHeaderNormDB");
-            //element.bindProperty("title", "id");
- 
-            //binding="{srvModel>/TaskHeaderNormDB('a0d77472-06b0-11ef-bff6-eeee0a856c2f')}"
-
             element.bindElement({
-                path: "/TaskHeaderNormDB('" + oEvent.getParameter("arguments").id + "')",
+                path: "/TaskContextRawDB('" + oEvent.getParameter("arguments").id + "')",
                 model: "srvModel"
             }); 
             //element.bindProperty("title", "{id}");
 
+            //element.bindElement("srvModel>/WFHeaderNormDB");
+ 
+            //binding="{srvModel>/TaskHeaderNormDB('a0d77472-06b0-11ef-bff6-eeee0a856c2f')}"
+//            path: "/TaskHeaderNormDB('" + oEvent.getParameter("arguments").id + "')",
 
 
             // -------------------------------------------------------------

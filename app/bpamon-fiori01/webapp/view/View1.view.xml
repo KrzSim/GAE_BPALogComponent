@@ -4,6 +4,8 @@
     <Page id="page" title="{i18n>title}">
         <content>
 
+<!--                     path : `srvModel>/TaskHeaderNormDB('a0d77472-06b0-11ef-bff6-eeee0a856c2f')
+ -->
             <List
                 id="objList"
                 headerText="test"
@@ -34,8 +36,23 @@
                     >
                     </StandardListItem>
                 </items>
-
             </List>     
+
+            <ObjectHeader id="idMainObjectHeader"
+                intro="intro tekst"
+                title="Detail view" >
+            
+                <!--ObjectAttribute text="{ path: 'srvModel>id', targetType: 'any' }" /-->
+                <!--ObjectAttribute text="{ path: 'srvModel>status', targetType: 'any' }" /-->
+                <!--ObjectAttribute text="{ path: 'srvModel>subject', targetType: 'any' }" /-->
+
+                <ObjectAttribute text="{ path: 'srvModel>id', targetType: 'any' }" />
+                <ObjectAttribute text="{ path: 'srvModel>subject', targetType: 'any' }" />
+
+                <ObjectAttribute text="{ path: 'srvModel>workflow/subject', targetType: 'any' }" />
+
+            </ObjectHeader>
+
         </content>
     </Page>
 </mvc:View>
