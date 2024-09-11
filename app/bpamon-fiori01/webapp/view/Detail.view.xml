@@ -4,7 +4,7 @@
 	xmlns:mvc="sap.ui.core.mvc">
 	<Page
 		title="{i18n>detailPageTitle}">
-		<ObjectHeader 
+		<ObjectHeader id="idObjectHeader"
             binding="{srvModel>/TaskHeaderNormDB('a0d77472-06b0-11ef-bff6-eeee0a856c2f')}"
             intro="intro tekst"
             title="Detail view" >

@@ -21,7 +21,7 @@ function (Controller,Filter,FilterOperator) {
             console.log("argument id", sIdPassed)
 
             // get oModel
-			var oModel = this.getOwnerComponent().getModel("srvModel");
+			//var oModel = this.getOwnerComponent().getModel("srvModel");
 
 // option A) bindElement
 
@@ -30,14 +30,18 @@ function (Controller,Filter,FilterOperator) {
 
             //element.bindElement("srvModel>/WFHeaderNormDB");
             //element.bindProperty("title", "id");
+ 
+            //binding="{srvModel>/TaskHeaderNormDB('a0d77472-06b0-11ef-bff6-eeee0a856c2f')}"
 
             element.bindElement({
-                path: "/TaskHeaderNormDB/" + oEvent.getParameter("arguments").id,
+                path: "/TaskHeaderNormDB('" + oEvent.getParameter("arguments").id + "')",
                 model: "srvModel"
             }); 
-            element.bindProperty("title", "{id}");
+            //element.bindProperty("title", "{id}");
 
 
+
+            // -------------------------------------------------------------
             //            element.setBindingContext
 
 //            element.bindElement({
@@ -47,7 +51,6 @@ function (Controller,Filter,FilterOperator) {
 /*            element.bindElement({
                 path: "srvModel>/WorkflowInstanceRawDB/98593aa8-06b0-11ef-bce9-eeee0a809977"
             });   */
-
 
 
 
