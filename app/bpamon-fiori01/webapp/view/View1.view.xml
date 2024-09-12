@@ -26,6 +26,8 @@
                     </Toolbar>
                 </headerToolbar>
 
+<!--                          info="Parent WF: {srvModel>workflow/subject} - {srvModel>workflow/status}"
+ -->
                 <items>
                     <StandardListItem
                         title="{srvModel>subject}"
@@ -38,6 +40,8 @@
                 </items>
             </List>     
 
+<!--                  <ObjectAttribute text="{ path: 'srvModel>workflow/subject', targetType: 'any' }" />
+  --> 
             <ObjectHeader id="idMainObjectHeader"
                 intro="intro tekst"
                 title="Detail view" >
@@ -48,7 +52,6 @@
 
                 <ObjectAttribute text="{ path: 'srvModel>id', targetType: 'any' }" />
                 <ObjectAttribute text="{ path: 'srvModel>subject', targetType: 'any' }" />
-
                 <ObjectAttribute text="{ path: 'srvModel>workflow/subject', targetType: 'any' }" />
 
             </ObjectHeader>

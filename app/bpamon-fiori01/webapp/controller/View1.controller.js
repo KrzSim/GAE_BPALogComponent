@@ -52,6 +52,7 @@ function (Controller,Filter,FilterOperator) {
 			//alert("sQuery: " + sQuery);
 
 
+			// THIS WORKS, but commented out for now. 
 			// test call of action - no parameters
 /*			const oActionODataContextBinding = oModel.bindContext("/recursiveFindAndTransferWFChildren(...)");
 			oActionODataContextBinding.execute().then( function() {

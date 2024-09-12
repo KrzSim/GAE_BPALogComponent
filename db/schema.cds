@@ -175,11 +175,15 @@ entity TSHeaderNormDB {
 }
 
 
-/*
+
 entity TaskContextNormDB {
 // TODO: ...
+  key id                    : String;
+  previousApproverComments  : array of String;
+  document                  : array of String;
+  openDocumentSAPWebGUILink : String(500);
 }
-*/
+
 
 
 
