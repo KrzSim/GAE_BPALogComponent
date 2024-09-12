@@ -176,11 +176,21 @@ entity TSHeaderNormDB {
 
 
 
-entity TaskContextNormDB {
-// TODO: ...
+entity TSContextNormDB {
+// TODO: should we refine this even more? entering all fields name for document and comments?
   key id                    : String;
-  previousApproverComments  : array of String;
-  document                  : array of String;
+//  previousApproverComments  : array of String;
+//  document                  : array of String;
+  prevApprComment_approver  : String;
+  prevApprComment_comment   : String;
+  prevApprComment_date      : String;
+
+  document_area             : String;
+  document_createdBy        : String;
+  document_date             : String;
+  document_ID               : String;
+  document_type             : String;
+
   openDocumentSAPWebGUILink : String(500);
 }
 

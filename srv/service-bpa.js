@@ -673,12 +673,11 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,b
   //  console.log(stringWithSpaces + "TASKS FOUND for Workflow: " + sWorkflowInstanceId)
   
     // ------ WRITE TO DB ------ 
-    const { TSHeaderRawDB, TSContextRawDB, TSAttributesRawDB, TSHeaderNormDB } = cds.entities('bpamon.db') 
+    const { TSHeaderRawDB, TSContextRawDB, TSAttributesRawDB, TSHeaderNormDB, TSContextNormDB } = cds.entities('bpamon.db') 
 
     let i = 0;
     while (responseTasks[i]) {
         // For each task transfer header, Context, attributes
-//        console.log(" "); console.log(" tasks loop i: " + i + " - responseTasks[i]: ", responseTasks[i])
 //        if (bDetailedLog === true) { console.log(" task header response: ", responseTasks[i]) }
 
         let sTaskInstanceId = responseTasks[i].id
@@ -699,9 +698,6 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,b
             const aHANADBTaskHeaderJson = await loadTaskHeaderHANADBJsonData(req,bpa_api,sTaskInstanceId)
             const aHANADBTaskHeaderChecksum = calcChecksum(aHANADBTaskHeaderJson)
             
-/*            console.log("aAPITaskHeaderChecksum    :", aAPITaskHeaderChecksum)
-            console.log("aHANADBTaskHeaderChecksum :", aHANADBTaskHeaderChecksum)
-            console.log("aHANADBTaskHeaderJson: ", aHANADBTaskHeaderJson)  */
             // Compare checksums: SAP BPA API vs HANA DB
             compareChecksums(nCurrentWFLevel,aAPITaskHeaderChecksum,aHANADBTaskHeaderChecksum,true,"Task Header",sWorkflowInstanceId,sTaskInstanceId,"","TASK")            
         }
@@ -712,10 +708,9 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,b
         jsonArray[0].createdInDbAt = sCreatedInDbAt
         jsonArray[0].updatedInDbAt = sUpdatedInDbAt */
         responseTasks[i].workflow_id = sWorkflowInstanceId
-        console.log("     UPSERT TSHeaderNormDB " + sTaskInstanceId + " to Raw DB: ", await UPSERT.into (TSHeaderNormDB, responseTasks[i]) )
+        console.log("     UPSERT TSHeaderNormDB " + sTaskInstanceId + " to NORM DB: ", await UPSERT.into (TSHeaderNormDB, responseTasks[i]) )
 
-
-        // CONTEXT
+        // *** TASK CONTEXT ***
         let sPath = "/workflow/rest/v1/task-instances/"+sTaskInstanceId+"/context"
         let responseContext = await callGetBpaApi(req,bpa_api,sPath)
 //        if (bDetailedLog === true) { console.log(" task context response: ", responseContext) }
@@ -730,22 +725,64 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,b
         const resultContext = await UPSERT.into (TSContextRawDB, [wrappedJson])  // result = 
         //console.log("     UPSERT TSContextRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", resultContext)
 
+console.log("Header wrappedJson: ", wrappedJson)
+
         if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
             const aAPITaskContextChecksum = calcChecksum(responseContext)
             const aHANADBTaskContextJson = await loadTaskContextHANADBJsonData(req,bpa_api,sTaskInstanceId)
             const aHANADBTaskContextChecksum = calcChecksum(aHANADBTaskContextJson)
 
-/*            console.log("API task context: ", responseContext)
-            console.log("aHANADBTaskContextJson: ", aHANADBTaskContextJson)
-
-            console.log("aAPITaskContextChecksum    :", aAPITaskContextChecksum)
-            console.log("aHANADBTaskContextChecksum :", aHANADBTaskContextChecksum)  */
             // Compare checksums: SAP BPA API vs HANA DB
             compareChecksums(nCurrentWFLevel,aAPITaskContextChecksum,aHANADBTaskContextChecksum,true,"Task Context",sWorkflowInstanceId,sTaskInstanceId,"","TASK")            
         }
-        
+
+        //             previousApproverComments: responseContext.previousApproverComments,
+
+
+        console.log("Context responseContext: ", responseContext)
+        console.log("Context responseContext.previousApproverComments[0]: ", responseContext.previousApproverComments[0])
+
+
+        //var arr = [ {"id":"10", "class": "child-of-9"}, {"id":"11", "class": "child-of-10"}];
+        let aPrevComments = []
+        for (var index = 0; i < responseContext.previousApproverComments.length; i++){
+          console.log("array index: " + index);
+          var obj = responseContext.previousApproverComments[index];
+          for (var key in obj){
+            var value = obj[key];
+            aPrevComments.push(value)
+            console.log(key + ": " + value);
+          }
+        }
+
+/*        wrappedJson = {
+            id: sTaskInstanceId,
+            previousApproverComments: aPrevComments,
+            document: ["documenttest"],
+            openDocumentSAPWebGUILink: responseContext.openDocumentSAPWebGUILink.link
+        } */
+
+// TODO: Check if date field name is date_1 or dateAndTime and map accordingly
+            wrappedJson = {
+                id: sTaskInstanceId,
+                prevApprComment_approver:   responseContext.previousApproverComments[0].approver,
+                prevApprComment_comment:    responseContext.previousApproverComments[0].comment,
+                prevApprComment_date:       responseContext.previousApproverComments[0].date_1, //dateAndTime,
+                document_area:              responseContext.document[0].area,
+                document_createdBy:         responseContext.document[0].createdBy,
+                document_date:              responseContext.document[0].date,
+                document_ID:                responseContext.document[0].documentID,
+                document_type:              responseContext.document[0]._type,
+                openDocumentSAPWebGUILink: responseContext.openDocumentSAPWebGUILink.link
+        }
+       
+        console.log("Context wrappedJson: ", wrappedJson)
+        console.log("     UPSERT TSContextNormDB " + sTaskInstanceId + " to NORM DB: ", await UPSERT.into (TSContextNormDB, wrappedJson) )
+
+
+
 // TODO: ACTIVATED AGAIN - SKIPPED TASK ATTRIBUTES
-        // ATTRIBUTES
+        // *** TASK ATTRIBUTES ***
         sPath = "/workflow/rest/v1/task-instances/"+sTaskInstanceId+"/attributes"
         let responseAttributes = await callGetBpaApi(req,bpa_api,sPath)
         if (bDetailedLog === true) { console.log(" task attributes response: ", responseAttributes) }
@@ -1011,12 +1048,6 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
     let k = 0;
     let jsonArray = [];   
     while (response[k]) {     
-//        if (response[k].id === "143628") {  // TODO: remove again
-/*            console.log("response k: ", response[k])    
-            console.log("subflow.workflowInstanceId: ", response[k].subflow.workflowInstanceId)
-            console.log("subflow.wfdef: ", response[k].subflow.workflowDefinitionId)
-            console.log("subflow.businessKey: ", response[k].subflow.businessKey)
-            console.log("  --------------- ")   */
 
             if ((typeof response[k].subflow !== "undefined")) {
                 response[k].subflowWorkflowInstanceId = response[k].subflow.workflowInstanceId
@@ -1030,12 +1061,8 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
                 delete response[k].actionTask
             }
 
-//  error_message, error_errorCode, error_logId,
-
+            //  error_message, error_errorCode, error_logId,
             if ((typeof response[k].error !== "undefined")) {
-console.log("response[k].error.message: ", response[k].error.message)
-console.log("response[k].error.errorCode: ", response[k].error.errorCode)
-console.log("response[k].error.logId: ", response[k].error.logId)
                 response[k].errorMessage = response[k].error.message
                 response[k].errorCode = response[k].error.errorCode
                 response[k].errorLogId = response[k].error.logId 

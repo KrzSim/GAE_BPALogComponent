@@ -10,6 +10,9 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogNormDB?
 ### Get locally stored DB NORM Task Headers - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskHeaderNormDB?$count=true
 
+### Get locally stored DB NORM Task Context - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskContextNormDB?$count=true
+
 
 # ******************************************************
 # ***************   NORMALIZATION TESTS   **************
