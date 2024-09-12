@@ -169,17 +169,21 @@ entity TSHeaderNormDB {
     dueDate             : Timestamp;
     workflowInstanceId  : String;
     workflowDefinitionId: String; 
-    workflow : Association to WFHeaderRawDB; // on workflow.id = workflowInstanceId;
+    workflow : Association to WFHeaderNormDB; // on workflow.id = workflowInstanceId;
     recipientUsers : array of String;
     recipientGroups : array of String;
 }
 
 
-/*
+
 entity TaskContextNormDB {
 // TODO: ...
+  key id                    : String;
+  previousApproverComments  : array of String;
+  document                  : array of String;
+  openDocumentSAPWebGUILink : String(500);
 }
-*/
+
 
 
 

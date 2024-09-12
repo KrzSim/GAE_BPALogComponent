@@ -669,7 +669,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,b
 //        console.log(stringWithSpaces + "-> NO TASKS FOUND for Workflow: " + sWorkflowInstanceId)
         return 
     } 
-  //  console.log("  ")
+
   //  console.log(stringWithSpaces + "TASKS FOUND for Workflow: " + sWorkflowInstanceId)
   
     // ------ WRITE TO DB ------ 
@@ -1059,7 +1059,7 @@ console.log("response[k].error.logId: ", response[k].error.logId)
 
         k++;
     }
-console.log("jsonArray: ", jsonArray)
+//console.log("jsonArray: ", jsonArray)
 
     const sResult = await UPSERT.into (WFExecutionLogsNormDB).entries(jsonArray)
     console.log("     UPSERT WFExecutionLogsNormDB " + sWorkflowInstanceId + " to Norm DB - result: ", sResult )
