@@ -51,9 +51,20 @@ function (Controller,Filter,FilterOperator) {
 			}
 			//alert("sQuery: " + sQuery);
 
+			// calling Action with PARAMETERS
+			const oActionODataContextBinding = oModel.bindContext("/deltaLoadSingleWorkflow(...)");
+			const sSubWorkflowId = "9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6"
+			oActionODataContextBinding.setParameter("subWorkflowId", sSubWorkflowId)
 
-			// THIS WORKS, but commented out for now. 
-			// test call of action - no parameters
+			oActionODataContextBinding.execute().then( function() {
+				var oActionContext = oActionODataContextBinding.getBoundContext();
+				console.log("oActionContext: ",oActionContext.getObject());
+				alert(oActionContext.getObject().value);
+			}.bind(this));
+
+
+			// THIS WORKS, but uses NO input params. commented out for now. 
+			// test call of action - NO PARAMETERS
 /*			const oActionODataContextBinding = oModel.bindContext("/recursiveFindAndTransferWFChildren(...)");
 			oActionODataContextBinding.execute().then( function() {
 				var oActionContext = oActionODataContextBinding.getBoundContext();

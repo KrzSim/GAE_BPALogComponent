@@ -725,7 +725,6 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,b
         const resultContext = await UPSERT.into (TSContextRawDB, [wrappedJson])  // result = 
         //console.log("     UPSERT TSContextRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", resultContext)
 
-console.log("Header wrappedJson: ", wrappedJson)
 
         if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
             const aAPITaskContextChecksum = calcChecksum(responseContext)
@@ -736,47 +735,30 @@ console.log("Header wrappedJson: ", wrappedJson)
             compareChecksums(nCurrentWFLevel,aAPITaskContextChecksum,aHANADBTaskContextChecksum,true,"Task Context",sWorkflowInstanceId,sTaskInstanceId,"","TASK")            
         }
 
-        //             previousApproverComments: responseContext.previousApproverComments,
-
-
-        console.log("Context responseContext: ", responseContext)
-        console.log("Context responseContext.previousApproverComments[0]: ", responseContext.previousApproverComments[0])
-
-
-        //var arr = [ {"id":"10", "class": "child-of-9"}, {"id":"11", "class": "child-of-10"}];
-        let aPrevComments = []
-        for (var index = 0; i < responseContext.previousApproverComments.length; i++){
-          console.log("array index: " + index);
+        let sDocumentDateFetched = null
+        for (var index = 0; index < responseContext.previousApproverComments.length; index++){
           var obj = responseContext.previousApproverComments[index];
           for (var key in obj){
-            var value = obj[key];
-            aPrevComments.push(value)
-            console.log(key + ": " + value);
+            if (key.includes("date")) { // dynamically handles both date_1 and dateAndTime fields 
+                sDocumentDateFetched = obj[key]
+//                console.log("date key: " + key + " , value: " + sDocumentDateFetched)
+            }
           }
-        }
+        }  
 
-/*        wrappedJson = {
-            id: sTaskInstanceId,
-            previousApproverComments: aPrevComments,
-            document: ["documenttest"],
-            openDocumentSAPWebGUILink: responseContext.openDocumentSAPWebGUILink.link
-        } */
-
-// TODO: Check if date field name is date_1 or dateAndTime and map accordingly
-            wrappedJson = {
-                id: sTaskInstanceId,
+        wrappedJson = {
+                task_id: sTaskInstanceId,
                 prevApprComment_approver:   responseContext.previousApproverComments[0].approver,
                 prevApprComment_comment:    responseContext.previousApproverComments[0].comment,
-                prevApprComment_date:       responseContext.previousApproverComments[0].date_1, //dateAndTime,
+                prevApprComment_date:       sDocumentDateFetched, // date_1 or dateAndTime,
                 document_area:              responseContext.document[0].area,
                 document_createdBy:         responseContext.document[0].createdBy,
                 document_date:              responseContext.document[0].date,
                 document_ID:                responseContext.document[0].documentID,
                 document_type:              responseContext.document[0]._type,
-                openDocumentSAPWebGUILink: responseContext.openDocumentSAPWebGUILink.link
+                openDocumentSAPWebGUILink:  responseContext.openDocumentSAPWebGUILink.link
         }
        
-        console.log("Context wrappedJson: ", wrappedJson)
         console.log("     UPSERT TSContextNormDB " + sTaskInstanceId + " to NORM DB: ", await UPSERT.into (TSContextNormDB, wrappedJson) )
 
 
@@ -824,8 +806,7 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
     let sUpdatedInDbAt = null
 
     // ------ WRITE TO DB ------ 
-    const { WFHeaderRawDB } = cds.entities('bpamon.db') 
-    const { WFHeaderNormDB } = cds.entities('bpamon.db') 
+    const { WFHeaderRawDB, WFHeaderNormDB } = cds.entities('bpamon.db') 
     let wrappedJson = {}
 
     if (bOnlyUpdate) {  // UPDATE scenario
@@ -891,7 +872,7 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
         return 
     } 
 
-    const { WFAttributesRawDB } = cds.entities('bpamon.db') 
+    const { WFAttributesRawDB, WFAttributesNormDB } = cds.entities('bpamon.db') 
     let wrappedJsonAttributes = {
         workflow_id     : sWorkflowInstanceId,
         counter         : 0,
@@ -910,6 +891,29 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
         // Compare checksums: SAP BPA API vs HANA DB
         compareChecksums(nCurrentWFLevel,aAPIWfAttrChecksum,aHANADBWfAttrChecksum,true,"WF Attributes",sWorkflowInstanceId,"","","WFATTRIBUTES")
     }
+    
+
+    let sType = null; let sAreaCode = null; let sCreatedBy = null; let sBusinessKey = null
+    for (var index = 0; index < sWFAttributes.length; index++) {
+        if (sWFAttributes[index].id === "type") { sType = sWFAttributes[index].value }
+        if (sWFAttributes[index].id === "areacode") { sAreaCode = sWFAttributes[index].value }
+        if (sWFAttributes[index].id === "createdby") { sCreatedBy = sWFAttributes[index].value }
+        if (sWFAttributes[index].id === "businesskey") { sBusinessKey = sWFAttributes[index].value }
+    }
+
+    wrappedWFAttributesJson = {
+        workflow_id : sWorkflowInstanceId,
+        type        : sType,
+        areaCode    : sAreaCode,
+        createdBy   : sCreatedBy,
+        businessKey : sBusinessKey
+    }
+    
+    let jsonArray = [];   
+    jsonArray.push(wrappedWFAttributesJson);
+    jsonArray[0].createdInDbAt = sCreatedInDbAt
+    jsonArray[0].updatedInDbAt = sUpdatedInDbAt
+    console.log("     UPSERT WFAttributesNormDB " + sWorkflowInstanceId + " to Raw DB: ", await UPSERT.into (WFAttributesNormDB, jsonArray) )
 
     return 0
 } 

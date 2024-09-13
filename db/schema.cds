@@ -95,20 +95,23 @@ entity WFHeaderNormDB {
     startedBy           : String; 
     completedAt         : String; // null or timestamp "2024-04-15T08:29:29.386Z" 
     startedAt           : String; // "2024-04-15T08:29:29.386Z"
-    createdInDbAt     : Timestamp;
-    updatedInDbAt     : Timestamp;
+    createdInDbAt       : Timestamp;
+    updatedInDbAt       : Timestamp;
     environmentId       : String;
-    attributes          : Association to many WFAttributesNormDB on attributes.workflow = $self;     
+    attributes          : Association to WFAttributesNormDB on attributes.workflow = $self;     
     WFcontext           : Association to WFContextNormDB on WFcontext.workflow = $self; 
     executionLog        : Association to many WFExecutionLogsNormDB on executionLog.workflow = $self;   
 }
 
 entity WFAttributesNormDB {
     key workflow  : Association to WFHeaderNormDB;
-    key id      : String(36);
-    label       : String;
-    type        : String;
-    value       : String;
+    //key id        : String(36);
+    type          : String;
+    areaCode      : String;
+    createdBy     : String;
+    businessKey   : String;
+    createdInDbAt : Timestamp;
+    updatedInDbAt : Timestamp;    
 }
 
 entity WFContextNormDB { // TODO: challenge to normalize without adding custom fields directly, maybe som Key-value pair
@@ -122,7 +125,7 @@ entity WFContextNormDB { // TODO: challenge to normalize without adding custom f
 @open
 entity WFExecutionLogsNormDB {
   key workflow        : Association to WFHeaderNormDB;
-  key id              : String(36);
+  key id              : String(36); // Each execution log has its own id, different from WF Header id
   type                : String;
   timestamp           : String;
   referenceInstanceId : String;
@@ -169,18 +172,16 @@ entity TSHeaderNormDB {
     dueDate             : Timestamp;
     workflowInstanceId  : String;
     workflowDefinitionId: String; 
-    workflow : Association to WFHeaderNormDB; // on workflow.id = workflowInstanceId;
+    workflow            : Association to WFHeaderNormDB; // on workflow.id = workflowInstanceId;
+    TScontext           : Association to TSContextNormDB on TScontext.task = $self; 
     recipientUsers : array of String;
     recipientGroups : array of String;
 }
 
 
-
 entity TSContextNormDB {
-// TODO: should we refine this even more? entering all fields name for document and comments?
-  key id                    : String;
-//  previousApproverComments  : array of String;
-//  document                  : array of String;
+  key task  : Association to TSHeaderNormDB;  
+
   prevApprComment_approver  : String;
   prevApprComment_comment   : String;
   prevApprComment_date      : String;
@@ -193,7 +194,6 @@ entity TSContextNormDB {
 
   openDocumentSAPWebGUILink : String(500);
 }
-
 
 
 
