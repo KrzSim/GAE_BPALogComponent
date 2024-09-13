@@ -928,7 +928,7 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
     // Write length information
     //console.log("  ------> CONTEXT LOG JSON.stringify(response).length: <------", JSON.stringify(response).length);
 
-    const { WFContextRawDB } = cds.entities('bpamon.db') 
+    const { WFContextRawDB, WFContextNormDB } = cds.entities('bpamon.db') 
     const nChunkSize = 5000
     let remainingResponseLength = JSON.stringify(response).length
     let splitResponse = JSON.stringify(response).match(/(.{1,5000})/g)
@@ -988,6 +988,51 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
         compareChecksums(nCurrentWFLevel,aAPIWfContextChecksum,aHANADBWfContextChecksum,true,"WF Context",sWorkflowInstanceId,"","","WFCONTEXT")
 
     }
+
+    // TODO: Map to WFContextNormDB
+console.log("response: ", response)
+
+    let sStartEvent = response.startEvent
+/*    console.log("WF context startevent.rulestype1: ", sStartEvent.rulestype1)
+    console.log("WF context startevent.rulestype2: ", sStartEvent.rulestype2)
+    console.log("WF context startevent.rulestype3: ", sStartEvent.rulestype3) */
+    let sRulesType1 = null; let sRulesType2 = null; let sRulesType3 = null; 
+
+    if (typeof sStartEvent.rulestype1 !== "undefined") {
+        sRulesType1 = sStartEvent.rulestype1 
+    }
+    if (typeof sStartEvent.rulestype2 !== "undefined") {
+        sRulesType2 = sStartEvent.rulestype2
+        sRulesType2ApproverGroup1 = sStartEvent.rulestype2.ApproverGroup1
+        sRulesType2ApproverGroup1Mail = sStartEvent.rulestype2.ApproverGroup1Mail
+    }
+    if (typeof sStartEvent.rulestype3 !== "undefined") {
+        sRulesType3 = sStartEvent.rulestype3
+        bRulesType3IceApproval = sStartEvent.rulestype3.IceApproval
+    }
+
+    let wrappedWFContextJson = {
+        workflow_id                     : sWorkflowInstanceId,
+        rulesType1                      : sRulesType1,
+        rulesType2                      : sRulesType2,
+        rulesType2_ApproverGroup1       : sRulesType2ApproverGroup1,
+        rulesType2_ApproverGroup1Mail   : sRulesType2ApproverGroup1Mail,
+        rulesType3                      : sRulesType3,
+        rulesType3_IceApproval          : bRulesType3IceApproval
+    }
+
+    if ((sRulesType1 !== null) || (sRulesType2 !== null) || (sRulesType3 !== null)) console.log("wrappedWFContextJson: ", wrappedWFContextJson)
+    //console.log("wrappedWFContextJson: ", wrappedWFContextJson)
+    let sCreatedInDbAt = null
+    let sUpdatedInDbAt = null
+    sCreatedInDbAt = req.timestamp
+    sUpdatedInDbAt = null    
+
+    let jsonArray = [];   
+    jsonArray.push(wrappedWFContextJson);
+    jsonArray[0].createdInDbAt = sCreatedInDbAt
+    jsonArray[0].updatedInDbAt = sUpdatedInDbAt
+    console.log("     UPSERT WFContextNormDB " + sWorkflowInstanceId + " to NORM DB: ", await UPSERT.into (WFContextNormDB, jsonArray) )
 
     return 0
 }

@@ -117,9 +117,16 @@ entity WFAttributesNormDB {
 entity WFContextNormDB { // TODO: challenge to normalize without adding custom fields directly, maybe som Key-value pair
   //key id        : String;
   key workflow    : Association to WFHeaderNormDB;
+  rulesType1      : String;
+  rulesType2      : String;
+  rulesType2_ApproverGroup1 : String;
+  rulesType2_ApproverGroup1Mail : String;
+  rulesType3      : String;
+  rulesType3_IceApproval : Boolean;
+  createdInDbAt : Timestamp;
+  updatedInDbAt : Timestamp;    
 //  startEvent : String;
 //  custom: String;
-  orgRawResponse  : String(5000);
 }
 
 @open
