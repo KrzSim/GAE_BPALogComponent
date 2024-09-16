@@ -242,14 +242,8 @@ const storeWorkflowLoadLogEntry = async (req,sStartDateTime,sEndDateTime,sLoadTy
     // save entry for last INITIAL LOAD completed
     const currentDate = new Date();
     const sCreatedInDbAtTimestamp = currentDate.getTime();
-
-/*    console.log("storeWorkflowLoadLogEntry() - sStartDateTime: ",sStartDateTime)
-    console.log("storeWorkflowLoadLogEntry() - sEndDateTime: ",sEndDateTime)*/
     sTimestampStartDateTime = await convertDateTimeToTimestamp(sStartDateTime)
     sTimestampEndDateTime = await convertDateTimeToTimestamp(sEndDateTime)
-
-/*    console.log("storeWorkflowLoadLogEntry() - sTimestampStartDateTime: ",sTimestampStartDateTime)
-    console.log("storeWorkflowLoadLogEntry() - sTimestampEndDateTime: ",sTimestampEndDateTime)*/
 
     let sLoadTypeDesc = ""
     if (sLoadType === "I") { sLoadTypeDesc = "INITIAL" } else { sLoadTypeDesc = "DELTA" }
@@ -271,7 +265,6 @@ const storeWorkflowLoadLogEntry = async (req,sStartDateTime,sEndDateTime,sLoadTy
     const { LoadLogging } = cds.entities('bpamon.db') 
     const result = await INSERT.into (LoadLogging, [wrappedJson])    
 //    console.log("  INSERT.into (LoadLogging...) result: ", result)
-
 }
 
 const fetchLastNewWorkflowLoadDateTime = async () => {
@@ -762,7 +755,6 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,b
         console.log("     UPSERT TSContextNormDB " + sTaskInstanceId + " to NORM DB: ", await UPSERT.into (TSContextNormDB, wrappedJson) )
 
 
-
 // TODO: ACTIVATED AGAIN - SKIPPED TASK ATTRIBUTES
         // *** TASK ATTRIBUTES ***
         sPath = "/workflow/rest/v1/task-instances/"+sTaskInstanceId+"/attributes"
@@ -993,32 +985,59 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
 console.log("response: ", response)
 
     let sStartEvent = response.startEvent
-/*    console.log("WF context startevent.rulestype1: ", sStartEvent.rulestype1)
-    console.log("WF context startevent.rulestype2: ", sStartEvent.rulestype2)
-    console.log("WF context startevent.rulestype3: ", sStartEvent.rulestype3) */
     let sRulesType1 = null; let sRulesType2 = null; let sRulesType3 = null; 
+    let sBusinessKey = null;
+    let sDocumentDetailsType = null; let sDocumentDetailsCreatedBy = null; let sDocumentDetailsCreatedByUserType = null; let sDocumentDetailsDocumentId = null; 
+    let sDocumentDetailsAreaCode = null; let sDocumentDetailsAreaDescr = null; let sDocumentDetailsDate = null; 
+
+//    if (typeof sStartEvent.processdetails.BusinessKey !== "undefined") {
+    if (typeof sStartEvent.processdetails !== "undefined") {
+        sBusinessKey = sStartEvent.processdetails.BusinessKey
+    }
 
     if (typeof sStartEvent.rulestype1 !== "undefined") {
-        sRulesType1 = sStartEvent.rulestype1 
+        //sRulesType1 = sStartEvent.rulestype1 
+        sRulesType1ApproverType = sStartEvent.rulestype1.ApproverType  
+        sRulesType1Approver = sStartEvent.rulestype1.Approver
     }
     if (typeof sStartEvent.rulestype2 !== "undefined") {
-        sRulesType2 = sStartEvent.rulestype2
+        //sRulesType2 = sStartEvent.rulestype2
         sRulesType2ApproverGroup1 = sStartEvent.rulestype2.ApproverGroup1
         sRulesType2ApproverGroup1Mail = sStartEvent.rulestype2.ApproverGroup1Mail
     }
     if (typeof sStartEvent.rulestype3 !== "undefined") {
-        sRulesType3 = sStartEvent.rulestype3
+        //sRulesType3 = sStartEvent.rulestype3
         bRulesType3IceApproval = sStartEvent.rulestype3.IceApproval
     }
 
+    if (typeof sStartEvent.documentdetails !== "undefined") {
+        sDocumentDetailsType = sStartEvent.documentdetails.Type 
+        sDocumentDetailsCreatedBy  = sStartEvent.documentdetails.CreatedBy
+        sDocumentDetailsDocumentId = sStartEvent.documentdetails.DocumentId
+        sDocumentDetailsAreaCode = sStartEvent.documentdetails.AreaCode
+        sDocumentDetailsAreaDescr = sStartEvent.documentdetails.AreaDescr
+        sDocumentDetailsCreatedByUserType = sStartEvent.documentdetails.CreatedByUserType 
+        sDocumentDetailsDate = sStartEvent.documentdetails.Date
+    }
+
     let wrappedWFContextJson = {
-        workflow_id                     : sWorkflowInstanceId,
-        rulesType1                      : sRulesType1,
-        rulesType2                      : sRulesType2,
-        rulesType2_ApproverGroup1       : sRulesType2ApproverGroup1,
-        rulesType2_ApproverGroup1Mail   : sRulesType2ApproverGroup1Mail,
-        rulesType3                      : sRulesType3,
-        rulesType3_IceApproval          : bRulesType3IceApproval
+        workflow_id                         : sWorkflowInstanceId,
+        se_processDetails_BusinessKey          : sBusinessKey,
+        //se_rulesType1                          : sRulesType1,
+        se_rulesType1_ApproverType             : sRulesType1ApproverType,
+        se_rulesType1_Approver                 : sRulesType1Approver, 
+        //se_rulesType2                          : sRulesType2,
+        se_rulesType2_ApproverGroup1           : sRulesType2ApproverGroup1,
+        se_rulesType2_ApproverGroup1Mail       : sRulesType2ApproverGroup1Mail,
+        //se_rulesType3                          : sRulesType3,
+        se_rulesType3_IceApproval              : bRulesType3IceApproval,
+        se_documentDetails_Type                : sDocumentDetailsType,
+        se_documentDetails_CreatedBy           : sDocumentDetailsCreatedBy,
+        se_documentDetails_DocumentId          : sDocumentDetailsDocumentId,
+        se_documentDetails_AreaCode            : sDocumentDetailsAreaCode,
+        se_documentDetails_AreaDescr           : sDocumentDetailsAreaDescr,
+        se_documentDetails_CreatedByUserType   : sDocumentDetailsCreatedByUserType,
+        se_documentDetails_Date                : sDocumentDetailsDate
     }
 
     if ((sRulesType1 !== null) || (sRulesType2 !== null) || (sRulesType3 !== null)) console.log("wrappedWFContextJson: ", wrappedWFContextJson)

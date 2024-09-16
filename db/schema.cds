@@ -115,14 +115,37 @@ entity WFAttributesNormDB {
 }
 
 entity WFContextNormDB { // TODO: challenge to normalize without adding custom fields directly, maybe som Key-value pair
-  //key id        : String;
-  key workflow    : Association to WFHeaderNormDB;
-  rulesType1      : String;
-  rulesType2      : String;
-  rulesType2_ApproverGroup1 : String;
-  rulesType2_ApproverGroup1Mail : String;
-  rulesType3      : String;
-  rulesType3_IceApproval : Boolean;
+  key workflow            : Association to WFHeaderNormDB;
+// startEvent data:
+  se_processDetails_BusinessKey  : String;
+
+  se_rulesType1              : String;
+  se_rulesType1_ApproverType : String;
+  se_rulesType1_Approver     : String;
+
+  se_rulesType2      : String;
+  se_rulesType2_ApproverGroup1     : String;
+  se_rulesType2_ApproverGroup1Mail : String;
+  se_rulesType2_ApproverGroup2     : String;
+  se_rulesType2_ApproverGroup2Mail : String;
+  se_rulesType2_ApproverGroup3     : String;
+  se_rulesType2_ApproverGroup3Mail : String;
+  se_rulesType2_ApproverGroup4     : String;
+  se_rulesType2_ApproverGroup4Mail : String;
+  se_rulesType2_ApproverGroup5     : String;
+  se_rulesType2_ApproverGroup5Mail : String;
+
+  se_rulesType3                    : String;
+  se_rulesType3_IceApproval        : Boolean;
+
+  se_documentDetails_Type              : String;
+  se_documentDetails_CreatedBy         : String;
+  se_documentDetails_DocumentId        : String;
+  se_documentDetails_AreaCode          : String;
+  se_documentDetails_AreaDescr         : String;
+  se_documentDetails_CreatedByUserType : String;
+  se_documentDetails_Date              : String;
+
   createdInDbAt : Timestamp;
   updatedInDbAt : Timestamp;    
 //  startEvent : String;
