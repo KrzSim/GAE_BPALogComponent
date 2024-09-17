@@ -34,6 +34,25 @@ Content-Type: application/json
   "endDate"   : "20240805151959"
 }
 
+### NORM GEN CONTEXT test  - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240815135900",
+  "endDate"   : "20240815140100"
+}
+
+### NORM GEN CONTEXT test  - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240822165400",
+  "endDate"   : "20240822170100"
+}
+
+
 ### NORM exelog structure test - EXTERNAL - TESTCASE ?? - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
 Content-Type: application/json

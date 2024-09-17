@@ -1048,43 +1048,88 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
 
     // *** Generic WF Context storage ***
 
-    let obj = response
-    let aWFGenContextArray = []
-    aWFGenContextArray = await iterateThrough(obj,null,sWorkflowInstanceId,aWFGenContextArray)
 
-    const { WFGenContextNormDB } = cds.entities('bpamon.db') 
-    const resultContextGen = await UPSERT.into (WFGenContextNormDB).entries(aWFGenContextArray)
-    console.log("     UPSERT WFContextGenNormDB " + sWorkflowInstanceId + " to NORM GEN DB: ", resultContextGen )
+    let obj = response
+    //let obj = response.process_processUtilListOfStringToCommentList_2 // FOR TESTING
+    //let obj = response.process_processUtilCommentListToListOfString_5 // FOR TESTING
+    let aWFGenContextArray = []
+//    if (sWorkflowInstanceId === "a3eccf24-5b0e-11ef-ab33-eeee0a89588e") {  // FOR TESTING
+    if (sWorkflowInstanceId === "3b690d27-60a7-11ef-8db5-eeee0a81b90b") {   // FOR TESTING
+        aWFGenContextArray = await iterateThrough(obj,false,null,sWorkflowInstanceId,aWFGenContextArray)
+
+        console.log("aWFGenContextArray: ", aWFGenContextArray)
+
+        const { WFGenContextNormDB } = cds.entities('bpamon.db') 
+        const resultContextGen = await UPSERT.into (WFGenContextNormDB).entries(aWFGenContextArray)
+        console.log("     UPSERT WFGenContextNormDB " + sWorkflowInstanceId + " to NORM GEN DB: ", resultContextGen )    
+    }
 
     return 0
 }
 
+const isStringsArray = arr => arr.every(i => typeof i === "string")
 
-const iterateThrough = (obj,sParent,sWorkflowInstanceId,aWFGenContextArray) => {
+const iterateThrough = (obj,bParentObjectisArray,sParent,sWorkflowInstanceId,aWFGenContextArray) => {
 
     Object.keys(obj).forEach(key => {
         let oWFGenContextRow = { workflow_id : null, ID : null, parent : null, entryType : null, name : null, value : null }
         oWFGenContextRow.workflow_id = sWorkflowInstanceId
-        oWFGenContextRow.ID = crypto.randomUUID()
+        let sCurrentRowId = crypto.randomUUID()
+        oWFGenContextRow.ID = sCurrentRowId
         oWFGenContextRow.parent = sParent
+        let bCurrentObjectisArray = false
 
-        if (typeof obj[key] === 'object') {  // object, navigate further down
-//            console.log("NODE key: " + key); console.log("NODE obj[key]: " + obj[key])
-            oWFGenContextRow.entryType = "NODE"
-            oWFGenContextRow.name = key
-            oWFGenContextRow.value = null
-            aWFGenContextArray.push(oWFGenContextRow)
-            aWFGenContextArray = iterateThrough(obj[key],oWFGenContextRow.ID,sWorkflowInstanceId,aWFGenContextArray)
-//            aWFGenContextGlobalArray.push(oWFGenContextRow)
-//            iterateThrough(obj[key],oWFGenContextRow.ID,sWorkflowInstanceId)
-        } else {  // NOT object. STOP navigating
-//            console.log("FIELD -  " + key + " : " + obj[key])
-            oWFGenContextRow.entryType = "FIELD"
-            oWFGenContextRow.name = key
-            oWFGenContextRow.value = obj[key]
-//            aWFGenContextGlobalArray.push(oWFGenContextRow)
-            aWFGenContextArray.push(oWFGenContextRow)
-        }        
+//        console.log(" ")
+//        console.log("key: " + key + " obj[key]: " + obj[key] + " - incoming bParentObjectisArray: ", bParentObjectisArray)
+
+//        if (bParentObjectisArray) { // if parent object is an array, should we then push the array index key anyway to identify there are more rows?
+//            bCurrentObjectisArray = Array.isArray(obj[key])            
+//            // we skip the current item, so pass previous parent 
+//            aWFGenContextArray = iterateThrough(obj[key],bCurrentObjectisArray,sParent,sWorkflowInstanceId,aWFGenContextArray)
+//        } else {
+            if (typeof obj[key] === 'object') {  // object, navigate further down
+                bCurrentObjectisArray = Array.isArray(obj[key])
+                console.log("NODE key: " + key + " obj[key]: " + obj[key]  + " - isArray?: " + bCurrentObjectisArray)
+                oWFGenContextRow.entryType = "NODE"
+                oWFGenContextRow.name = key
+                oWFGenContextRow.value = null
+                aWFGenContextArray.push(oWFGenContextRow)
+
+                // check if elements of array are strings instead of json, then we should pass string and not drill down
+                if (bCurrentObjectisArray) {
+                    console.log("NODE - is current array only strings: " + isStringsArray(obj[key]))
+                    if (isStringsArray(obj[key])) {
+                        // loop over strings in array and store them
+                        let array = obj[key]
+                        for (let index = 0; index < array.length; index++) {
+                            const element = array[index];
+                            console.log("index: " + index + " element: " + element)
+                            let oWFGenContextRow = { workflow_id : null, ID : null, parent : null, entryType : null, name : null, value : null }
+                            oWFGenContextRow.workflow_id = sWorkflowInstanceId
+                            oWFGenContextRow.ID = crypto.randomUUID()
+                            oWFGenContextRow.parent = sCurrentRowId
+
+                            oWFGenContextRow.entryType = "FIELD"
+                            oWFGenContextRow.name = index
+                            oWFGenContextRow.value = element
+                            aWFGenContextArray.push(oWFGenContextRow)                        
+                        }
+                    } else {
+                        aWFGenContextArray = iterateThrough(obj[key],bCurrentObjectisArray,oWFGenContextRow.ID,sWorkflowInstanceId,aWFGenContextArray)    
+                    }
+                } else {
+                    aWFGenContextArray = iterateThrough(obj[key],bCurrentObjectisArray,oWFGenContextRow.ID,sWorkflowInstanceId,aWFGenContextArray)    
+                }
+
+            } else {  // NOT object. STOP navigating
+                console.log("FIELD key: " + key + " : " + obj[key])
+                oWFGenContextRow.entryType = "FIELD"
+                oWFGenContextRow.name = key
+                oWFGenContextRow.value = obj[key]
+                aWFGenContextArray.push(oWFGenContextRow)
+            }        
+//        }
+
     })
 
     return aWFGenContextArray
