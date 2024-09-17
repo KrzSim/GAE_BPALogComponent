@@ -13,6 +13,8 @@ let nWFHeaderCount = 0
 let nWFHeaderMassTotalCount = 0
 let nWFExecutionLogCount = 0
 let nTaskCount = 0
+let aWFGenContextGlobalArray = []
+
 
 // *****************************************************************************
 // *** UNIT TESTS ***
@@ -981,16 +983,14 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
 
     }
 
-    // TODO: Map to WFContextNormDB
-console.log("response: ", response)
-
+    // *** Map to table WFContextNormDB ***
+ 
     let sStartEvent = response.startEvent
     let sRulesType1 = null; let sRulesType2 = null; let sRulesType3 = null; 
     let sBusinessKey = null;
     let sDocumentDetailsType = null; let sDocumentDetailsCreatedBy = null; let sDocumentDetailsCreatedByUserType = null; let sDocumentDetailsDocumentId = null; 
     let sDocumentDetailsAreaCode = null; let sDocumentDetailsAreaDescr = null; let sDocumentDetailsDate = null; 
 
-//    if (typeof sStartEvent.processdetails.BusinessKey !== "undefined") {
     if (typeof sStartEvent.processdetails !== "undefined") {
         sBusinessKey = sStartEvent.processdetails.BusinessKey
     }
@@ -1021,15 +1021,12 @@ console.log("response: ", response)
     }
 
     let wrappedWFContextJson = {
-        workflow_id                         : sWorkflowInstanceId,
+        workflow_id                            : sWorkflowInstanceId,
         se_processDetails_BusinessKey          : sBusinessKey,
-        //se_rulesType1                          : sRulesType1,
         se_rulesType1_ApproverType             : sRulesType1ApproverType,
         se_rulesType1_Approver                 : sRulesType1Approver, 
-        //se_rulesType2                          : sRulesType2,
         se_rulesType2_ApproverGroup1           : sRulesType2ApproverGroup1,
         se_rulesType2_ApproverGroup1Mail       : sRulesType2ApproverGroup1Mail,
-        //se_rulesType3                          : sRulesType3,
         se_rulesType3_IceApproval              : bRulesType3IceApproval,
         se_documentDetails_Type                : sDocumentDetailsType,
         se_documentDetails_CreatedBy           : sDocumentDetailsCreatedBy,
@@ -1040,10 +1037,7 @@ console.log("response: ", response)
         se_documentDetails_Date                : sDocumentDetailsDate
     }
 
-    if ((sRulesType1 !== null) || (sRulesType2 !== null) || (sRulesType3 !== null)) console.log("wrappedWFContextJson: ", wrappedWFContextJson)
-    //console.log("wrappedWFContextJson: ", wrappedWFContextJson)
-    let sCreatedInDbAt = null
-    let sUpdatedInDbAt = null
+    let sCreatedInDbAt = null; let sUpdatedInDbAt = null
     sCreatedInDbAt = req.timestamp
     sUpdatedInDbAt = null    
 
@@ -1053,7 +1047,62 @@ console.log("response: ", response)
     jsonArray[0].updatedInDbAt = sUpdatedInDbAt
     console.log("     UPSERT WFContextNormDB " + sWorkflowInstanceId + " to NORM DB: ", await UPSERT.into (WFContextNormDB, jsonArray) )
 
+    // *** Generic WF Context storage ***
+
+    let obj = response
+//    let aWFGenContextArray = []
+
+    if (sWorkflowInstanceId === "12fa7d3a-2d3f-11ef-a7e8-eeee0a8272a8") {
+//        aWFGenContextArray = await iterateThrough(obj,null,sWorkflowInstanceId,aWFGenContextArray)
+        await iterateThrough(obj,null,sWorkflowInstanceId)
+        console.log("*** RETURNED, FINAL aWFGenContextGlobalArray: ", aWFGenContextGlobalArray)
+    }
+
     return 0
+}
+
+
+//const iterateThrough = (obj,sParent,sWorkflowInstanceId,aWFGenContextArray) => {
+const iterateThrough = (obj,sParent,sWorkflowInstanceId) => {
+
+    Object.keys(obj).forEach(key => {
+
+        let oWFGenContextRow = { workflow_id : null, ID : null, parent : null, entryType : null, name : null, value : null }
+        oWFGenContextRow.workflow_id = sWorkflowInstanceId
+        oWFGenContextRow.ID = crypto.randomUUID()
+        oWFGenContextRow.parent = sParent
+
+        if (typeof obj[key] === 'object') {  // object, navigate further down
+            console.log("NODE key: " + key); console.log("NODE obj[key]: " + obj[key])
+/*            let array = obj[key]
+            for (let index = 0; index < array.length; index++) {
+                const element = array[index];
+                console.log("array[index] - element: ", element)
+            } */
+
+            oWFGenContextRow.entryType = "NODE"
+            oWFGenContextRow.name = key
+            oWFGenContextRow.value = null
+//            aWFGenContextArray.push(oWFGenContextRow)
+//            aWFGenContextArray = iterateThrough(obj[key],aWFGenContextArray)
+            aWFGenContextGlobalArray.push(oWFGenContextRow)
+            iterateThrough(obj[key],oWFGenContextRow.ID,sWorkflowInstanceId)
+        } else {  // NOT object. STOP navigating
+//            console.log("   " + key + " NOT object. STOP navigating")
+            console.log("FIELD -  " + key + " : " + obj[key])
+            oWFGenContextRow.entryType = "FIELD"
+            oWFGenContextRow.name = key
+            oWFGenContextRow.value = obj[key]
+            aWFGenContextGlobalArray.push(oWFGenContextRow)
+//            aWFGenContextArray.push(oWFGenContextRow)
+        }        
+    })
+
+//    console.log("*** EXITING iterateThrough - FINAL aWFGenContextArray: ", aWFGenContextArray)
+    
+    return 0
+//    return aWFGenContextArray
+
 }
 
 

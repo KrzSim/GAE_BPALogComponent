@@ -8,6 +8,10 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesNormDB?$c
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowContextNormDB?$count=true
 
 
+### Get locally stored DB NORM Workflow GENERIC Context - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowGenContextNormDB?$count=true
+
+
 ### Get locally stored DB NORM Workflow Execution logs - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogNormDB?$count=true
 

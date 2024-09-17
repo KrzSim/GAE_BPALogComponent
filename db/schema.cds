@@ -100,6 +100,7 @@ entity WFHeaderNormDB {
     environmentId       : String;
     attributes          : Association to WFAttributesNormDB on attributes.workflow = $self;     
     WFcontext           : Association to WFContextNormDB on WFcontext.workflow = $self; 
+    WFGenContext        : Association to WFGenContextNormDB on WFGenContext.workflow = $self; 
     executionLog        : Association to many WFExecutionLogsNormDB on executionLog.workflow = $self;   
 }
 
@@ -184,28 +185,28 @@ entity WFExecutionLogsNormDB {
 }
 
 entity TSHeaderNormDB {
-    key id              : String(36);
-    activityId          : String;
-    definitionId        : String;
-    definitionVersion   : String;
-    description         : String; 
-    subject             : String;
-    status              : String; // "RUNNING",
-    processor           : String;
-    priority            : String;
-    applicationScope    : String;
-    createdBy           : String; 
-    createdAt           : String; // "2024-04-15T08:29:29.386Z"
-    claimedAt           : String;
-    lastChangedAt       : String;
-    completedAt         : String; // null or timestamp "2024-04-15T08:29:29.386Z" 
-    dueDate             : Timestamp;
-    workflowInstanceId  : String;
-    workflowDefinitionId: String; 
-    workflow            : Association to WFHeaderNormDB; // on workflow.id = workflowInstanceId;
-    TScontext           : Association to TSContextNormDB on TScontext.task = $self; 
-    recipientUsers : array of String;
-    recipientGroups : array of String;
+  key id              : String(36);
+  activityId          : String;
+  definitionId        : String;
+  definitionVersion   : String;
+  description         : String; 
+  subject             : String;
+  status              : String; // "RUNNING",
+  processor           : String;
+  priority            : String;
+  applicationScope    : String;
+  createdBy           : String; 
+  createdAt           : String; // "2024-04-15T08:29:29.386Z"
+  claimedAt           : String;
+  lastChangedAt       : String;
+  completedAt         : String; // null or timestamp "2024-04-15T08:29:29.386Z" 
+  dueDate             : Timestamp;
+  workflowInstanceId  : String;
+  workflowDefinitionId: String; 
+  workflow            : Association to WFHeaderNormDB; // on workflow.id = workflowInstanceId;
+  TScontext           : Association to TSContextNormDB on TScontext.task = $self; 
+  recipientUsers : array of String;
+  recipientGroups : array of String;
 }
 
 
@@ -223,6 +224,17 @@ entity TSContextNormDB {
   document_type             : String;
 
   openDocumentSAPWebGUILink : String(500);
+}
+
+// ----------------------------------------
+// WF generic entities
+entity WFGenContextNormDB {
+  key workflow    : Association to WFHeaderNormDB;
+  key ID          : UUID;
+  parent          : UUID;
+  entryType       : String(10);   // "NODE" or "FIELD" 
+  name            : String;
+  value           : String; 
 }
 
 
