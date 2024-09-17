@@ -234,7 +234,7 @@ entity WFGenContextNormDB {
   parent          : UUID;
   entryType       : String(10);   // "NODE" or "FIELD" 
   name            : String;
-  value           : String; 
+  value           : String(512); 
 }
 
 

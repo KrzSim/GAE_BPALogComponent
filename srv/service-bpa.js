@@ -13,7 +13,6 @@ let nWFHeaderCount = 0
 let nWFHeaderMassTotalCount = 0
 let nWFExecutionLogCount = 0
 let nTaskCount = 0
-let aWFGenContextGlobalArray = []
 
 
 // *****************************************************************************
@@ -1050,59 +1049,45 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
     // *** Generic WF Context storage ***
 
     let obj = response
-//    let aWFGenContextArray = []
+    let aWFGenContextArray = []
+    aWFGenContextArray = await iterateThrough(obj,null,sWorkflowInstanceId,aWFGenContextArray)
 
-    if (sWorkflowInstanceId === "12fa7d3a-2d3f-11ef-a7e8-eeee0a8272a8") {
-//        aWFGenContextArray = await iterateThrough(obj,null,sWorkflowInstanceId,aWFGenContextArray)
-        await iterateThrough(obj,null,sWorkflowInstanceId)
-        console.log("*** RETURNED, FINAL aWFGenContextGlobalArray: ", aWFGenContextGlobalArray)
-    }
+    const { WFGenContextNormDB } = cds.entities('bpamon.db') 
+    const resultContextGen = await UPSERT.into (WFGenContextNormDB).entries(aWFGenContextArray)
+    console.log("     UPSERT WFContextGenNormDB " + sWorkflowInstanceId + " to NORM GEN DB: ", resultContextGen )
 
     return 0
 }
 
 
-//const iterateThrough = (obj,sParent,sWorkflowInstanceId,aWFGenContextArray) => {
-const iterateThrough = (obj,sParent,sWorkflowInstanceId) => {
+const iterateThrough = (obj,sParent,sWorkflowInstanceId,aWFGenContextArray) => {
 
     Object.keys(obj).forEach(key => {
-
         let oWFGenContextRow = { workflow_id : null, ID : null, parent : null, entryType : null, name : null, value : null }
         oWFGenContextRow.workflow_id = sWorkflowInstanceId
         oWFGenContextRow.ID = crypto.randomUUID()
         oWFGenContextRow.parent = sParent
 
         if (typeof obj[key] === 'object') {  // object, navigate further down
-            console.log("NODE key: " + key); console.log("NODE obj[key]: " + obj[key])
-/*            let array = obj[key]
-            for (let index = 0; index < array.length; index++) {
-                const element = array[index];
-                console.log("array[index] - element: ", element)
-            } */
-
+//            console.log("NODE key: " + key); console.log("NODE obj[key]: " + obj[key])
             oWFGenContextRow.entryType = "NODE"
             oWFGenContextRow.name = key
             oWFGenContextRow.value = null
-//            aWFGenContextArray.push(oWFGenContextRow)
-//            aWFGenContextArray = iterateThrough(obj[key],aWFGenContextArray)
-            aWFGenContextGlobalArray.push(oWFGenContextRow)
-            iterateThrough(obj[key],oWFGenContextRow.ID,sWorkflowInstanceId)
+            aWFGenContextArray.push(oWFGenContextRow)
+            aWFGenContextArray = iterateThrough(obj[key],oWFGenContextRow.ID,sWorkflowInstanceId,aWFGenContextArray)
+//            aWFGenContextGlobalArray.push(oWFGenContextRow)
+//            iterateThrough(obj[key],oWFGenContextRow.ID,sWorkflowInstanceId)
         } else {  // NOT object. STOP navigating
-//            console.log("   " + key + " NOT object. STOP navigating")
-            console.log("FIELD -  " + key + " : " + obj[key])
+//            console.log("FIELD -  " + key + " : " + obj[key])
             oWFGenContextRow.entryType = "FIELD"
             oWFGenContextRow.name = key
             oWFGenContextRow.value = obj[key]
-            aWFGenContextGlobalArray.push(oWFGenContextRow)
-//            aWFGenContextArray.push(oWFGenContextRow)
+//            aWFGenContextGlobalArray.push(oWFGenContextRow)
+            aWFGenContextArray.push(oWFGenContextRow)
         }        
     })
 
-//    console.log("*** EXITING iterateThrough - FINAL aWFGenContextArray: ", aWFGenContextArray)
-    
-    return 0
-//    return aWFGenContextArray
-
+    return aWFGenContextArray
 }
 
 
