@@ -9,14 +9,10 @@ function (Controller,Filter,FilterOperator) {
     return Controller.extend("bpamonfiori01.controller.View1", {
         onInit: function () {
 
-
 // set view model data for test
 //var path = jQuery.sap.getModulePath("mytable", "/model/product.json");
-//var oModel =newsap.ui.model.json.JSONModel(path);
-
 //var oModel = new sap.ui.model.json.JSONModel(path);
 
-		//	let oViewModel = sap.ui.model.json.JSONModel(
 			let oLogDataNodes = [
 				{
 					"NodeID": 1,
@@ -58,9 +54,7 @@ function (Controller,Filter,FilterOperator) {
 
 			let oLogNodesModel = new sap.ui.model.json.JSONModel();
 			oLogNodesModel.setData({ nodeRoot: { children: oLogDataNodes } });
-//			this.setModel(nodesModel, "logNodesModel");
 			this.getOwnerComponent().setModel(oLogNodesModel, "logNodesModel");
-
 
 /*			var oNodesModel = new sap.ui.model.json.JSONModel();
 			oNodesModel.setData({nodeRoot: { children: oData }})			
@@ -68,8 +62,6 @@ function (Controller,Filter,FilterOperator) {
 
 			console.log("view controller - nodeModel: ", this.getOwnerComponent().getModel("nodeModel"))
 			console.log("view controller - logNodesModel: ", this.getOwnerComponent().getModel("logNodesModel"))
-
-//			this.getView().setModel(oViewModel,"treeModel");
 
 /*			var element = this.getView().byId("treeTable")
 			console.log("element: ", element)
@@ -83,6 +75,48 @@ function (Controller,Filter,FilterOperator) {
 
 
         },
+		transformLogDataToTreeFormat: function (nodesIn) {
+			var nodes = [];		//'deep' object structure
+			var nodeMap = {};	//'map', each node is an attribute
+
+			if (nodesIn) {
+				var nodeOut;
+				var parentId;
+
+				for (var i = 0; i < nodesIn.length; i++) {
+					var nodeIn = nodesIn[i];
+					nodeOut = {
+						id: nodeIn.ID,
+						text: nodeIn.Text,
+						type: nodeIn.Type,
+						children: []
+					};
+
+					parentId = nodeIn.ParentID;
+
+					if (parentId && parentId.length > 0) {
+						//we have a parent, add the node there
+						//NB because object references are used, changing the node
+						//in the nodeMap changes it in the nodes array too
+						//(we rely on parents always appearing before their children)
+						var parent = nodeMap[nodeIn.ParentID];
+
+						if (parent) {
+							parent.children.push(nodeOut);
+						}
+					} else {
+						//there is no parent, must be top level
+						nodes.push(nodeOut);
+					}
+
+					//add the node to the node map, which is a simple 1-level list of all nodes
+					nodeMap[nodeOut.id] = nodeOut;
+				}
+			}
+
+			return nodes;
+		},
+
 		onPress: function(oEvent) {
 			console.log("...onPress() pressed")
 

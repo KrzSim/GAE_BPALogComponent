@@ -52,7 +52,7 @@
         selectionMode="Single"
         enableColumnReordering="false"
         rows="{
-            path : 'nodeModel>/nodeRoot',
+            path : 'logNodesModel>/nodeRoot',
             parameters : {      
                 countMode: 'Inline',
                 numberOfExpandedLevels: 1,                
@@ -70,28 +70,28 @@
                 <m:Label text="Description"/>
                 <template>
                     <!-- m:Text text="{Description}" wrapping="false" / -->
-                    <m:Text text="{nodeModel>text}" wrapping="false" />
+                    <m:Text text="{logNodesModel>Description}" wrapping="false" />
                 </template>
             </Column>
 
             <Column>
                 <m:Label text="HierarchyLevel"/>
                 <template>
-                    <m:Text text="{HierarchyLevel}" wrapping="false" />
+                    <m:Text text="{logNodesModel>HierarchyLevel}" wrapping="false" />
                 </template>
             </Column>
 
             <Column>
                 <m:Label text="NodeID"/>
                 <template>
-                    <m:Text text="{NodeID}" wrapping="false" />
+                    <m:Text text="{logNodesModel>NodeID}" wrapping="false" />
                 </template>
             </Column>
 
             <Column>
                 <m:Label text="ParentNodeID"/>
                 <template>
-                    <m:Text text="{ParentNodeID}" wrapping="false" />
+                    <m:Text text="{logNodesModel>ParentNodeID}" wrapping="false" />
                 </template>
             </Column>
 
