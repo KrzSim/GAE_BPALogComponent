@@ -9,6 +9,71 @@ function (Controller,Filter,FilterOperator) {
     return Controller.extend("bpamonfiori01.controller.View1", {
         onInit: function () {
 
+
+// set view model data for test
+//var path = jQuery.sap.getModulePath("mytable", "/model/product.json");
+//var oModel =newsap.ui.model.json.JSONModel(path);
+
+//var oModel = new sap.ui.model.json.JSONModel(path);
+
+		//	let oViewModel = sap.ui.model.json.JSONModel(
+			let oData = [
+				{
+					"NodeID": 1,
+					"HierarchyLevel": 0,
+					"Description": "1",
+					"ParentNodeID": null,
+					"DrillState": "expanded"
+				},
+				{
+					"NodeID": 2,
+					"HierarchyLevel": 0,
+					"Description": "2",
+					"ParentNodeID": null,
+					"DrillState": "expanded"
+				},
+				{
+					"NodeID": 3,
+					"HierarchyLevel": 0,
+					"Description": "3",
+					"ParentNodeID": null,
+					"DrillState": "expanded"
+				},
+				{
+					"NodeID": 4,
+					"HierarchyLevel": 1,
+					"Description": "1.1",
+					"ParentNodeID": 1,
+					"DrillState": "leaf"
+				},
+				{
+					"NodeID": 5,
+					"HierarchyLevel": 1,
+					"Description": "1.2",
+					"ParentNodeID": 1,
+					"DrillState": "expanded"
+				}
+			];
+
+/*			var oNodesModel = new sap.ui.model.json.JSONModel();
+			oNodesModel.setData({nodeRoot: { children: oData }})			
+			this.getOwnerComponent().setModel(oNodesModel,"nodeModel") */
+
+			console.log(this.getOwnerComponent().getModel("nodeModel"))
+
+//			this.getView().setModel(oViewModel,"treeModel");
+
+/*			var element = this.getView().byId("treeTable")
+			console.log("element: ", element)
+
+			element.bindElement({
+				path: "/",
+				model: "treeModel"
+			}); */
+
+
+
+
         },
 		onPress: function(oEvent) {
 			console.log("...onPress() pressed")
@@ -27,7 +92,6 @@ function (Controller,Filter,FilterOperator) {
 				path: "/TaskHeaderNormDB('" + sTaskId + "')",
 				model: "srvModel"
 			}); 
-
 
 		},
         onFilterSpecial: function(oEvent) {

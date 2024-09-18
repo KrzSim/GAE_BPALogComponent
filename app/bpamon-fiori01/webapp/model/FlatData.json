@@ -1,0 +1,24 @@
+{ "nodes": [
+    { "ID": "O100",		"Text": "Software Development",	"ParentID": "", 		"Type": "O" },
+    { "ID": "O110",		"Text": "Team A",				"ParentID": "O100", 	"Type": "O" },
+    { "ID": "S111",		"Text": "Product Owner",			"ParentID": "O110", 	"Type": "S" },
+    { "ID": "S112",		"Text": "Scrum Master",			"ParentID": "O110", 	"Type": "S" },
+    { "ID": "S113",		"Text": "Team Member",			"ParentID": "O110", 	"Type": "S" },
+    { "ID": "S114",		"Text": "Team Member",			"ParentID": "O110", 	"Type": "S" },
+    { "ID": "S115",		"Text": "Team Member",			"ParentID": "O110", 	"Type": "S" },
+    { "ID": "O120",		"Text": "Team B",				"ParentID": "O100", 	"Type": "O" },
+    { "ID": "S121",		"Text": "Product Owner",			"ParentID": "O120", 	"Type": "S" },
+    { "ID": "S122",		"Text": "Scrum Master",			"ParentID": "O120", 	"Type": "S" },
+    { "ID": "S123",		"Text": "Team Member",			"ParentID": "O120", 	"Type": "S" },
+    { "ID": "S124",		"Text": "Team Member",			"ParentID": "O120", 	"Type": "S" },
+    { "ID": "S125",		"Text": "Team Member",			"ParentID": "O120", 	"Type": "S" },
+    { "ID": "S126",		"Text": "Team Member",			"ParentID": "O120", 	"Type": "S" },
+    { "ID": "S127",		"Text": "Team Member",			"ParentID": "O120", 	"Type": "S" },
+    { "ID": "O130",		"Text": "Support",				"ParentID": "O100", 	"Type": "O" },
+    { "ID": "S131",		"Text": "Team Lead",			        "ParentID": "O130", 	"Type": "S" },
+    { "ID": "S132",		"Text": "Support Analyst",	                "ParentID": "O130", 	"Type": "S" },
+    { "ID": "S133",		"Text": "Support Analyst",	                "ParentID": "O130", 	"Type": "S" },
+    { "ID": "S134",		"Text": "Support Analyst",		        "ParentID": "O130", 	"Type": "S" },
+    { "ID": "S135",		"Text": "Support Analyst",			"ParentID": "O130", 	"Type": "S" }
+]
+}

@@ -1,0 +1,56 @@
+<core:FragmentDefinition xmlns:core="sap.ui.core"
+                         xmlns="sap.m">
+    <Text text="Task fragment view"/>
+
+<!--                     path : `srvModel>/TaskHeaderNormDB('a0d77472-06b0-11ef-bff6-eeee0a856c2f')
+ -->
+        <List
+            id="objList"
+            headerText="test"
+            class="sapUiResponsiveMargin"
+            width="auto"
+            items="{
+                path : 'srvModel>/TaskHeaderNormDB'
+            }"
+        >     
+            <headerToolbar>
+                <Toolbar>
+                    <Title text="{i18n>ListTitle}" />
+                    <ToolbarSpacer />
+                    <SearchField
+                        width="50%"
+                        search=".onFilterSpecial"
+                    />
+                </Toolbar>
+            </headerToolbar>
+
+            <items>
+                <StandardListItem
+                    title="{srvModel>subject}"
+                    description="{srvModel>status} - created At: {srvModel>createdAt} - {srvModel>id}}"
+                    info="Parent WF: {srvModel>workflow/subject} - {srvModel>workflow/status}"
+            type="Navigation"
+            press=".onPress" 
+                >
+                </StandardListItem>
+            </items>
+        </List>     
+
+<!--                  <ObjectAttribute text="{ path: 'srvModel>workflow/subject', targetType: 'any' }" />
+--> 
+        <ObjectHeader id="idMainObjectHeader"
+            title="Task Details" >
+        
+            <ObjectAttribute text="Task id: { path: 'srvModel>id', targetType: 'any' }" />                
+            <ObjectAttribute text="Created at: { path: 'srvModel>createdAt', targetType: 'any' }" />                
+            <ObjectAttribute text="TS subject: { path: 'srvModel>subject', targetType: 'any' } - {srvModel>status}" />
+            <ObjectAttribute text="WF subject: { path: 'srvModel>workflow/subject', targetType: 'any' } - {srvModel>workflow/status}" />
+            <ObjectAttribute text="recipientUsers: { path: 'srvModel>recipientUsers', targetType: 'any' }" />                
+            <ObjectAttribute text="recipientGroups: { path: 'srvModel>recipientGroups', targetType: 'any' }" />                
+            <ObjectAttribute text="Processor: { path: 'srvModel>processor', targetType: 'any' }" />                
+            <ObjectAttribute text="Completed at: { path: 'srvModel>completedAt', targetType: 'any' }" />                
+            <ObjectAttribute text="Due date: { path: 'srvModel>dueDate', targetType: 'any' }" />                
+
+        </ObjectHeader>
+
+</core:FragmentDefinition>

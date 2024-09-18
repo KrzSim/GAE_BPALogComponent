@@ -1,0 +1,138 @@
+<core:FragmentDefinition xmlns:core="sap.ui.core"
+                         xmlns:m="sap.m"
+                         xmlns="sap.ui.table">
+
+    <m:Text text="Workflow Hierarchy fragment view"/>
+
+
+        <!-- m:List
+            id="wfTestList"
+            headerText="test"
+            class="sapUiResponsiveMargin"
+            width="auto"
+            items="{
+                path : 'srvModel>/WorkflowGenContextNormDB'
+            }"
+        >     
+            <m:items>
+                <m:StandardListItem
+                    title="{srvModel>workflow_id} - {srvModel>ID}"
+                    description="{srvModel>entryType}"
+                    info="{srvModel>name} : {srvModel>value}"
+            type="Navigation"
+            press=".onPress" 
+                >
+                </m:StandardListItem>
+            </m:items>
+        </m:List --> 
+
+
+    <!-- TreeTable
+        id="treeTable"
+        selectionMode="Single"
+        enableColumnReordering="false"
+        rows="{
+            path : 'srvModel>/WorkflowGenContextNormDB',
+            parameters : {
+                countMode: 'Inline',
+                numberOfExpandedLevels: 1,
+                treeAnnotationProperties : {
+                    hierarchyLevelFor : 'HierarchyLevel',
+                    hierarchyNodeFor : 'ID',
+                    hierarchyParentNodeFor : 'parent',
+                    hierarchyDrillStateFor : 'DrillState'
+                }
+            }            
+        }" -->
+
+					<table:TreeTable	id="TreeTable"
+			                    		rows="{path:'nodeModel>/nodeRoot', parameters: {arrayNames:['children']}}"
+			                    		enableSelectAll="false"
+			                    		expandFirstLevel="true">	
+				    	<table:columns>
+		                    <table:Column width="13rem">
+		                        <Label text="{i18n>treetitle}"/>
+		                        <table:template>
+		                            <Text text="{nodeModel>text}" />
+		                        </table:template>
+		                    </table:Column>
+	                	</table:columns>
+            		</table:TreeTable>
+
+    <TreeTable
+        id="treeTable"
+        selectionMode="Single"
+        enableColumnReordering="false"
+        rows="{
+            path : 'nodeModel>/nodeRoot',
+            parameters : {
+                arrayNames:['children'],            
+                countMode: 'Inline',
+                numberOfExpandedLevels: 1,                
+                treeAnnotationProperties : {
+                    hierarchyLevelFor : 'HierarchyLevel',
+                    hierarchyNodeFor : 'NodeID',
+                    hierarchyParentNodeFor : 'ParentNodeID',
+                    hierarchyDrillStateFor : 'DrillState'
+                }
+            }            
+        }">
+        <columns>
+
+            <Column>
+                <m:Label text="Description"/>
+                <template>
+                    <m:Text text="{Description}" wrapping="false" />
+                </template>
+            </Column>
+
+            <Column>
+                <m:Label text="HierarchyLevel"/>
+                <template>
+                    <m:Text text="{HierarchyLevel}" wrapping="false" />
+                </template>
+            </Column>
+
+            <Column>
+                <m:Label text="NodeID"/>
+                <template>
+                    <m:Text text="{NodeID}" wrapping="false" />
+                </template>
+            </Column>
+
+            <Column>
+                <m:Label text="ParentNodeID"/>
+                <template>
+                    <m:Text text="{ParentNodeID}" wrapping="false" />
+                </template>
+            </Column>
+
+            <!-- Column>
+                <m:Label text="Workflow"/>
+                <template>
+                    <m:Text text="{srvModel>workflow}" wrapping="false" />
+                </template>
+            </Column -->
+
+            <!-- Column>
+                <m:Label text="Entry type"/>
+                <template>
+                    <m:Text text="{srvModel>entryType}" wrapping="false" />
+                </template>
+            </Column>
+
+            <Column>
+                <m:Label text="NodeID"/>
+                <template>
+                    <m:Text text="{srvModel>ID}" wrapping="false" />
+                </template>
+            </Column -->
+
+        </columns>
+
+    </TreeTable>
+
+
+
+
+</core:FragmentDefinition>

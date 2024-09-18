@@ -1,60 +1,17 @@
 <mvc:View controllerName="bpamonfiori01.controller.View1"
     xmlns:mvc="sap.ui.core.mvc" displayBlock="true"
+    xmlns:core="sap.ui.core"
     xmlns="sap.m">
     <Page id="page" title="{i18n>title}">
         <content>
 
-<!--                     path : `srvModel>/TaskHeaderNormDB('a0d77472-06b0-11ef-bff6-eeee0a856c2f')
- -->
-            <List
-                id="objList"
-                headerText="test"
-                class="sapUiResponsiveMargin"
-                width="auto"
-                items="{
-                    path : 'srvModel>/TaskHeaderNormDB'
-                }"
-            >     
-                <headerToolbar>
-                    <Toolbar>
-                        <Title text="{i18n>ListTitle}" />
-                        <ToolbarSpacer />
-                        <SearchField
-                            width="50%"
-                            search=".onFilterSpecial"
-                        />
-                    </Toolbar>
-                </headerToolbar>
+            <core:Fragment fragmentName="bpamonfiori01.view.SimpleHierarchyTest" type="XML"/>
 
-<!--                          info="Parent WF: {srvModel>workflow/subject} - {srvModel>workflow/status}"
- -->
-                <items>
-                    <StandardListItem
-                        title="{srvModel>subject}"
-                        description="{srvModel>status} - created At: {srvModel>createdAt} - {srvModel>id}}"
-                        info="Parent WF: {srvModel>workflow/subject} - {srvModel>workflow/status}"
-                type="Navigation"
-                press=".onPress" 
-                    >
-                    </StandardListItem>
-                </items>
-            </List>     
+            <!-- core:Fragment fragmentName="bpamonfiori01.view.WFHierarchy" type="XML"/ -->
 
-<!--                  <ObjectAttribute text="{ path: 'srvModel>workflow/subject', targetType: 'any' }" />
-  --> 
-            <ObjectHeader id="idMainObjectHeader"
-                intro="intro tekst"
-                title="Detail view" >
-            
-                <!--ObjectAttribute text="{ path: 'srvModel>id', targetType: 'any' }" /-->
-                <!--ObjectAttribute text="{ path: 'srvModel>status', targetType: 'any' }" /-->
-                <!--ObjectAttribute text="{ path: 'srvModel>subject', targetType: 'any' }" /-->
+            <!-- core:Fragment fragmentName="bpamonfiori01.view.TaskList" type="XML"/ -->
 
-                <ObjectAttribute text="{ path: 'srvModel>id', targetType: 'any' }" />
-                <ObjectAttribute text="{ path: 'srvModel>subject', targetType: 'any' }" />
-                <ObjectAttribute text="{ path: 'srvModel>workflow/subject', targetType: 'any' }" />
 
-            </ObjectHeader>
 
         </content>
     </Page>
