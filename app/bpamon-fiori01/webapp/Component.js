@@ -33,6 +33,7 @@ sap.ui.define([
                 // TODO: REMOVE AGAIN - From Tree table example:
                 var flatData = this.readFile();
                 var deepData = this.transformTreeData(flatData);
+                console.log("component.js - deepData: ", deepData)
                 this.setModelData(deepData);
 
             },

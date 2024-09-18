@@ -55,13 +55,8 @@
             path : 'logNodesModel>/nodeRoot',
             parameters : {      
                 countMode: 'Inline',
-                numberOfExpandedLevels: 1,                
-                treeAnnotationProperties : {
-                    hierarchyLevelFor : 'HierarchyLevel',
-                    hierarchyNodeFor : 'NodeID',
-                    hierarchyParentNodeFor : 'ParentNodeID',
-                    hierarchyDrillStateFor : 'DrillState'
-                }
+                numberOfExpandedLevels: 1,
+                arrayNames:['children']
             }            
         }">
         <columns>

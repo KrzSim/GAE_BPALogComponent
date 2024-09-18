@@ -7,6 +7,7 @@ function (Controller,Filter,FilterOperator) {
     "use strict";
 
     return Controller.extend("bpamonfiori01.controller.View1", {
+
         onInit: function () {
 
 // set view model data for test
@@ -15,66 +16,64 @@ function (Controller,Filter,FilterOperator) {
 
 			let oLogDataNodes = [
 				{
-					"NodeID": 1,
-					"HierarchyLevel": 0,
+					"NodeID": "1",
+					"HierarchyLevel": "0",
 					"Description": "1",
-					"ParentNodeID": null,
+					"ParentNodeID": "",
 					"DrillState": "expanded"
 				},
 				{
-					"NodeID": 2,
-					"HierarchyLevel": 0,
+					"NodeID": "2",
+					"HierarchyLevel": "0",
 					"Description": "2",
-					"ParentNodeID": null,
+					"ParentNodeID": "",
 					"DrillState": "expanded"
 				},
 				{
-					"NodeID": 3,
-					"HierarchyLevel": 0,
+					"NodeID": "3",
+					"HierarchyLevel": "0",
 					"Description": "3",
-					"ParentNodeID": null,
+					"ParentNodeID": "",
 					"DrillState": "expanded"
 				},
 				{
-					"NodeID": 4,
-					"HierarchyLevel": 1,
+					"NodeID": "4",
+					"HierarchyLevel": "1",
 					"Description": "1.1",
-					"ParentNodeID": 1,
+					"ParentNodeID": "1",
 					"DrillState": "leaf"
 				},
 				{
-					"NodeID": 5,
-					"HierarchyLevel": 1,
+					"NodeID": "5",
+					"HierarchyLevel": "1",
 					"Description": "1.2",
-					"ParentNodeID": 1,
+					"ParentNodeID": "1",
 					"DrillState": "expanded"
 				}
 			];
 
-
+			let oDeepLogData = this.transformLogDataToTreeFormat(oLogDataNodes);
+			console.log("oDeepLogData: ", oDeepLogData)
 			let oLogNodesModel = new sap.ui.model.json.JSONModel();
-			oLogNodesModel.setData({ nodeRoot: { children: oLogDataNodes } });
+			oLogNodesModel.setData({ nodeRoot: { children: oDeepLogData } });
 			this.getOwnerComponent().setModel(oLogNodesModel, "logNodesModel");
-
-/*			var oNodesModel = new sap.ui.model.json.JSONModel();
-			oNodesModel.setData({nodeRoot: { children: oData }})			
-			this.getOwnerComponent().setModel(oNodesModel,"nodeModel") */
 
 			console.log("view controller - nodeModel: ", this.getOwnerComponent().getModel("nodeModel"))
 			console.log("view controller - logNodesModel: ", this.getOwnerComponent().getModel("logNodesModel"))
 
 /*			var element = this.getView().byId("treeTable")
-			console.log("element: ", element)
-
 			element.bindElement({
 				path: "/",
 				model: "treeModel"
 			}); */
-
-
-
-
         },
+
+/* 					"NodeID": 5,
+					"HierarchyLevel": 1,
+					"Description": "1.2",
+					"ParentNodeID": 1,
+					"DrillState": "expanded"*/	
+
 		transformLogDataToTreeFormat: function (nodesIn) {
 			var nodes = [];		//'deep' object structure
 			var nodeMap = {};	//'map', each node is an attribute
@@ -86,20 +85,20 @@ function (Controller,Filter,FilterOperator) {
 				for (var i = 0; i < nodesIn.length; i++) {
 					var nodeIn = nodesIn[i];
 					nodeOut = {
-						id: nodeIn.ID,
-						text: nodeIn.Text,
-						type: nodeIn.Type,
+						NodeID: nodeIn.NodeID, 		// TODO:
+						Description: nodeIn.Description,  // TODO:
+						HierarchyLevel: nodeIn.HierarchyLevel,	// TODO:
 						children: []
 					};
 
-					parentId = nodeIn.ParentID;
-
+					parentId = nodeIn.ParentNodeID; // TODO:
 					if (parentId && parentId.length > 0) {
+						console.log("we have a parent: ", parentId)
 						//we have a parent, add the node there
 						//NB because object references are used, changing the node
 						//in the nodeMap changes it in the nodes array too
 						//(we rely on parents always appearing before their children)
-						var parent = nodeMap[nodeIn.ParentID];
+						var parent = nodeMap[nodeIn.ParentNodeID];	// TODO:
 
 						if (parent) {
 							parent.children.push(nodeOut);
@@ -108,9 +107,8 @@ function (Controller,Filter,FilterOperator) {
 						//there is no parent, must be top level
 						nodes.push(nodeOut);
 					}
-
 					//add the node to the node map, which is a simple 1-level list of all nodes
-					nodeMap[nodeOut.id] = nodeOut;
+					nodeMap[nodeOut.NodeID] = nodeOut; // TODO:
 				}
 			}
 
