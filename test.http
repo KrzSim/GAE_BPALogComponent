@@ -26,6 +26,16 @@ Content-Type: application/json
   "numberOfWorkflowLevels": 3  
 }
 
+# 9fd9de32-5b0e-11ef-8982-eeee0a823e9c
+# 585ca693-5ad7-11ef-bfbb-eeee0a99ca95
+### ERROR TEST WF EXE.LOG field CHANGES_UPDATE - HIERARCHY TEST SINGLE WORKFLOW - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataSingleMainWorkflowTest
+Content-Type: application/json
+
+{
+  "mainWorkflowId": "9fd9de32-5b0e-11ef-8982-eeee0a823e9c",
+  "numberOfWorkflowLevels": 3  
+}
 
 # *********************************************
 # ***************   UNIT TESTS   **************

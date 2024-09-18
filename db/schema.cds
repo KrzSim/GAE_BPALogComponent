@@ -182,6 +182,7 @@ entity WFExecutionLogsNormDB {
   recipientGroups     : array of String;  
   initiatorId         : String;
   taskId              : String;
+  changes_update      : array of String;
 }
 
 entity TSHeaderNormDB {
