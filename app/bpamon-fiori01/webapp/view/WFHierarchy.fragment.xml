@@ -45,19 +45,7 @@
             }            
         }" -->
 
-					<table:TreeTable	id="TreeTable"
-			                    		rows="{path:'nodeModel>/nodeRoot', parameters: {arrayNames:['children']}}"
-			                    		enableSelectAll="false"
-			                    		expandFirstLevel="true">	
-				    	<table:columns>
-		                    <table:Column width="13rem">
-		                        <Label text="{i18n>treetitle}"/>
-		                        <table:template>
-		                            <Text text="{nodeModel>text}" />
-		                        </table:template>
-		                    </table:Column>
-	                	</table:columns>
-            		</table:TreeTable>
+
 
     <TreeTable
         id="treeTable"
@@ -65,8 +53,7 @@
         enableColumnReordering="false"
         rows="{
             path : 'nodeModel>/nodeRoot',
-            parameters : {
-                arrayNames:['children'],            
+            parameters : {      
                 countMode: 'Inline',
                 numberOfExpandedLevels: 1,                
                 treeAnnotationProperties : {
@@ -82,7 +69,8 @@
             <Column>
                 <m:Label text="Description"/>
                 <template>
-                    <m:Text text="{Description}" wrapping="false" />
+                    <!-- m:Text text="{Description}" wrapping="false" / -->
+                    <m:Text text="{nodeModel>text}" wrapping="false" />
                 </template>
             </Column>
 

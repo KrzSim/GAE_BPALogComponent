@@ -17,7 +17,7 @@ function (Controller,Filter,FilterOperator) {
 //var oModel = new sap.ui.model.json.JSONModel(path);
 
 		//	let oViewModel = sap.ui.model.json.JSONModel(
-			let oData = [
+			let oLogDataNodes = [
 				{
 					"NodeID": 1,
 					"HierarchyLevel": 0,
@@ -55,11 +55,19 @@ function (Controller,Filter,FilterOperator) {
 				}
 			];
 
+
+			let oLogNodesModel = new sap.ui.model.json.JSONModel();
+			oLogNodesModel.setData({ nodeRoot: { children: oLogDataNodes } });
+//			this.setModel(nodesModel, "logNodesModel");
+			this.getOwnerComponent().setModel(oLogNodesModel, "logNodesModel");
+
+
 /*			var oNodesModel = new sap.ui.model.json.JSONModel();
 			oNodesModel.setData({nodeRoot: { children: oData }})			
 			this.getOwnerComponent().setModel(oNodesModel,"nodeModel") */
 
-			console.log(this.getOwnerComponent().getModel("nodeModel"))
+			console.log("view controller - nodeModel: ", this.getOwnerComponent().getModel("nodeModel"))
+			console.log("view controller - logNodesModel: ", this.getOwnerComponent().getModel("logNodesModel"))
 
 //			this.getView().setModel(oViewModel,"treeModel");
 
