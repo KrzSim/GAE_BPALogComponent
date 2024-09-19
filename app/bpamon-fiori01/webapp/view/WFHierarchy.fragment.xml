@@ -5,19 +5,19 @@
     <m:Text text="Workflow Hierarchy fragment view"/>
 
 
-    <m:List growing="true" growingThreshold="2" growingScrollToLoad="true"
+    <m:List growing="true" growingThreshold="10" growingScrollToLoad="false"
         id="wfTestList"
         headerText="Workflow list"
         class="sapUiResponsiveMargin"
         width="auto"
         items="{
-            path : 'srvModel>/WorkflowGenContextNormDB'
+            path : 'srvModel>/WorkflowHeaderNormDB'
         }">     
+<!--  description="{srvModel>status} - {srvModel>startedAt}" -->
         <m:items>
             <m:StandardListItem
-                title="{srvModel>workflow_id} - {srvModel>ID}"
-                description="{srvModel>entryType}"
-                info="{srvModel>name} : {srvModel>value}"
+                title="{srvModel>subject} - WF id: {srvModel>id} - Def.id: {srvModel>definitionId}"
+                info="Started at: {srvModel>startedAt}"
         type="Navigation"
         press=".onPress" 
             >
@@ -26,14 +26,14 @@
     </m:List> 
 
     <TreeTable rowMode="Interactive"
-        id="treeTableToUse"
+        id="idTreeTableToUse"
         selectionMode="Single"
         enableColumnReordering="false"
         rows="{
             path : 'BPALogNodesModel>/nodeRoot',
             parameters : {      
                 countMode: 'Inline',
-                numberOfExpandedLevels: 1,
+                numberOfExpandedLevels: 2,
                 arrayNames:['children']
             }            
         }">

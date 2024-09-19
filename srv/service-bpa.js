@@ -1506,6 +1506,7 @@ const calcChecksumSingleWorkflowObject = async (req,bpa_api,sBpaWorkflowId,sHana
 
 module.exports = cds.service.impl(async function() {
     const bpa_api = await cds.connect.to("API_BPA_WORKFLOW")
+    console.log("bpa_api: ", bpa_api)
 //    console.log("BPA API uri: ",uri);
 
     // *****************   READ LIVE DATA FROM BPA API  *****************

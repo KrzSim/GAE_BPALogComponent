@@ -61,34 +61,84 @@ function (Controller,Filter,FilterOperator) {
 			console.log("view controller - nodeModel: ", this.getOwnerComponent().getModel("nodeModel"))
 			console.log("view controller - logNodesModel: ", this.getOwnerComponent().getModel("logNodesModel")) */
 
+			
+
+		},
+
+		loadWFGenContextData: function (sWorkflowId) {
+			console.log("entered loadWFGenContextData ")
+			var that = this;
+			
 			// *** USE CAP service data ***
 			let oSrvModel = this.getOwnerComponent().getModel("srvModel")
 
 			let aObjects = []
-			var oList = oSrvModel.bindList("/WorkflowGenContextNormDB");
-			var that = this;
-			oList.requestContexts(0, 200).then(function (aContexts) {
-				aContexts.forEach(function (oContext) {
-					console.log("oContext.getObject(): ", oContext.getObject())
-//					console.log("oContext.getProperty: ", oContext.getObject().getProperty("entryType"))
+			const filters = [new Filter("workflow_id", FilterOperator.Contains, sWorkflowId)];
+			var oListBinding = oSrvModel.bindList("/WorkflowGenContextNormDB").filter(filters);   // ?$filter=workflow_id eq '" + sWorkflowId + "'"
 
+//			const listContext = await oListBinding.requestContexts()
+//			aObjects = listContext.map(listContext => listContext.getObject())
+
+//oListBinding.requestContexts(0, 5000).then(function (aContexts) {
+			oListBinding.requestContexts().then(function (aContexts) {
+					aContexts.forEach(function (oContext) {
 					aObjects.push(oContext.getObject())
-					// As we have fetched the data already, we can access "Note" through getProperty
-			/*        var sNote = oContext.getProperty("Note"); 
-					if (!sNote) {
-						oContext.setProperty("Note", "No notes");
-					} */
-
 				})
+
 				console.log("aObjects: ", aObjects)
 				let oBPADeepTreeLogData = that.transformBpaArrayLogDataToTreeFormat(aObjects)
 				console.log("oBPADeepTreeLogData : ", oBPADeepTreeLogData)
+				let oBPALogNodesModel = new sap.ui.model.json.JSONModel();
+				oBPALogNodesModel.setData({ nodeRoot: { children: oBPADeepTreeLogData } });
+				that.getOwnerComponent().setModel(oBPALogNodesModel, "BPALogNodesModel");
+
+			});
+
+
+
+/*			var oList = oSrvModel.bindList("/WorkflowGenContextNormDB");
+			var that = this;
+			oList.requestContexts(0, 200).then(function (aContexts) {
+				aContexts.forEach(function (oContext) {
+
+					aObjects.push(oContext.getObject())
+					// As we have fetched the data already, we can access "Note" through getProperty
+			//        var sNote = oContext.getProperty("Note"); 
+			//		if (!sNote) {
+			//			oContext.setProperty("Note", "No notes");
+			//		}
+
+				})
+				let oBPADeepTreeLogData = that.transformBpaArrayLogDataToTreeFormat(aObjects)
+//				console.log("oBPADeepTreeLogData : ", oBPADeepTreeLogData)
 
 				let oBPALogNodesModel = new sap.ui.model.json.JSONModel();
 				oBPALogNodesModel.setData({ nodeRoot: { children: oBPADeepTreeLogData } });
 				that.getOwnerComponent().setModel(oBPALogNodesModel, "BPALogNodesModel");
 	
-			});
+			});  */
+		
+
+//******************************************************
+// OLD NOT USED:
+/*			const oList = oSrvModel.bindList("/WorkflowGenContextNormDB", oContext, [
+				new Sorter("name")
+			], [
+				new Filter("workflow_id", FilterOperator.EQ, sWorkflowId)
+			], {
+				$select : ["name","value"]
+			});   */
+
+/*			var element = this.getView().byId("idTreeTableToUse")
+			console.log("element: ", element)
+
+			element.bindElement({
+				path: "/WorkflowGenContextNormDB('" + sWorkflowId + "')",
+				model: "BPALogNodesModel"
+			}); */
+
+
+
 		},
 
 		transformBpaArrayLogDataToTreeFormat: function (nodesIn) {
@@ -102,10 +152,6 @@ function (Controller,Filter,FilterOperator) {
 				for (var i = 0; i < nodesIn.length; i++) {
 					var nodeIn = nodesIn[i];
 					nodeOut = {
-/*						NodeID: nodeIn.NodeID, 		// TODO:
-						Description: nodeIn.Description,  // TODO:
-						HierarchyLevel: nodeIn.HierarchyLevel,	// TODO:
-						ParentNodeID: nodeIn.ParentNodeID, */
 						ID: nodeIn.ID,
 //						workflow_id: nodeIn.workflow_id,
 						parent: nodeIn.parent,
@@ -183,18 +229,23 @@ function (Controller,Filter,FilterOperator) {
 
 			const oRouter = this.getOwnerComponent().getRouter();
 			var itemContext = oEvent.getSource().getBindingContext("srvModel");
-			var sTaskId = itemContext.getProperty("id");
-			console.log("id from itemContext: ", sTaskId)
+			var sWorkflowId = itemContext.getProperty("id");
+			console.log("id from itemContext: ", sWorkflowId)
 
+			// Load WF generic context data for selected workflow
+			this.loadWFGenContextData(sWorkflowId)
+
+
+			// INFO: removed navigation to detail screen
 			//oRouter.navTo("Detail", { id: sTaskId });
 
-			var element = this.getView().byId("idMainObjectHeader")
+/*			var element = this.getView().byId("idMainObjectHeader")
 			console.log("element: ", element)
 
 			element.bindElement({
 				path: "/TaskHeaderNormDB('" + sTaskId + "')",
 				model: "srvModel"
-			}); 
+			}); */
 
 		},
         onFilterSpecial: function(oEvent) {
