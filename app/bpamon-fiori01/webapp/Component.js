@@ -31,14 +31,14 @@ sap.ui.define([
                 this.setModel(models.createDeviceModel(), "device");
 
                 // TODO: REMOVE AGAIN - From Tree table example:
-                var flatData = this.readFile();
+/*                var flatData = this.readFile();
                 var deepData = this.transformTreeData(flatData);
                 console.log("component.js - deepData: ", deepData)
-                this.setModelData(deepData);
+                this.setModelData(deepData);  */
 
             },
 
-            readFile: function () {
+/*            readFile: function () {
                 var flatData = null;
                 //load the data from the JSON file
                 //NB same format as gateway service could be
@@ -46,7 +46,6 @@ sap.ui.define([
                 inModel.loadData("./model/FlatData.json", "", false);
 
                 var data = inModel.getData();
-
                 if (data) {
                     flatData = data.nodes;
                 }
@@ -102,8 +101,8 @@ sap.ui.define([
                 var nodesModel = new sap.ui.model.json.JSONModel();
                 nodesModel.setData({ nodeRoot: { children: nodes } });
                 this.setModel(nodesModel, "nodeModel");
-            }
-
+            }    
+            */
 
         });
     }

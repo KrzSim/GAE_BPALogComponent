@@ -5,49 +5,80 @@
     <m:Text text="Workflow Hierarchy fragment view"/>
 
 
-        <!-- m:List
-            id="wfTestList"
-            headerText="test"
-            class="sapUiResponsiveMargin"
-            width="auto"
-            items="{
-                path : 'srvModel>/WorkflowGenContextNormDB'
-            }"
-        >     
-            <m:items>
-                <m:StandardListItem
-                    title="{srvModel>workflow_id} - {srvModel>ID}"
-                    description="{srvModel>entryType}"
-                    info="{srvModel>name} : {srvModel>value}"
-            type="Navigation"
-            press=".onPress" 
-                >
-                </m:StandardListItem>
-            </m:items>
-        </m:List --> 
+    <m:List growing="true" growingThreshold="2" growingScrollToLoad="true"
+        id="wfTestList"
+        headerText="Workflow list"
+        class="sapUiResponsiveMargin"
+        width="auto"
+        items="{
+            path : 'srvModel>/WorkflowGenContextNormDB'
+        }">     
+        <m:items>
+            <m:StandardListItem
+                title="{srvModel>workflow_id} - {srvModel>ID}"
+                description="{srvModel>entryType}"
+                info="{srvModel>name} : {srvModel>value}"
+        type="Navigation"
+        press=".onPress" 
+            >
+            </m:StandardListItem>
+        </m:items>
+    </m:List> 
 
-
-    <!-- TreeTable
-        id="treeTable"
+    <TreeTable rowMode="Interactive"
+        id="treeTableToUse"
         selectionMode="Single"
         enableColumnReordering="false"
         rows="{
-            path : 'srvModel>/WorkflowGenContextNormDB',
-            parameters : {
+            path : 'BPALogNodesModel>/nodeRoot',
+            parameters : {      
                 countMode: 'Inline',
                 numberOfExpandedLevels: 1,
-                treeAnnotationProperties : {
-                    hierarchyLevelFor : 'HierarchyLevel',
-                    hierarchyNodeFor : 'ID',
-                    hierarchyParentNodeFor : 'parent',
-                    hierarchyDrillStateFor : 'DrillState'
-                }
+                arrayNames:['children']
             }            
-        }" -->
+        }">
+        <columns>
+            <!-- Column>
+                <m:Label text="Workflow"/>
+                <template>
+                    <m:Text text="{srvModel>workflow}" wrapping="false" />
+                </template>
+            </Column -->
+
+            <Column>
+                <m:Label text="NodeID"/>
+                <template>
+                    <m:Text text="{BPALogNodesModel>ID}" wrapping="false" />
+                </template>
+            </Column>
+
+            <Column>
+                <m:Label text="Entry type"/>
+                <template>
+                    <m:Text text="{BPALogNodesModel>entryType}" wrapping="false" />
+                </template>
+            </Column>
+
+            <Column>
+                <m:Label text="name"/>
+                <template>
+                    <m:Text text="{BPALogNodesModel>name}" wrapping="false" />
+                </template>
+            </Column>
+
+            <Column>
+                <m:Label text="value"/>
+                <template>
+                    <m:Text text="{BPALogNodesModel>value}" wrapping="false" />
+                </template>
+            </Column>
+
+        </columns>
+
+    </TreeTable>
 
 
-
-    <TreeTable
+    <!-- TreeTable
         id="treeTable"
         selectionMode="Single"
         enableColumnReordering="false"
@@ -64,7 +95,6 @@
             <Column>
                 <m:Label text="Description"/>
                 <template>
-                    <!-- m:Text text="{Description}" wrapping="false" / -->
                     <m:Text text="{logNodesModel>Description}" wrapping="false" />
                 </template>
             </Column>
@@ -90,32 +120,28 @@
                 </template>
             </Column>
 
-            <!-- Column>
-                <m:Label text="Workflow"/>
-                <template>
-                    <m:Text text="{srvModel>workflow}" wrapping="false" />
-                </template>
-            </Column -->
-
-            <!-- Column>
-                <m:Label text="Entry type"/>
-                <template>
-                    <m:Text text="{srvModel>entryType}" wrapping="false" />
-                </template>
-            </Column>
-
-            <Column>
-                <m:Label text="NodeID"/>
-                <template>
-                    <m:Text text="{srvModel>ID}" wrapping="false" />
-                </template>
-            </Column -->
-
         </columns>
 
-    </TreeTable>
+    </TreeTable -->
 
 
+    <!-- TreeTable
+        id="treeTable"
+        selectionMode="Single"
+        enableColumnReordering="false"
+        rows="{
+            path : 'srvModel>/WorkflowGenContextNormDB',
+            parameters : {
+                countMode: 'Inline',
+                numberOfExpandedLevels: 1,
+                treeAnnotationProperties : {
+                    hierarchyLevelFor : 'HierarchyLevel',
+                    hierarchyNodeFor : 'ID',
+                    hierarchyParentNodeFor : 'parent',
+                    hierarchyDrillStateFor : 'DrillState'
+                }
+            }            
+        }" -->
 
 
 </core:FragmentDefinition>

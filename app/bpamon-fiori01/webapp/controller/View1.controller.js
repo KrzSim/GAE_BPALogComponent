@@ -14,7 +14,7 @@ function (Controller,Filter,FilterOperator) {
 //var path = jQuery.sap.getModulePath("mytable", "/model/product.json");
 //var oModel = new sap.ui.model.json.JSONModel(path);
 
-			let oLogDataNodes = [
+			let aLogDataNodes = [
 				{
 					"NodeID": "1",
 					"HierarchyLevel": "0",
@@ -52,27 +52,90 @@ function (Controller,Filter,FilterOperator) {
 				}
 			];
 
-			let oDeepLogData = this.transformLogDataToTreeFormat(oLogDataNodes);
+/*			let oDeepLogData = this.transformLogDataToTreeFormat(aLogDataNodes);
 			console.log("oDeepLogData: ", oDeepLogData)
 			let oLogNodesModel = new sap.ui.model.json.JSONModel();
 			oLogNodesModel.setData({ nodeRoot: { children: oDeepLogData } });
 			this.getOwnerComponent().setModel(oLogNodesModel, "logNodesModel");
 
 			console.log("view controller - nodeModel: ", this.getOwnerComponent().getModel("nodeModel"))
-			console.log("view controller - logNodesModel: ", this.getOwnerComponent().getModel("logNodesModel"))
+			console.log("view controller - logNodesModel: ", this.getOwnerComponent().getModel("logNodesModel")) */
 
-/*			var element = this.getView().byId("treeTable")
-			element.bindElement({
-				path: "/",
-				model: "treeModel"
-			}); */
-        },
+			// *** USE CAP service data ***
+			let oSrvModel = this.getOwnerComponent().getModel("srvModel")
 
-/* 					"NodeID": 5,
-					"HierarchyLevel": 1,
-					"Description": "1.2",
-					"ParentNodeID": 1,
-					"DrillState": "expanded"*/	
+			let aObjects = []
+			var oList = oSrvModel.bindList("/WorkflowGenContextNormDB");
+			var that = this;
+			oList.requestContexts(0, 200).then(function (aContexts) {
+				aContexts.forEach(function (oContext) {
+					console.log("oContext.getObject(): ", oContext.getObject())
+//					console.log("oContext.getProperty: ", oContext.getObject().getProperty("entryType"))
+
+					aObjects.push(oContext.getObject())
+					// As we have fetched the data already, we can access "Note" through getProperty
+			/*        var sNote = oContext.getProperty("Note"); 
+					if (!sNote) {
+						oContext.setProperty("Note", "No notes");
+					} */
+
+				})
+				console.log("aObjects: ", aObjects)
+				let oBPADeepTreeLogData = that.transformBpaArrayLogDataToTreeFormat(aObjects)
+				console.log("oBPADeepTreeLogData : ", oBPADeepTreeLogData)
+
+				let oBPALogNodesModel = new sap.ui.model.json.JSONModel();
+				oBPALogNodesModel.setData({ nodeRoot: { children: oBPADeepTreeLogData } });
+				that.getOwnerComponent().setModel(oBPALogNodesModel, "BPALogNodesModel");
+	
+			});
+		},
+
+		transformBpaArrayLogDataToTreeFormat: function (nodesIn) {
+			var nodes = [];		//'deep' object structure
+			var nodeMap = {};	//'map', each node is an attribute
+
+			if (nodesIn) {
+				var nodeOut;
+				var parentId;
+
+				for (var i = 0; i < nodesIn.length; i++) {
+					var nodeIn = nodesIn[i];
+					nodeOut = {
+/*						NodeID: nodeIn.NodeID, 		// TODO:
+						Description: nodeIn.Description,  // TODO:
+						HierarchyLevel: nodeIn.HierarchyLevel,	// TODO:
+						ParentNodeID: nodeIn.ParentNodeID, */
+						ID: nodeIn.ID,
+//						workflow_id: nodeIn.workflow_id,
+						parent: nodeIn.parent,
+						entryType: nodeIn.entryType,
+						name: nodeIn.name,
+						value: nodeIn.value,
+						children: []
+					};
+
+					parentId = nodeIn.parent; // TODO:
+					if (parentId && parentId.length > 0) {
+						//we have a parent, add the node there
+						//NB because object references are used, changing the node
+						//in the nodeMap changes it in the nodes array too
+						//(we rely on parents always appearing before their children)
+						var parent = nodeMap[nodeIn.parent];	// TODO:
+
+						if (parent) {
+							parent.children.push(nodeOut);
+						}
+					} else {
+						//there is no parent, must be top level
+						nodes.push(nodeOut);
+					}
+					//add the node to the node map, which is a simple 1-level list of all nodes
+					nodeMap[nodeOut.ID] = nodeOut; // TODO:
+				}
+			}
+			return nodes;
+		},
 
 		transformLogDataToTreeFormat: function (nodesIn) {
 			var nodes = [];		//'deep' object structure
@@ -88,12 +151,12 @@ function (Controller,Filter,FilterOperator) {
 						NodeID: nodeIn.NodeID, 		// TODO:
 						Description: nodeIn.Description,  // TODO:
 						HierarchyLevel: nodeIn.HierarchyLevel,	// TODO:
+						ParentNodeID: nodeIn.ParentNodeID,
 						children: []
 					};
 
 					parentId = nodeIn.ParentNodeID; // TODO:
 					if (parentId && parentId.length > 0) {
-						console.log("we have a parent: ", parentId)
 						//we have a parent, add the node there
 						//NB because object references are used, changing the node
 						//in the nodeMap changes it in the nodes array too
