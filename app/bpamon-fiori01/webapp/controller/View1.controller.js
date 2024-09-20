@@ -1,9 +1,10 @@
 sap.ui.define([
     "sap/ui/core/mvc/Controller",
 	"sap/ui/model/Filter",
-	"sap/ui/model/FilterOperator"	
+	"sap/ui/model/FilterOperator",
+	"sap/ui/model/Sorter"
 ],
-function (Controller,Filter,FilterOperator) {
+function (Controller,Filter,FilterOperator,Sorter) {
     "use strict";
 
     return Controller.extend("bpamonfiori01.controller.View1", {
@@ -71,21 +72,19 @@ function (Controller,Filter,FilterOperator) {
 			
 			// *** USE CAP service data ***
 			let oSrvModel = this.getOwnerComponent().getModel("srvModel")
-
 			let aObjects = []
 			const filters = [new Filter("workflow_id", FilterOperator.Contains, sWorkflowId)];
-			var oListBinding = oSrvModel.bindList("/WorkflowGenContextNormDB").filter(filters);   // ?$filter=workflow_id eq '" + sWorkflowId + "'"
+//			var oListBinding = oSrvModel.bindList("/WorkflowGenContextNormDB").filter(filters);   // ?$filter=workflow_id eq '" + sWorkflowId + "'"
+			var oListBinding = oSrvModel.bindList("/WorkflowGenContextNormDB").filter(filters).sort([new Sorter("hierarchyLevel")])
 
 //			const listContext = await oListBinding.requestContexts()
 //			aObjects = listContext.map(listContext => listContext.getObject())
 
-//oListBinding.requestContexts(0, 5000).then(function (aContexts) {
 			oListBinding.requestContexts().then(function (aContexts) {
-					aContexts.forEach(function (oContext) {
+				aContexts.forEach(function (oContext) {
 					aObjects.push(oContext.getObject())
 				})
 
-				console.log("aObjects: ", aObjects)
 				let oBPADeepTreeLogData = that.transformBpaArrayLogDataToTreeFormat(aObjects)
 				console.log("oBPADeepTreeLogData : ", oBPADeepTreeLogData)
 				let oBPALogNodesModel = new sap.ui.model.json.JSONModel();
@@ -155,6 +154,7 @@ function (Controller,Filter,FilterOperator) {
 						ID: nodeIn.ID,
 //						workflow_id: nodeIn.workflow_id,
 						parent: nodeIn.parent,
+						hierarchyLevel: nodeIn.hierarchyLevel,
 						entryType: nodeIn.entryType,
 						name: nodeIn.name,
 						value: nodeIn.value,
@@ -163,6 +163,7 @@ function (Controller,Filter,FilterOperator) {
 
 					parentId = nodeIn.parent; // TODO:
 					if (parentId && parentId.length > 0) {
+
 						//we have a parent, add the node there
 						//NB because object references are used, changing the node
 						//in the nodeMap changes it in the nodes array too
@@ -170,15 +171,28 @@ function (Controller,Filter,FilterOperator) {
 						var parent = nodeMap[nodeIn.parent];	// TODO:
 
 						if (parent) {
+//							console.log("parent exists: ", parent)
+//							console.log("  adding nodeOut to parent: ", nodeOut)
 							parent.children.push(nodeOut);
 						}
 					} else {
 						//there is no parent, must be top level
 						nodes.push(nodeOut);
+//						console.log(" no Parent - must be top level: ", nodeOut)
+//						console.log(" no Parent - must be top level: nodes: ", nodes)
 					}
 					//add the node to the node map, which is a simple 1-level list of all nodes
 					nodeMap[nodeOut.ID] = nodeOut; // TODO:
+
+//					console.log("nodeIn: ", nodeIn)
+//					console.log("nodeOut: ", nodeOut)
+
+//					console.log("for iteration i: " + i + " - nodeMap: ", nodeMap)
+
 				}
+				console.log("  nodeMap: ", nodeMap)
+				console.log("  nodes: ", nodes)
+
 			}
 			return nodes;
 		},

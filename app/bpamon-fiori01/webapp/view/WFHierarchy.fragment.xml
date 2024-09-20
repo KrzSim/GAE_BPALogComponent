@@ -60,6 +60,13 @@
             </Column>
 
             <Column>
+                <m:Label text="hierarchyLevel"/>
+                <template>
+                    <m:Text text="{BPALogNodesModel>hierarchyLevel}" wrapping="false" />
+                </template>
+            </Column>
+
+            <Column>
                 <m:Label text="name"/>
                 <template>
                     <m:Text text="{BPALogNodesModel>name}" wrapping="false" />

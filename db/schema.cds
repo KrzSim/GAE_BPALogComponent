@@ -233,6 +233,7 @@ entity WFGenContextNormDB {
   key workflow    : Association to WFHeaderNormDB;
   key ID          : UUID;
   parent          : UUID;
+  hierarchyLevel  : Int16;
   entryType       : String(10);   // "NODE" or "FIELD" 
   name            : String;
   value           : String(512); 

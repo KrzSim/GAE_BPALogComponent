@@ -1048,25 +1048,19 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
 
 
     // *** Generic WF Context storage ***
-
     let obj = response
-    //let obj = response.process_processUtilListOfStringToCommentList_2 // FOR TESTING
     //let obj = response.process_processUtilCommentListToListOfString_5 // FOR TESTING
     let aWFGenContextArray = []
     
 //    if (sWorkflowInstanceId === "9fd9de32-5b0e-11ef-8982-eeee0a823e9c") {  // FOR TESTING
-        //    if (sWorkflowInstanceId === "a3eccf24-5b0e-11ef-ab33-eeee0a89588e") {  // FOR TESTING
 //    if (sWorkflowInstanceId === "3b690d27-60a7-11ef-8db5-eeee0a81b90b") {   // FOR TESTING
-        aWFGenContextArray = await iterateThrough(obj,false,null,sWorkflowInstanceId,aWFGenContextArray)
-
-//        console.log("aWFGenContextArray: ", aWFGenContextArray)
+        let nIterationLevel = 0
+        aWFGenContextArray = await iterateThrough(obj,false,null,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray)
 
         const { WFGenContextNormDB } = cds.entities('bpamon.db') 
         const resultContextGen = await UPSERT.into (WFGenContextNormDB).entries(aWFGenContextArray)
         console.log("     UPSERT WFGenContextNormDB " + sWorkflowInstanceId + " to NORM GEN DB: ") // too many result entries in resultContextGen  
-
-        //    }
-
+//    }
 
 // TROUBLESHOOTING CODE - BEGIN:
 /* for (let index = 0; index < aWFGenContextArray.length; index++) {
@@ -1076,13 +1070,14 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
 } */
 // TROUBLESHOOTING CODE - END
 
-
     return 0
 }
 
 const isStringsArray = arr => arr.every(i => typeof i === "string")
 
-const iterateThrough = (obj,bParentObjectisArray,sParent,sWorkflowInstanceId,aWFGenContextArray) => {
+const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray) => {
+
+    nIterationLevel++
 
     Object.keys(obj).forEach(key => {
         let oWFGenContextRow = { workflow_id : null, ID : null, parent : null, entryType : null, name : null, value : null }
@@ -1090,6 +1085,8 @@ const iterateThrough = (obj,bParentObjectisArray,sParent,sWorkflowInstanceId,aWF
         let sCurrentRowId = crypto.randomUUID()
         oWFGenContextRow.ID = sCurrentRowId
         oWFGenContextRow.parent = sParent
+        oWFGenContextRow.hierarchyLevel = nIterationLevel
+
         let bCurrentObjectisArray = false
 
 //        console.log(" ")
@@ -1131,7 +1128,7 @@ const iterateThrough = (obj,bParentObjectisArray,sParent,sWorkflowInstanceId,aWF
 //                        aWFGenContextArray = iterateThrough(obj[key],bCurrentObjectisArray,oWFGenContextRow.ID,sWorkflowInstanceId,aWFGenContextArray)    
 //                    }
                 } else {
-                    aWFGenContextArray = iterateThrough(obj[key],bCurrentObjectisArray,oWFGenContextRow.ID,sWorkflowInstanceId,aWFGenContextArray)    
+                    aWFGenContextArray = iterateThrough(obj[key],bCurrentObjectisArray,oWFGenContextRow.ID,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray)    
                 }
 
             } else {  // NOT object. STOP navigating
