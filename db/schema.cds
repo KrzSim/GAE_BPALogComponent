@@ -202,12 +202,16 @@ entity TSHeaderNormDB {
   lastChangedAt       : String;
   completedAt         : String; // null or timestamp "2024-04-15T08:29:29.386Z" 
   dueDate             : Timestamp;
+  rootWorkflowInstanceId : String;
   workflowInstanceId  : String;
   workflowDefinitionId: String; 
   workflow            : Association to WFHeaderNormDB; // on workflow.id = workflowInstanceId;
   TScontext           : Association to TSContextNormDB on TScontext.task = $self; 
-  recipientUsers : array of String;
-  recipientGroups : array of String;
+  recipientUsersString  : String;
+  recipientGroupsString : String;
+  recipientUsers      : array of String;
+  recipientGroups     : array of String;
+  taskResult          : UInt8;  // 1 = Approved, 2 = Rejected, 3...? reserved for f.ex. forwarding etc.
 }
 
 

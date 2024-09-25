@@ -37,6 +37,16 @@ Content-Type: application/json
   "numberOfWorkflowLevels": 3  
 }
 
+### Test Reject task - HIERARCHY TEST SINGLE WORKFLOW - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataSingleMainWorkflowTest
+Content-Type: application/json
+
+{
+  "mainWorkflowId": "efe8aad7-2e18-11ef-911c-eeee0a9322c6",
+  "numberOfWorkflowLevels": 3  
+}
+
+
 # *********************************************
 # ***************   UNIT TESTS   **************
 

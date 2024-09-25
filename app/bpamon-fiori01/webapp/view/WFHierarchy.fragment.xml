@@ -13,19 +13,18 @@
         items="{
             path : 'srvModel>/WorkflowHeaderNormDB'
         }">     
-<!--  description="{srvModel>status} - {srvModel>startedAt}" -->
         <m:items>
             <m:StandardListItem
                 title="{srvModel>subject} - WF id: {srvModel>id} - Def.id: {srvModel>definitionId}"
                 info="Started at: {srvModel>startedAt}"
         type="Navigation"
-        press=".onPress" 
+        press=".onPressWorkflow" 
             >
             </m:StandardListItem>
         </m:items>
     </m:List> 
 
-    <TreeTable rowMode="Interactive"
+    <TreeTable rowMode="Interactive" 
         id="idTreeTableToUse"
         selectionMode="Single"
         enableColumnReordering="false"

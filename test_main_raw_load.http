@@ -62,6 +62,17 @@ Content-Type: application/json
   "endDate"   : "20240815071100"
 }
 
+### NORM Approve/Reject task test - EXTERNAL - TESTCASE ?? - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240619085000",
+  "endDate"   : "20240619090000"
+}
+
+
+
 ### Get stored LOAD LOGGING entries from DB - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/LoadLogging
 

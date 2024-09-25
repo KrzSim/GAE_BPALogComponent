@@ -6,6 +6,7 @@ const { transferWorkflowHeaderLiveToNormDB, transferWorkflowAttributesLiveToNorm
 const dotenv = require('dotenv');  
 const req = require("express/lib/request");
 const res = require("express/lib/response");
+const { update } = require("@sap/cds/libx/_runtime/hana/execute");
 dotenv.config();
 //const uri = process.env.BPA_CONNECTION_STRING;  // TODO: should we use this instead?
 
@@ -591,12 +592,15 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
     await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bDetailedLog,bComparisonTest,nCurrentWorkflowLevel)  
 
     // *** Transfer all Tasks related for Main WF instance ***
-    await transferTasksForWorklowInstance(req,bpa_api,sWorkflowInstanceId,bDetailedLog,bComparisonTest,nCurrentWorkflowLevel)
+    await transferTasksForWorklowInstance(req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,bDetailedLog,bComparisonTest,nCurrentWorkflowLevel)
 
     // *** Find sub WF's and for each WF transfer: Header, Context,Attributes,Execution logs, Tasks
     let nTotalWFLevelsToInclude = nIncludeWFlevels
     let nTechIncludeWFlevels = nIncludeWFlevels - 1
     await recursiveFindAndTransferWFChildren(req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,0,bDetailedLog,bRestrictWFLevel,nTechIncludeWFlevels,bOnlyUpdate,bComparisonTest,nTotalWFLevelsToInclude)
+
+    // *** Update all task status -> approved/rejected
+    await updateTasksResultStatus(sRootWorkflowId)
 
     const timestampEnd = Date.now()
     console.log(" -> TIME USED: " + (timestampEnd-timestampStart) + " ms - Workflows stored: " + nWFHeaderCount + " for ROOT WF: " + sWorkflowInstanceId + ", Tasks: " + nTaskCount + ", Exe.Logs: ", nWFExecutionLogCount)
@@ -644,7 +648,7 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
         response =      await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sChildWorkflowId,bDetailedLog,bComparisonTest,nLocalWFLevel)  
 
         // *** Transfer all Task related for WF instance ***
-        await transferTasksForWorklowInstance(req,bpa_api,sChildWorkflowId,bDetailedLog,numOfSpaces,bComparisonTest,nLocalWFLevel)
+        await transferTasksForWorklowInstance(req,bpa_api,sChildWorkflowId,sRootWorkflowId,bDetailedLog,numOfSpaces,bComparisonTest,nLocalWFLevel)
 
         nIncludeWFlevels = nIncludeWFlevels - 1 
         await recursiveFindAndTransferWFChildren(req,bpa_api,childrenResponse[i].id,sRootWorkflowId,numOfSpaces,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,nTotalWFLevelsToInclude)
@@ -653,8 +657,95 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
 //    console.log("  ")
 }
 
+const updateTasksResultStatus = async (sRootWorkflowId) => {
+    const [ bWorkflowApproved , bWorkflowRejected ] = await determineApproveReject(sRootWorkflowId)
+    console.log(" booleans -> Approved: " + bWorkflowApproved + " , Rejected: " + bWorkflowRejected)
 
-const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,bDetailedLog,numOfSpaces,bComparisonTest,nCurrentWFLevel) => {
+    updateTasksBasedOnApprovalStatus(sRootWorkflowId,bWorkflowApproved,bWorkflowRejected)
+
+}
+
+const updateTasksBasedOnApprovalStatus = async (sRootWorkflowId,bWorkflowApproved,bWorkflowRejected) => {
+
+    const { TSHeaderNormDB } = cds.entities('bpamon.db') 
+
+    // UPDATE ONLY COMPLETED TASKS (as uncompleted tasks are still undecided)
+
+    // WF approved found -> All tasks were approved
+    // CHANGE: We need to set all previous tasks to approved anyway
+    //    if (bWorkflowApproved) {
+        const result = await UPDATE (TSHeaderNormDB).where({ 
+            rootWorkflowInstanceId: sRootWorkflowId,
+            and: { status: "COMPLETED" } 
+        }).with({ taskResult: 1 })
+        console.log("updated task TSHeaderNormDB " + " with approved status - result: ", result)
+//    }
+
+    // WF rejected found -> Last task was rejected, all before that were approved, otherwise rejection would have happened earlier
+    // (this is with the assumption that tasks are processed in sequence)
+    if (bWorkflowRejected) {
+//        const result = await UPSERT.into (TSHeaderNormDB, responseTasks[i])
+
+        // fetch latest task, and set it to rejected (code 2)
+        const oLatestTask =  await SELECT.one.from(TSHeaderNormDB) .where ({         
+            status: "COMPLETED",
+            and: { 
+                rootWorkflowInstanceId: { '=': sRootWorkflowId }
+            }
+        }).orderBy('completedAt desc')   
+
+        console.log("latest task: ", oLatestTask)
+        console.log("latest task id: ", oLatestTask.id)
+
+        let result = await UPDATE (TSHeaderNormDB,oLatestTask.id).with({ taskResult: 2 })
+
+/*        let result = await UPDATE (TSHeaderNormDB).where({ 
+            rootWorkflowInstanceId: sRootWorkflowId,
+            and: { status: "COMPLETED" } 
+        }).with({ taskResult: 2 })  */
+
+        console.log("updated task TSHeaderNormDB " + " with rejected status - result: ", result)
+    }
+}
+
+const determineApproveReject = async (sRootWorkflowId) => {
+
+    let bWorkflowApproved = false; let bWorkflowRejected = false;
+    let result = null; 
+    
+    const { WFHeaderNormDB } = cds.entities('bpamon.db') 
+    await cds.tx (async ()=>{       
+        result =  await SELECT.from(WFHeaderNormDB) .where ({         
+            definitionId: { '=': "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicSubmitApprovalToSAPERP"}, 
+            and: { 
+                rootInstanceId: { '=': sRootWorkflowId }
+            }
+        })  
+    }) 
+    if (result.length > 0) {
+        console.log(" Approved workflow found: ", result[0].subject)
+        bWorkflowApproved = true
+    }
+
+    result = null
+    await cds.tx (async ()=>{       
+        result =  await SELECT.from(WFHeaderNormDB) .where ({         
+            definitionId: { '=': "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicSubmitRejectionToSAPERP"}, 
+            and: { 
+                rootInstanceId: { '=': sRootWorkflowId }
+            }
+        })  
+    }) 
+
+    if (result.length > 0) {
+        console.log(" Rejection workflow found: ", result[0].subject)
+        bWorkflowRejected = true
+    }
+
+    return [ bWorkflowApproved , bWorkflowRejected ]
+}
+
+const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,bDetailedLog,numOfSpaces,bComparisonTest,nCurrentWFLevel) => {
     //let stringWithSpaces = ' '.repeat(numOfSpaces*2);
     let sPath = "/workflow/rest/v1/task-instances?workflowInstanceId="+sWorkflowInstanceId
     let responseTasks = await callGetBpaApi(req,bpa_api,sPath)
@@ -702,6 +793,28 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,b
         jsonArray[0].createdInDbAt = sCreatedInDbAt
         jsonArray[0].updatedInDbAt = sUpdatedInDbAt */
         responseTasks[i].workflow_id = sWorkflowInstanceId
+
+        let sRecipientUsersString = ""; let sRecipientGroupsString = ""
+        for (let index = 0; index < responseTasks[i].recipientUsers.length; index++) {
+            const element = responseTasks[i].recipientUsers[index];
+            if (index > 0) sRecipientUsersString = sRecipientUsersString + ","            
+            sRecipientUsersString = sRecipientUsersString + " " + element;
+        }
+        responseTasks[i].recipientUsersString = sRecipientUsersString
+        
+        for (let index = 0; index < responseTasks[i].recipientGroups.length; index++) {
+            const element = responseTasks[i].recipientGroups[index];
+            if (index > 0) sRecipientGroupsString = sRecipientGroupsString + ","
+            sRecipientGroupsString = sRecipientGroupsString + " " + element;
+        }
+        responseTasks[i].recipientGroupsString = sRecipientGroupsString
+
+        // TODO: difference between single task in flow is approved/rejected and the complete WF is approved/rejected...
+        // determine if task is approved or rejected:
+        // read from HANA DB 
+        determineApproveReject(sWorkflowInstanceId)
+
+        responseTasks[i].rootWorkflowInstanceId = sRootWorkflowId
         console.log("     UPSERT TSHeaderNormDB " + sTaskInstanceId + " to NORM DB: ", await UPSERT.into (TSHeaderNormDB, responseTasks[i]) )
 
         // *** TASK CONTEXT ***
@@ -1503,7 +1616,6 @@ const calcChecksumSingleWorkflowObject = async (req,bpa_api,sBpaWorkflowId,sHana
 
 module.exports = cds.service.impl(async function() {
     const bpa_api = await cds.connect.to("API_BPA_WORKFLOW")
-    console.log("bpa_api: ", bpa_api)
 //    console.log("BPA API uri: ",uri);
 
     // *****************   READ LIVE DATA FROM BPA API  *****************

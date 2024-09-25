@@ -2,9 +2,75 @@
                          xmlns="sap.m">
     <Text text="Task fragment view"/>
 
+
+	<Table id="idTaskListTable"
+		inset="false"
+		items="{
+			path: 'srvModel>/TaskHeaderNormDB',
+			sorter: {
+				path: 'dueDate'
+			}
+		}">
+
+		<columns>
+			<!-- Column width="12em" -->
+			<Column>
+				<Text text="Id" />
+			</Column>
+			<Column>
+				<Text text="Subject" />
+			</Column>
+            <Column>
+				<Text text="Status" />
+			</Column>
+			<Column>
+				<Text text="recipientUsers" />
+			</Column>
+			<Column>
+				<Text text="recipientGroups" />
+			</Column>            
+
+			<Column>
+				<Text text="Approved/Rejected" />
+			</Column>
+            <Column>
+				<Text text="Processor" />
+			</Column>
+            <Column>
+				<Text text="Due date" />
+			</Column>
+            <Column>
+				<Text text="Parent WF type" />
+			</Column>
+            <Column>
+				<Text text="Root WF id" />
+			</Column>
+
+        </columns>
+		<items>
+			<ColumnListItem vAlign="Middle">
+				<cells>
+					<Text text="{srvModel>id}" />
+					<Text text="{srvModel>subject}" />
+					<Text text="{srvModel>status}" />
+
+					<Text text="{srvModel>recipientUsersString}" />
+					<Text text="{srvModel>recipientGroupsString}" />
+
+					<Text text="{srvModel>taskResult}" />                    
+					<Text text="{srvModel>processor}" />          
+					<Text text="{srvModel>dueDate}" />          
+
+                    <Text text="{srvModel>workflow/subject}" />
+                    <Text text="{srvModel>rootWorkflowInstanceId}" />
+				</cells>
+			</ColumnListItem>
+		</items>
+    </Table>
+
 <!--                     path : `srvModel>/TaskHeaderNormDB('a0d77472-06b0-11ef-bff6-eeee0a856c2f')
  -->
-        <List
+        <!-- List
             id="objList"
             headerText="test"
             class="sapUiResponsiveMargin"
@@ -30,14 +96,12 @@
                     description="{srvModel>status} - created At: {srvModel>createdAt} - {srvModel>id}}"
                     info="Parent WF: {srvModel>workflow/subject} - {srvModel>workflow/status}"
             type="Navigation"
-            press=".onPress" 
+            press=".onPressTask" 
                 >
                 </StandardListItem>
             </items>
         </List>     
 
-<!--                  <ObjectAttribute text="{ path: 'srvModel>workflow/subject', targetType: 'any' }" />
---> 
         <ObjectHeader id="idMainObjectHeader"
             title="Task Details" >
         
@@ -51,6 +115,6 @@
             <ObjectAttribute text="Completed at: { path: 'srvModel>completedAt', targetType: 'any' }" />                
             <ObjectAttribute text="Due date: { path: 'srvModel>dueDate', targetType: 'any' }" />                
 
-        </ObjectHeader>
+        </ObjectHeader -->
 
 </core:FragmentDefinition>
