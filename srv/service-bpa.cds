@@ -38,6 +38,7 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     entity WorkflowGenContextNormDB as projection on db.WFGenContextNormDB;
     entity TaskHeaderNormDB as projection on db.TSHeaderNormDB;
     entity TaskContextNormDB as projection on db.TSContextNormDB;
+    entity TaskGenContextNormDB as projection on db.TSGenContextNormDB;
 
 
     // ****************************************************************

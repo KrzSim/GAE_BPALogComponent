@@ -158,8 +158,14 @@ function (Controller,Filter,FilterOperator,Sorter) {
 			let oSrvModel = this.getOwnerComponent().getModel("srvModel")
 			let aObjects = []
 			const filters = [new Filter("workflow_id", FilterOperator.Contains, sWorkflowId)];
-//			var oListBinding = oSrvModel.bindList("/WorkflowGenContextNormDB").filter(filters);   // ?$filter=workflow_id eq '" + sWorkflowId + "'"
 			var oListBinding = oSrvModel.bindList("/WorkflowGenContextNormDB").filter(filters).sort([new Sorter("hierarchyLevel")])
+
+/*			// Test TASKS Gen Context hierarchy - BEGIN: 
+			sWorkflowId = "a0057e47-06b0-11ef-8914-eeee0a93fe65"
+			const filters = [new Filter("task_id", FilterOperator.Contains, sWorkflowId)];
+			var oListBinding = oSrvModel.bindList("/TaskGenContextNormDB").filter(filters).sort([new Sorter("hierarchyLevel")])
+			// Test TASKS - END
+*/
 
 //			const listContext = await oListBinding.requestContexts()
 //			aObjects = listContext.map(listContext => listContext.getObject())
@@ -176,7 +182,6 @@ function (Controller,Filter,FilterOperator,Sorter) {
 				that.getOwnerComponent().setModel(oBPALogNodesModel, "BPALogNodesModel");
 
 			});
-
 
 
 /*			var oList = oSrvModel.bindList("/WorkflowGenContextNormDB");

@@ -231,6 +231,17 @@ entity TSContextNormDB {
   openDocumentSAPWebGUILink : String(500);
 }
 
+entity TSGenContextNormDB {
+  key task        : Association to TSHeaderNormDB;
+  key ID          : UUID;
+  parent          : UUID;
+  hierarchyLevel  : Int16;
+  entryType       : String(10);   // "NODE" or "FIELD" 
+  name            : String;
+  value           : String(512); 
+}
+
+
 // ----------------------------------------
 // WF generic entities
 entity WFGenContextNormDB {

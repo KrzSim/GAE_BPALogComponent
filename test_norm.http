@@ -21,6 +21,9 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskHeaderNormDB?$count=tru
 ### Get locally stored DB NORM Task Context - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskContextNormDB?$count=true
 
+### Get locally stored DB NORM Task Context - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskGenContextNormDB?$count=true
+
 
 # ******************************************************
 # ***************   NORMALIZATION TESTS   **************

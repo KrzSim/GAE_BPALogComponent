@@ -166,7 +166,6 @@ const loadWorkflowExeLogHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId,
         oJsonOutput = null
     }
     return oJsonOutput
-
 }
 
  
@@ -187,7 +186,6 @@ const testTransferToHanaSingleWfContext = async (req,bpa_api) => {
     // Load checksums for one specific workflow and task and all related types from HANA DB
     const aHANADBWfContextJson = await loadWorkflowContextHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
     const aHANADBWfContextChecksum = calcChecksum(aHANADBWfContextJson)
-  //  console.log("aHANADBWfContextJson : ", aHANADBWfContextJson)
     console.log("aHANADBWfContextChecksum: ", aHANADBWfContextChecksum)
 
     // Compare checksums: SAP BPA API vs HANA DB
@@ -654,7 +652,6 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
         await recursiveFindAndTransferWFChildren(req,bpa_api,childrenResponse[i].id,sRootWorkflowId,numOfSpaces,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,nTotalWFLevelsToInclude)
         i++
     }
-//    console.log("  ")
 }
 
 const updateTasksResultStatus = async (sRootWorkflowId) => {
@@ -662,7 +659,6 @@ const updateTasksResultStatus = async (sRootWorkflowId) => {
     console.log(" booleans -> Approved: " + bWorkflowApproved + " , Rejected: " + bWorkflowRejected)
 
     updateTasksBasedOnApprovalStatus(sRootWorkflowId,bWorkflowApproved,bWorkflowRejected)
-
 }
 
 const updateTasksBasedOnApprovalStatus = async (sRootWorkflowId,bWorkflowApproved,bWorkflowRejected) => {
@@ -762,7 +758,8 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
 
     let i = 0;
     while (responseTasks[i]) {
-        // For each task transfer header, Context, attributes
+
+        // *** For each Task: transfer header, Context, attributes
 //        if (bDetailedLog === true) { console.log(" task header response: ", responseTasks[i]) }
 
         let sTaskInstanceId = responseTasks[i].id
@@ -811,7 +808,6 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
 
         // TODO: difference between single task in flow is approved/rejected and the complete WF is approved/rejected...
         // determine if task is approved or rejected:
-        // read from HANA DB 
         determineApproveReject(sWorkflowInstanceId)
 
         responseTasks[i].rootWorkflowInstanceId = sRootWorkflowId
@@ -869,7 +865,17 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
         console.log("     UPSERT TSContextNormDB " + sTaskInstanceId + " to NORM DB: ", await UPSERT.into (TSContextNormDB, wrappedJson) )
 
 
-// TODO: ACTIVATED AGAIN - SKIPPED TASK ATTRIBUTES
+        // *** GENERIC Task Context storage ***
+        let objContext = responseContext
+        let aTSGenContextArray = []        
+        let nIterationLevel = 0
+        aTSGenContextArray = await iterateThrough(objContext,false,null,nIterationLevel,sTaskInstanceId,aTSGenContextArray,true) // boolean bTask set to true
+
+        const { TSGenContextNormDB } = cds.entities('bpamon.db') 
+        const resultContextGen = await UPSERT.into (TSGenContextNormDB).entries(aTSGenContextArray)
+        console.log("     UPSERT TSGenContextNormDB - task id: " + sTaskInstanceId + " to NORM GEN DB: ") // too many result entries in resultContextGen  
+
+
         // *** TASK ATTRIBUTES ***
         sPath = "/workflow/rest/v1/task-instances/"+sTaskInstanceId+"/attributes"
         let responseAttributes = await callGetBpaApi(req,bpa_api,sPath)
@@ -885,13 +891,17 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
         result = await UPSERT.into (TSAttributesRawDB, [wrappedJson])
         console.log("     UPSERT TSAttributesRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
 
-
+        
         i++;
-    }
+
+    }  // END - WHILE tasks
+
 }
 
 
+// ********************************
 // *** WORKFLOW component transfers
+// ********************************
 
 const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nCurrentWFLevel) => {
 //    let stringWithSpaces = ' '.repeat(numOfSpaces*3);
@@ -1168,7 +1178,7 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
 //    if (sWorkflowInstanceId === "9fd9de32-5b0e-11ef-8982-eeee0a823e9c") {  // FOR TESTING
 //    if (sWorkflowInstanceId === "3b690d27-60a7-11ef-8db5-eeee0a81b90b") {   // FOR TESTING
         let nIterationLevel = 0
-        aWFGenContextArray = await iterateThrough(obj,false,null,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray)
+        aWFGenContextArray = await iterateThrough(obj,false,null,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray,false) // boolean bTask set to false
 
         const { WFGenContextNormDB } = cds.entities('bpamon.db') 
         const resultContextGen = await UPSERT.into (WFGenContextNormDB).entries(aWFGenContextArray)
@@ -1188,13 +1198,20 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
 
 const isStringsArray = arr => arr.every(i => typeof i === "string")
 
-const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray) => {
+const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray,bTask) => {
 
     nIterationLevel++
 
     Object.keys(obj).forEach(key => {
-        let oWFGenContextRow = { workflow_id : null, ID : null, parent : null, entryType : null, name : null, value : null }
-        oWFGenContextRow.workflow_id = sWorkflowInstanceId
+
+        let oWFGenContextRow = {}
+        if (bTask) {
+            oWFGenContextRow = { task_id : null, ID : null, parent : null, entryType : null, name : null, value : null }
+            oWFGenContextRow.task_id = sWorkflowInstanceId
+        } else {
+            oWFGenContextRow = { workflow_id : null, ID : null, parent : null, entryType : null, name : null, value : null }
+            oWFGenContextRow.workflow_id = sWorkflowInstanceId
+        }
         let sCurrentRowId = crypto.randomUUID()
         oWFGenContextRow.ID = sCurrentRowId
         oWFGenContextRow.parent = sParent
@@ -1227,8 +1244,20 @@ const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkfl
                         for (let index = 0; index < array.length; index++) {
                             const element = array[index];
 //                            console.log("index: " + index + " element: " + element)
-                            let oWFGenContextRow = { workflow_id : null, ID : null, parent : null, entryType : null, name : null, value : null }
-                            oWFGenContextRow.workflow_id = sWorkflowInstanceId
+
+//                            let oWFGenContextRow = { workflow_id : null, ID : null, parent : null, entryType : null, name : null, value : null }
+//                            oWFGenContextRow.workflow_id = sWorkflowInstanceId
+
+                            // TODO: check if workflow or task
+                            let oWFGenContextRow = {}
+                            if (bTask) {
+                                oWFGenContextRow = { task_id : null, ID : null, parent : null, entryType : null, name : null, value : null }
+                                oWFGenContextRow.task_id = sWorkflowInstanceId
+                            } else {
+                                oWFGenContextRow = { workflow_id : null, ID : null, parent : null, entryType : null, name : null, value : null }
+                                oWFGenContextRow.workflow_id = sWorkflowInstanceId
+                            }
+
                             oWFGenContextRow.ID = crypto.randomUUID()
                             oWFGenContextRow.parent = sCurrentRowId
 
@@ -1238,10 +1267,10 @@ const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkfl
                             aWFGenContextArray.push(oWFGenContextRow)                        
                         }
 //                    } else {
-//                        aWFGenContextArray = iterateThrough(obj[key],bCurrentObjectisArray,oWFGenContextRow.ID,sWorkflowInstanceId,aWFGenContextArray)    
+//                        aWFGenContextArray = iterateThrough(obj[key],bCurrentObjectisArray,oWFGenContextRow.ID,sWorkflowInstanceId,aWFGenContextArray,bTask)    
 //                    }
                 } else {
-                    aWFGenContextArray = iterateThrough(obj[key],bCurrentObjectisArray,oWFGenContextRow.ID,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray)    
+                    aWFGenContextArray = iterateThrough(obj[key],bCurrentObjectisArray,oWFGenContextRow.ID,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray,bTask)    
                 }
 
             } else {  // NOT object. STOP navigating
