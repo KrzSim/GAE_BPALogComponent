@@ -690,7 +690,7 @@ const updateTasksBasedOnApprovalStatus = async (sRootWorkflowId,bWorkflowApprove
             }
         }).orderBy('completedAt desc')   
 
-        console.log("latest task: ", oLatestTask)
+//        console.log("latest task: ", oLatestTask)
         console.log("latest task id: ", oLatestTask.id)
 
         let result = await UPDATE (TSHeaderNormDB,oLatestTask.id).with({ taskResult: 2 })
