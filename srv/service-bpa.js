@@ -436,7 +436,7 @@ const testExecutionLogChecksum = async (req,bpa_api,sMainWorkflowId,bDetailedLog
 
     sMainWorkflowId = "3a30c12a-1e08-11ef-aa5e-eeee0a9e00ba"
 
-    await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest)
+    await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,"")
     const aTestResult = await getChecksumStats()
     console.log("************************************** TEST RESULTS ****************************************")
     if (aTestResult.length > 0) {
@@ -470,7 +470,7 @@ const deltaLoadSingleWorkflow = async (req,bpa_api,sSubWorkflowId,nIncludeWFleve
     const bComparisonTest = false
     const bRestrictWorkflowLevel = true
     const bDetailedLog = false
-    await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest)
+    await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,"")
     return "deltaLoadSingleWorkflow - Success! Root WF " + sMainWorkflowId + " hierarchy transferred for input WF: " + sSubWorkflowId
 }
 
@@ -486,7 +486,7 @@ const initLoadBPALogDataSingleMainWorkflowTest = async (req,bpa_api,sMainWorkflo
 //    const nIncludeWFlevels = 3  // level 1 only transfers Main WF, and no children workflows 
     const bOnlyUpdate = false
 
-    await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest)
+    await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,"")
     const aTestResult = await getChecksumStats()
     console.log("************************************** TEST RESULTS ****************************************")
     if (aTestResult.length > 0) {
@@ -546,7 +546,7 @@ const transferMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate
         while (response[i]) {
             let sMainWorkflowId = response[i].id
             console.log("    INITIAL LOAD - ROOT workflow i: " + (i+1) + "/" + response.length + " , WF id: " + sMainWorkflowId + " - subject: '" + response[i].subject + "'" + " - " + response[i].status)
-            await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest)
+            await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,response[i].status)
             i++
         }
     }
@@ -566,7 +566,7 @@ const transferMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate
 
 }
 
-const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanceId,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest) => {
+const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanceId,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,sRootStatus) => {
     // TODO: traverse all children for one WF instance
 //    console.log("------------------------------------------------------------------------------------------------------------------------")
     const timestampStart = Date.now()
@@ -601,7 +601,10 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
     await updateTasksResultStatus(sRootWorkflowId)
 
     const timestampEnd = Date.now()
-    console.log(" -> TIME USED: " + (timestampEnd-timestampStart) + " ms - Workflows stored: " + nWFHeaderCount + " for ROOT WF: " + sWorkflowInstanceId + ", Tasks: " + nTaskCount + ", Exe.Logs: ", nWFExecutionLogCount)
+//    console.log(" -> TIME USED: " + (timestampEnd-timestampStart) + " ms - WF's stored: " + nWFHeaderCount + " for ROOT WF: " + sWorkflowInstanceId + ", Tasks: " + nTaskCount + ", Exe.Logs: ", nWFExecutionLogCount)
+    let sDisplayRootStatus = "" 
+    if (typeof sRootStatus === "undefined") { sDisplayRootStatus = "" } else { sDisplayRootStatus = sRootStatus }
+    console.log(" -> TIME USED: " + (timestampEnd-timestampStart) + " ms - WF's stored: " + nWFHeaderCount + " for ROOT WF: " + sWorkflowInstanceId + ", ROOT status: " + sDisplayRootStatus + ", Tasks: " + nTaskCount + ", Exe.Logs: ", nWFExecutionLogCount)
 
     return 0
 }
@@ -665,10 +668,9 @@ const updateTasksBasedOnApprovalStatus = async (sRootWorkflowId,bWorkflowApprove
 
     const { TSHeaderNormDB } = cds.entities('bpamon.db') 
 
-    // UPDATE ONLY COMPLETED TASKS (as uncompleted tasks are still undecided)
+    // UPDATE ONLY COMPLETED/CANCELED TASKS (as uncompleted tasks are still undecided by the user)
 
-    // WF approved found -> All tasks were approved
-    // CHANGE: We need to set all previous tasks to approved anyway
+    // We need to set all previous COMPLETED tasks to approved anyway, so start by setting all completed tasks to "approved"
     //    if (bWorkflowApproved) {
         const result = await UPDATE (TSHeaderNormDB).where({ 
             rootWorkflowInstanceId: sRootWorkflowId,
@@ -677,8 +679,8 @@ const updateTasksBasedOnApprovalStatus = async (sRootWorkflowId,bWorkflowApprove
         console.log("updated task TSHeaderNormDB " + " with approved status - result: ", result)
 //    }
 
-    // WF rejected found -> Last task was rejected, all before that were approved, otherwise rejection would have happened earlier
-    // (this is with the assumption that tasks are processed in sequence)
+    // if WF rejected -> Last task was rejected, all before that were approved, otherwise rejection would have happened earlier
+    //   NOTE: This is with the assumption that tasks are processed in sequence !!!
     if (bWorkflowRejected) {
 //        const result = await UPSERT.into (TSHeaderNormDB, responseTasks[i])
 
@@ -694,11 +696,6 @@ const updateTasksBasedOnApprovalStatus = async (sRootWorkflowId,bWorkflowApprove
         console.log("latest task id: ", oLatestTask.id)
 
         let result = await UPDATE (TSHeaderNormDB,oLatestTask.id).with({ taskResult: 2 })
-
-/*        let result = await UPDATE (TSHeaderNormDB).where({ 
-            rootWorkflowInstanceId: sRootWorkflowId,
-            and: { status: "COMPLETED" } 
-        }).with({ taskResult: 2 })  */
 
         console.log("updated task TSHeaderNormDB " + " with rejected status - result: ", result)
     }
