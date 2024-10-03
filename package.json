@@ -15,7 +15,8 @@
     "@sap/cds-hana": "^2",
     "@sap/xssec": "^3",
     "dotenv": "^16",
-    "express": "^4"
+    "express": "^4",
+    "@sap/xsenv": "^5.1.0"
   },
   "devDependencies": {
     "@cap-js/sqlite": "^1",

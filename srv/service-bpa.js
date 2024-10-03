@@ -347,6 +347,7 @@ const fetchLastNewWorkflowLoadDateTime = async () => {
     }
 }
 
+// *** MAIN DELTA LOAD METHOD ***
 const deltaAndNewWfLoadBPALogData = async (req,bpa_api,bDetailedLog,nIncludeWFlevels) => {
 
     // *******************  DELTA LOAD RUN ************************
@@ -432,6 +433,29 @@ const transferAllOpenMainWfInDBForDateRange = async (req,bpa_api,sStartDate,sEnd
 
 }
 
+
+const readOpenHanaDbWorkflowsDateSorted = async (req,sStartDate) => {
+    const aOpenStatus = ["RUNNING","ERRONEOUS","SUSPENDED"]
+    const { WFHeaderRawDB } = cds.entities('bpamon.db') 
+
+    const sDateTime = sStartDate.substring(0,4) + "-" + sStartDate.substring(4,6) + "-" + sStartDate.substring(6,8) 
+        + "T" + sStartDate.substring(8,10) + ":" + sStartDate.substring(10,12) + ":" + sStartDate.substring(12,14) + "000Z"
+    
+    let result = null
+    await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
+        // SOLVED by reading this: https://cap.cloud.sap/docs/node.js/cds-tx#manual-transactions
+        result =  await SELECT.from(WFHeaderRawDB) .where ({         
+            status: { in: aOpenStatus}, 
+            and: { 
+                parentWorkflowId: { '=': null },
+                and: { createdInDbAt: { '>=': sDateTime } }
+            }
+        }).orderBy('startedAt asc')  
+    })
+    return result
+}
+
+
 const readOpenHanaDbWorkflows = async (req,sStartDate) => {
     const aOpenStatus = ["RUNNING","ERRONEOUS","SUSPENDED"]
     const { WFHeaderRawDB } = cds.entities('bpamon.db') 
@@ -506,6 +530,72 @@ const findRootWorkflowViaSubWorkflow = async (req,sSubWorkflowId) => {
     return result.rootWorkflowId
 }
 
+const readDisruptedBpaRootFlowsforDateRange = async (req,bpa_api,sStartDate,sEndDate) => {
+
+    await resetErrorAndRetryCounters() // clear error counters
+    let sPath = "/workflow/rest/v1/workflow-instances?$top=1000&definitionId=eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicMain&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate 
+    let sFullPath = ""
+    sFullPath = sPath + "&status=CANCELED,ERRONEOUS,SUSPENDED"  // we are interested in getting all root workflows, that are suddenly cancelled, went on error or suspended
+    console.log("sFullPath: ",sFullPath)
+
+    const response = await callGetBpaApi(req,bpa_api,sFullPath)   
+    return response
+}
+
+
+// TODO: work in progress
+const deltaLoadCancelledWorkflows = async (req,bpa_api,nIncludeWFlevels) => {
+
+/*    var xsenv = require('@sap/xsenv'); 
+    // JSON.parse(process.env.VCAP_APPLICATION)
+    const xsuaa = xsenv.serviceCredentials({ label: "xsuaa" });
+    const destination = xsenv.serviceCredentials({ label: "destination" });
+    console.log("xsuaa identityzone: ", xsuaa.identityzone)
+    console.log("destination: ", destination)
+
+    const port = process.env.PORT
+    console.log("port: ", port)
+    console.log("process.env: ", process.env)
+
+    console.log("process.env.DEPLOY_ATTRIBUTES: ", process.env.DEPLOY_ATTRIBUTES)
+    console.log("process.env.TEST_ZDVR_USER_VAR: ", process.env.TEST_ZDVR_USER_VAR)
+*/
+
+    // *** 1. read all open WF in HANA DB into table
+    const sStartDate = "20240101000000" // hardcoded -> will include all WF's since first workflow stored in production feb. 2024
+    let resultOpenHanaDbFlows = await readOpenHanaDbWorkflowsDateSorted(req,sStartDate)  // NOTE: only start date is used as all entries up to current date and time are fetched
+    console.log("nr of open WF's: ", resultOpenHanaDbFlows.length)
+
+    if (resultOpenHanaDbFlows.length > 0) {
+
+        let aOpenWorkflowsHanaDb = []
+        for (let i = 0; i < resultOpenHanaDbFlows.length; i++) {
+            aOpenWorkflowsHanaDb[i] = { ID: resultOpenHanaDbFlows[i].id , startedAt: resultOpenHanaDbFlows[i].startedAt , status: resultOpenHanaDbFlows[i].status };        
+        }
+        console.log("aOpenWorkflowsHanaDb: ", aOpenWorkflowsHanaDb)
+
+        // *** 2. Determine first (oldest) open root WF date in HANA DB data
+        let sFirstOpenEntryInHanaDbDate = aOpenWorkflowsHanaDb[0].startedAt // data was date sorted in HANA DB read, so we can pick the first date
+        console.log("sFirstOpenEntryInHanaDbDate: ", sFirstOpenEntryInHanaDbDate)
+
+        const sEndDate = await calcCurrentDateTime()
+        console.log("sEndDate: ", sEndDate)
+        //let sEndDate = "20241003235900" // TODO: use current date
+
+        // *** 3. read all CANCELED root WFs from BPA API, where start date = oldest open WF entry in HANA DB 
+        let resultBpaApiFlows = await readDisruptedBpaRootFlowsforDateRange(req,bpa_api,sFirstOpenEntryInHanaDbDate,sEndDate)
+        console.log("resultBpaApiFlows: ", resultBpaApiFlows)
+        console.log("Number of BPA API flows read: ", resultBpaApiFlows.length)
+
+        // *** 4. Loop through internal table with HANA DB entries from step 1, and update differences
+
+
+    }
+
+
+}
+
+// To be used for delta load single workflow hierarchy when changes occur in BPA flow
 const deltaLoadSingleWorkflow = async (req,bpa_api,sSubWorkflowId,nIncludeWFlevels) => {
 
     // find root workflow id for arbitrary sub workflow by reading HANA DB
@@ -1541,6 +1631,29 @@ module.exports = cds.service.impl(async function() {
         console.log(result)
         return result
     });
+
+    this.on('deltaLoadCancelledWorkflows', async(req) => {
+        let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
+        if (nIncludeWFlevels === null) {
+            console.log("deltaLoadCancelledWorkflows - WF level limit not passed in API. Setting to default 3.")
+            nIncludeWFlevels = 3
+        } else {
+            console.log("deltaLoadCancelledWorkflows - WF level limit set to value from API call: ", nIncludeWFlevels)
+        }
+
+        let nMaxRetryValue = req.data.maxRetryValue
+        if (nMaxRetryValue === null) {
+            console.log("deltaLoadCancelledWorkflows - max retry value not passed in API. Setting to default 5.")
+            nMaxRetryValue = 5
+        } else {
+            console.log("deltaLoadCancelledWorkflows - max retry value set to value from API call: ", nMaxRetryValue)
+        }
+        await setMaxRetryValue(nMaxRetryValue)
+
+        deltaLoadCancelledWorkflows(req,bpa_api,nIncludeWFlevels)
+        return "Delta process for CANCELED workflows started"
+    });
+    
 
 
     // ********************************************************************************************
