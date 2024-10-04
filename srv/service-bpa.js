@@ -546,21 +546,6 @@ const readDisruptedBpaRootFlowsforDateRange = async (req,bpa_api,sStartDate,sEnd
 // TODO: work in progress
 const deltaLoadCancelledWorkflows = async (req,bpa_api,nIncludeWFlevels) => {
 
-/*    var xsenv = require('@sap/xsenv'); 
-    // JSON.parse(process.env.VCAP_APPLICATION)
-    const xsuaa = xsenv.serviceCredentials({ label: "xsuaa" });
-    const destination = xsenv.serviceCredentials({ label: "destination" });
-    console.log("xsuaa identityzone: ", xsuaa.identityzone)
-    console.log("destination: ", destination)
-
-    const port = process.env.PORT
-    console.log("port: ", port)
-    console.log("process.env: ", process.env)
-
-    console.log("process.env.DEPLOY_ATTRIBUTES: ", process.env.DEPLOY_ATTRIBUTES)
-    console.log("process.env.TEST_ZDVR_USER_VAR: ", process.env.TEST_ZDVR_USER_VAR)
-*/
-
     // *** 1. read all open WF in HANA DB into table
     const sStartDate = "20240101000000" // hardcoded -> will include all WF's since first workflow stored in production feb. 2024
     let resultOpenHanaDbFlows = await readOpenHanaDbWorkflowsDateSorted(req,sStartDate)  // NOTE: only start date is used as all entries up to current date and time are fetched
@@ -584,11 +569,29 @@ const deltaLoadCancelledWorkflows = async (req,bpa_api,nIncludeWFlevels) => {
 
         // *** 3. read all CANCELED root WFs from BPA API, where start date = oldest open WF entry in HANA DB 
         let resultBpaApiFlows = await readDisruptedBpaRootFlowsforDateRange(req,bpa_api,sFirstOpenEntryInHanaDbDate,sEndDate)
-        console.log("resultBpaApiFlows: ", resultBpaApiFlows)
+//        console.log("resultBpaApiFlows: ", resultBpaApiFlows)
         console.log("Number of BPA API flows read: ", resultBpaApiFlows.length)
 
-        // *** 4. Loop through internal table with HANA DB entries from step 1, and update differences
+        // TODO: REMOVE AGAIN - SIMULATE TEST by setting a WF which is RUNNING in the HANA DB, to CANCELED IN BPA list
+        //    to do that we need matching WF id's by either: a) not just read cancelled WF's from BPA but also 
+// -> QUICKEST TO JUST OVERWRITE WF ID from RUNNING HANA DB WF id to first WF in BPA LIST
 
+        // TODO: *** 4. Loop through internal table with HANA DB entries from step 1, and update differences
+        let aWorkflowsToTransfer = []
+        aOpenWorkflowsHanaDb.forEach(entryHanaDb => {
+            console.log(`HANA DB entry: ${entryHanaDb.ID} - ${entryHanaDb.status}`)
+            resultBpaApiFlows.forEach(entryBpaApi => {
+                if (entryHanaDb.ID === entryBpaApi.id) {
+                    console.log(`  BPA API entry: ${entryBpaApi.id} - ${entryBpaApi.businessKey} - ${entryBpaApi.status} - ${entryBpaApi.startedAt}`)
+                    console.log("    -> MATCHING BPA WORKFLOW FOUND !!!")
+                    if (entryHanaDb.status !== entryBpaApi.status) {
+                        console.log("      -> status different, WF id added to transfer list!")
+                        aWorkflowsToTransfer.push(entryBpaApi)
+                    }
+                }
+            })
+        })
+        console.log("aWorkflowsToTransfer in total: ", aWorkflowsToTransfer)
 
     }
 

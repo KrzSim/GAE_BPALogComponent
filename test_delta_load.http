@@ -9,6 +9,14 @@ Content-Type: application/json
 ### Get stored DB Raw Workflow instances - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$count=true
 
+### SMALL!!! FOR DEV TEST - INITIAL LOAD - PRELOAD FOR DELTA UPDATE CANCELLED WF's TEST  
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240906090000",
+  "endDate"   : "20240906100600"
+}
 
 ### INITIAL LOAD - PRELOAD FOR DELTA UPDATE CANCELLED WF's TEST  
 POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
@@ -25,8 +33,6 @@ Content-Type: application/json
 
 {
   "startDate" : "20240906000000",
-  "endDate"   : "20240906010600"
+  "endDate"   : "20240906100600"
 }
 
-### Get env variables
-GET /v3/organizations
