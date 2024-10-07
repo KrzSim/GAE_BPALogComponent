@@ -1,13 +1,14 @@
+# *************   GET WORKFLOWS - LOCAL DB   ****************
+### Get stored DB Raw Workflow instances - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$count=true&$filter=parentWorkflowId eq null
+
+
 ### DELTA LOAD - CANCELED WORKFLOWS - Update relevant workflows from API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadCancelledWorkflows
 Content-Type: application/json
 
 {
 }
-
-# *************   GET WORKFLOWS - LOCAL DB   ****************
-### Get stored DB Raw Workflow instances - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$count=true&$filter=parentWorkflowId eq null
 
 
 ### SMALL!!! FOR DEV TEST - INITIAL LOAD - PRELOAD FOR DELTA UPDATE CANCELLED WF's TEST  
@@ -37,3 +38,12 @@ Content-Type: application/json
   "endDate"   : "20240906100600"
 }
 
+
+### REAL TEST aligned with BPA monitor!!! FOR DEV TEST -PRELOAD FOR DELTA UPDATE CANCELLED WF's TEST  
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240830103000",
+  "endDate"   : "20240830104500"
+}

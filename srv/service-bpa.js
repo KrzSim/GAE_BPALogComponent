@@ -552,7 +552,7 @@ const deltaLoadCancelledWorkflows = async (req,bpa_api) => {
     // *** 1. read all open WF in HANA DB into table
     const sStartDate = "20240101000000" // hardcoded -> will include all WF's since first workflow stored in production (feb. 2024)
     let resultOpenHanaDbFlows = await readOpenHanaDbWorkflowsDateSorted(req,sStartDate)  // NOTE: only start date is used as all entries up to current date and time are fetched
-    console.log("nr of open WF's: ", resultOpenHanaDbFlows.length)
+    console.log("nr of open WF's in HANA DB (jan. 2024 until current date): ", resultOpenHanaDbFlows.length)
     
     if (resultOpenHanaDbFlows.length > 0) {
 
@@ -560,47 +560,40 @@ const deltaLoadCancelledWorkflows = async (req,bpa_api) => {
         for (let i = 0; i < resultOpenHanaDbFlows.length; i++) {
             aOpenWorkflowsHanaDb[i] = { ID: resultOpenHanaDbFlows[i].id , startedAt: resultOpenHanaDbFlows[i].startedAt , status: resultOpenHanaDbFlows[i].status };        
         }
-        console.log("aOpenWorkflowsHanaDb: ", aOpenWorkflowsHanaDb)
 
         // *** 2. Determine first (oldest) open root WF date in HANA DB data
         let sFirstOpenEntryInHanaDbDate = aOpenWorkflowsHanaDb[0].startedAt // data was date sorted in HANA DB read, so we can pick the first date
-        console.log("sFirstOpenEntryInHanaDbDate: ", sFirstOpenEntryInHanaDbDate)
-
         const sEndDate = await calcCurrentDateTime()
-        console.log("sEndDate: ", sEndDate)
 
         // *** 3. read all CANCELED root WFs from BPA API, where start date = oldest open WF entry in HANA DB 
         resultBpaApiFlows = await readDisruptedBpaRootFlowsforDateRange(req,bpa_api,sFirstOpenEntryInHanaDbDate,sEndDate)
-//        console.log("resultBpaApiFlows: ", resultBpaApiFlows)
-        console.log("Number of BPA API flows read: ", resultBpaApiFlows.length)
+        console.log("Number of stopped BPA API flows read for interval " +  sFirstOpenEntryInHanaDbDate + " - " + sEndDate + " : " + resultBpaApiFlows.length)
 
         // TODO: REMOVE AGAIN - SIMULATE TEST by setting a WF which is RUNNING in the HANA DB, to CANCELED IN BPA list
         //    to do that we need matching WF id's by either: a) not just read cancelled WF's from BPA but also 
-// -> QUICKEST TO JUST OVERWRITE WF ID from RUNNING HANA DB WF id to first WF in BPA LIST
-        aOpenWorkflowsHanaDb[0].ID = resultBpaApiFlows[0].id
+// -> QUICKEST TEST -> JUST OVERWRITE WF ID from RUNNING HANA DB WF id to first WF in BPA LIST
+//        aOpenWorkflowsHanaDb[0].ID = resultBpaApiFlows[0].id // ONLY FOR TEST
 
         // TODO: *** 4. Loop through internal table with HANA DB entries from step 1, and update differences
         aOpenWorkflowsHanaDb.forEach(entryHanaDb => {
-            console.log(`HANA DB entry: ${entryHanaDb.ID} - ${entryHanaDb.status}`)
+//            console.log(`HANA DB entry: ${entryHanaDb.ID} - ${entryHanaDb.status}`)
             resultBpaApiFlows.forEach(entryBpaApi => {
                 if (entryHanaDb.ID === entryBpaApi.id) {
                     console.log(`  BPA API entry: ${entryBpaApi.id} - ${entryBpaApi.businessKey} - ${entryBpaApi.status} - ${entryBpaApi.startedAt}`)
-                    console.log("    -> MATCHING BPA WORKFLOW FOUND !!!")
                     if (entryHanaDb.status !== entryBpaApi.status) {
-                        console.log("      -> status different, WF id added to transfer list!")
+                        console.log("  -> Matching WF id and status different -> WF id added to transfer list!")
                         aWorkflowsToTransfer.push(entryBpaApi)
                     }
                 }
             })
         })
-        console.log("aWorkflowsToTransfer Final list: ", aWorkflowsToTransfer)
+        //console.log("aWorkflowsToTransfer Final list: ", aWorkflowsToTransfer)
     }
 
     // *** 5. Transfer workflows from internal BPA API data to HANA DB
     // TODO: can we just set status to CANCELED in HANA DB directly instead of transferring??? 
-    console.log(" ")
     aWorkflowsToTransfer.forEach(async entryWfToTransfer => {
-        console.log(`  Root WF to be transferred again: ${entryWfToTransfer.id}`)
+        console.log(`  CANCELLED root WF to be transferred again: ${entryWfToTransfer.id}`)
         // We already have the BPA API workflow data in memory that we can pass (so we dont need to read BPA API again) 
         await storeWorkflowHeaderRawDataInDb(req,entryWfToTransfer)
     })
@@ -624,7 +617,6 @@ const storeWorkflowHeaderRawDataInDb = async (req,oWorkflowHeader) => {
     // TODO: Check if entry already in HANA DB then do UPDATE, otherwise CREATE (but there should always an entry already)    
     resultExistsCheck =  await SELECT.from(WFHeaderRawDB) .where ({ id: sWorkflowInstanceId })
     if (resultExistsCheck.length > 0) bEntryAlreadyExists = true
-    console.log("bEntryAlreadyExists: ", bEntryAlreadyExists)
 
     // --------------------------------------------------
     if (bEntryAlreadyExists) {  // UPDATE scenario
@@ -659,7 +651,6 @@ const storeWorkflowHeaderRawDataInDb = async (req,oWorkflowHeader) => {
     }
     // --------------------------------------------------
 
-    console.log("storeWorkflowHeaderRawDataInDb - resultUpdate: ", resultUpdate)
 }
 
 // To be used for delta load single workflow hierarchy when changes occur in BPA flow
@@ -1700,13 +1691,6 @@ module.exports = cds.service.impl(async function() {
     });
 
     this.on('deltaLoadCancelledWorkflows', async(req) => {
-        let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
-        if (nIncludeWFlevels === null) {
-            console.log("deltaLoadCancelledWorkflows - WF level limit not passed in API. Setting to default 3.")
-            nIncludeWFlevels = 3
-        } else {
-            console.log("deltaLoadCancelledWorkflows - WF level limit set to value from API call: ", nIncludeWFlevels)
-        }
 
         let nMaxRetryValue = req.data.maxRetryValue
         if (nMaxRetryValue === null) {
