@@ -543,14 +543,14 @@ const readDisruptedBpaRootFlowsforDateRange = async (req,bpa_api,sStartDate,sEnd
 }
 
 
-// TODO: work in progress
-const deltaLoadCancelledWorkflows = async (req,bpa_api,nIncludeWFlevels) => {
+// TODO: REMOVE simulated test data, and TEST with real workflow cancelling 
+const deltaLoadCancelledWorkflows = async (req,bpa_api) => {
 
     let aWorkflowsToTransfer = []
     let resultBpaApiFlows = []
 
     // *** 1. read all open WF in HANA DB into table
-    const sStartDate = "20240101000000" // hardcoded -> will include all WF's since first workflow stored in production feb. 2024
+    const sStartDate = "20240101000000" // hardcoded -> will include all WF's since first workflow stored in production (feb. 2024)
     let resultOpenHanaDbFlows = await readOpenHanaDbWorkflowsDateSorted(req,sStartDate)  // NOTE: only start date is used as all entries up to current date and time are fetched
     console.log("nr of open WF's: ", resultOpenHanaDbFlows.length)
     
@@ -568,7 +568,6 @@ const deltaLoadCancelledWorkflows = async (req,bpa_api,nIncludeWFlevels) => {
 
         const sEndDate = await calcCurrentDateTime()
         console.log("sEndDate: ", sEndDate)
-        //let sEndDate = "20241003235900" // TODO: use current date
 
         // *** 3. read all CANCELED root WFs from BPA API, where start date = oldest open WF entry in HANA DB 
         resultBpaApiFlows = await readDisruptedBpaRootFlowsforDateRange(req,bpa_api,sFirstOpenEntryInHanaDbDate,sEndDate)
@@ -602,8 +601,7 @@ const deltaLoadCancelledWorkflows = async (req,bpa_api,nIncludeWFlevels) => {
     console.log(" ")
     aWorkflowsToTransfer.forEach(async entryWfToTransfer => {
         console.log(`  Root WF to be transferred again: ${entryWfToTransfer.id}`)
-        // We already read the BPA API workflow data in memory, so we dont need to read BPA API again
-        // TODO: pass entryWfToTransfer
+        // We already have the BPA API workflow data in memory that we can pass (so we dont need to read BPA API again) 
         await storeWorkflowHeaderRawDataInDb(req,entryWfToTransfer)
     })
 }
@@ -639,7 +637,7 @@ const storeWorkflowHeaderRawDataInDb = async (req,oWorkflowHeader) => {
             orgRawResponse  : JSON.stringify(oWorkflowHeader)
         }    
         // TODO: check if UPDATE is used at all by logging all:
-        resultUpdate =  await UPDATE (WFHeaderRawDB,sWorkflowInstanceId) .with(wrappedJson) // const resultUpdate = 
+        resultUpdate =  await UPDATE (WFHeaderRawDB,sWorkflowInstanceId) .with(wrappedJson) 
         console.log("UPDATE with WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultUpdate)
     } else {  // CREATE scenario
         sCreatedInDbAt = req.timestamp
@@ -1719,7 +1717,7 @@ module.exports = cds.service.impl(async function() {
         }
         await setMaxRetryValue(nMaxRetryValue)
 
-        deltaLoadCancelledWorkflows(req,bpa_api,nIncludeWFlevels)
+        deltaLoadCancelledWorkflows(req,bpa_api)
         return "Delta process for CANCELED workflows started"
     });
     
