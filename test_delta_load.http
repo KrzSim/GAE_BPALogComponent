@@ -7,7 +7,8 @@ Content-Type: application/json
 
 # *************   GET WORKFLOWS - LOCAL DB   ****************
 ### Get stored DB Raw Workflow instances - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$count=true
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$count=true&$filter=parentWorkflowId eq null
+
 
 ### SMALL!!! FOR DEV TEST - INITIAL LOAD - PRELOAD FOR DELTA UPDATE CANCELLED WF's TEST  
 POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange

@@ -546,11 +546,14 @@ const readDisruptedBpaRootFlowsforDateRange = async (req,bpa_api,sStartDate,sEnd
 // TODO: work in progress
 const deltaLoadCancelledWorkflows = async (req,bpa_api,nIncludeWFlevels) => {
 
+    let aWorkflowsToTransfer = []
+    let resultBpaApiFlows = []
+
     // *** 1. read all open WF in HANA DB into table
     const sStartDate = "20240101000000" // hardcoded -> will include all WF's since first workflow stored in production feb. 2024
     let resultOpenHanaDbFlows = await readOpenHanaDbWorkflowsDateSorted(req,sStartDate)  // NOTE: only start date is used as all entries up to current date and time are fetched
     console.log("nr of open WF's: ", resultOpenHanaDbFlows.length)
-
+    
     if (resultOpenHanaDbFlows.length > 0) {
 
         let aOpenWorkflowsHanaDb = []
@@ -568,16 +571,16 @@ const deltaLoadCancelledWorkflows = async (req,bpa_api,nIncludeWFlevels) => {
         //let sEndDate = "20241003235900" // TODO: use current date
 
         // *** 3. read all CANCELED root WFs from BPA API, where start date = oldest open WF entry in HANA DB 
-        let resultBpaApiFlows = await readDisruptedBpaRootFlowsforDateRange(req,bpa_api,sFirstOpenEntryInHanaDbDate,sEndDate)
+        resultBpaApiFlows = await readDisruptedBpaRootFlowsforDateRange(req,bpa_api,sFirstOpenEntryInHanaDbDate,sEndDate)
 //        console.log("resultBpaApiFlows: ", resultBpaApiFlows)
         console.log("Number of BPA API flows read: ", resultBpaApiFlows.length)
 
         // TODO: REMOVE AGAIN - SIMULATE TEST by setting a WF which is RUNNING in the HANA DB, to CANCELED IN BPA list
         //    to do that we need matching WF id's by either: a) not just read cancelled WF's from BPA but also 
 // -> QUICKEST TO JUST OVERWRITE WF ID from RUNNING HANA DB WF id to first WF in BPA LIST
+        aOpenWorkflowsHanaDb[0].ID = resultBpaApiFlows[0].id
 
         // TODO: *** 4. Loop through internal table with HANA DB entries from step 1, and update differences
-        let aWorkflowsToTransfer = []
         aOpenWorkflowsHanaDb.forEach(entryHanaDb => {
             console.log(`HANA DB entry: ${entryHanaDb.ID} - ${entryHanaDb.status}`)
             resultBpaApiFlows.forEach(entryBpaApi => {
@@ -591,11 +594,74 @@ const deltaLoadCancelledWorkflows = async (req,bpa_api,nIncludeWFlevels) => {
                 }
             })
         })
-        console.log("aWorkflowsToTransfer in total: ", aWorkflowsToTransfer)
-
+        console.log("aWorkflowsToTransfer Final list: ", aWorkflowsToTransfer)
     }
 
+    // *** 5. Transfer workflows from internal BPA API data to HANA DB
+    // TODO: can we just set status to CANCELED in HANA DB directly instead of transferring??? 
+    console.log(" ")
+    aWorkflowsToTransfer.forEach(async entryWfToTransfer => {
+        console.log(`  Root WF to be transferred again: ${entryWfToTransfer.id}`)
+        // We already read the BPA API workflow data in memory, so we dont need to read BPA API again
+        // TODO: pass entryWfToTransfer
+        await storeWorkflowHeaderRawDataInDb(req,entryWfToTransfer)
+    })
+}
 
+const storeWorkflowHeaderRawDataInDb = async (req,oWorkflowHeader) => {
+
+    const sWorkflowInstanceId = oWorkflowHeader.id
+    const sWorkflowStatus = oWorkflowHeader.status
+    const sWorkflowDefinitionId = oWorkflowHeader.definitionId
+    let sCreatedInDbAt = null
+    let sUpdatedInDbAt = null
+
+    // ------ WRITE TO DB ------ 
+    const { WFHeaderRawDB } = cds.entities('bpamon.db') 
+    let wrappedJson = {}
+    let resultUpdate = null
+    let resultExistsCheck = []
+    let bEntryAlreadyExists = false
+
+    // TODO: Check if entry already in HANA DB then do UPDATE, otherwise CREATE (but there should always an entry already)    
+    resultExistsCheck =  await SELECT.from(WFHeaderRawDB) .where ({ id: sWorkflowInstanceId })
+    if (resultExistsCheck.length > 0) bEntryAlreadyExists = true
+    console.log("bEntryAlreadyExists: ", bEntryAlreadyExists)
+
+    // --------------------------------------------------
+    if (bEntryAlreadyExists) {  // UPDATE scenario
+        sUpdatedInDbAt = req.timestamp  
+        wrappedJson = {
+            id              : sWorkflowInstanceId,
+            definitionId    : sWorkflowDefinitionId,
+            status          : sWorkflowStatus,
+            updatedInDbAt   : sUpdatedInDbAt,
+            orgRawResponse  : JSON.stringify(oWorkflowHeader)
+        }    
+        // TODO: check if UPDATE is used at all by logging all:
+        resultUpdate =  await UPDATE (WFHeaderRawDB,sWorkflowInstanceId) .with(wrappedJson) // const resultUpdate = 
+        console.log("UPDATE with WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultUpdate)
+    } else {  // CREATE scenario
+        sCreatedInDbAt = req.timestamp
+        sUpdatedInDbAt = null    
+        wrappedJson = {
+            id              : sWorkflowInstanceId,
+            definitionId    : sWorkflowDefinitionId,
+            status          : sWorkflowStatus,
+            parentWorkflowId: null,
+            startedAt       : oWorkflowHeader.startedAt,
+            createdInDbAt   : sCreatedInDbAt,
+            updatedInDbAt   : sUpdatedInDbAt,
+            rootWorkflowId  : sWorkflowInstanceId,          
+            orgRawResponse: JSON.stringify(oWorkflowHeader)
+        }
+    
+        resultUpdate = await UPSERT.into (WFHeaderRawDB, [wrappedJson]) 
+        console.log("UPSERT with WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultUpdate)
+    }
+    // --------------------------------------------------
+
+    console.log("storeWorkflowHeaderRawDataInDb - resultUpdate: ", resultUpdate)
 }
 
 // To be used for delta load single workflow hierarchy when changes occur in BPA flow
