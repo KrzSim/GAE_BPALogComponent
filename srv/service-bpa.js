@@ -533,17 +533,47 @@ const findRootWorkflowViaSubWorkflow = async (req,sSubWorkflowId) => {
 const readDisruptedBpaRootFlowsforDateRange = async (req,bpa_api,sStartDate,sEndDate) => {
 
     await resetErrorAndRetryCounters() // clear error counters
-    let sPath = "/workflow/rest/v1/workflow-instances?$top=1000&definitionId=eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicMain&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate 
-    let sFullPath = ""
-    sFullPath = sPath + "&status=CANCELED,ERRONEOUS,SUSPENDED"  // we are interested in getting all root workflows, that are suddenly cancelled, went on error or suspended
-    console.log("sFullPath: ",sFullPath)
 
-    const response = await callGetBpaApi(req,bpa_api,sFullPath)   
+    let sNrEntriesPerCall = 1000   
+    let sPath = "/workflow/rest/v1/workflow-instances?$top=" + sNrEntriesPerCall + "&definitionId=eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicMain&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate 
+    let sFullPath = sPath + "&status=CANCELED,ERRONEOUS,SUSPENDED"  // we are interested in getting all root workflows, that are suddenly cancelled, went on error or suspended
+
+    console.log("sFullPath: ",sFullPath)
+    let response = await callGetBpaApi(req,bpa_api,sFullPath)   
+
+    // If first response has 1000 entries, check and read if there are more
+    if (response.length >= sNrEntriesPerCall) {
+
+        const sPathPrefix = "/workflow/rest/v1/workflow-instances?$skip="
+        const sPathTop = "&$top="
+        const sPathRest = "&definitionId=eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicMain&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate + "&status=CANCELED,ERRONEOUS,SUSPENDED"
+        let responseTemp = null  
+
+        // we can hardcode the loop to 3 iterations as we can max read 4*1000 entries from BPA API, and the first 1000 were read above
+        for (let index = 1; index <= 3; index++) { 
+            responseTemp = []
+            let sCurrentSkip = sNrEntriesPerCall * index
+            console.log("sCurrentSkip: ", sCurrentSkip) 
+            const sFullPathSkip = sPathPrefix + sCurrentSkip + sPathTop + sNrEntriesPerCall + sPathRest
+            console.log("i: " + index + " sFullPathSkip: " + sFullPathSkip) 
+
+            responseTemp = await callGetBpaApi(req,bpa_api,sFullPathSkip)   
+            console.log("i: " + index + " responseX: ", responseTemp)            
+            if (responseTemp.length === 0) {
+                console.log("responseTemp is empty - exiting loop")
+                break
+            } else { // added to total response
+                response = response.concat(responseTemp)
+            }
+        }
+    } 
+
+    console.log("readDisruptedBpaRootFlowsforDateRange - response: ", response)
+
     return response
 }
 
 
-// TODO: REMOVE simulated test data, and TEST with real workflow cancelling 
 const deltaLoadCancelledWorkflows = async (req,bpa_api) => {
 
     let aWorkflowsToTransfer = []
@@ -562,21 +592,19 @@ const deltaLoadCancelledWorkflows = async (req,bpa_api) => {
         }
 
         // *** 2. Determine first (oldest) open root WF date in HANA DB data
-        let sFirstOpenEntryInHanaDbDate = aOpenWorkflowsHanaDb[0].startedAt // data was date sorted in HANA DB read, so we can pick the first date
+        let sFirstOpenEntryInHanaDbDate = aOpenWorkflowsHanaDb[0].startedAt // data was date sorted in HANA DB read, so we can pick date from first WF
         const sEndDate = await calcCurrentDateTime()
 
-        // *** 3. read all CANCELED root WFs from BPA API, where start date = oldest open WF entry in HANA DB 
+        // *** 3. read all STOPPED (CANCELED, SUSPENDED, ERRORNEOUS) root WFs from BPA API, where start date = oldest open WF entry in HANA DB 
         resultBpaApiFlows = await readDisruptedBpaRootFlowsforDateRange(req,bpa_api,sFirstOpenEntryInHanaDbDate,sEndDate)
-        console.log("Number of stopped BPA API flows read for interval " +  sFirstOpenEntryInHanaDbDate + " - " + sEndDate + " : " + resultBpaApiFlows.length)
+        console.log("deltaLoadCancelledWorkflows - Number of stopped BPA API flows read for interval " +  sFirstOpenEntryInHanaDbDate + " - " + sEndDate + " : " + resultBpaApiFlows.length)
 
-        // TODO: REMOVE AGAIN - SIMULATE TEST by setting a WF which is RUNNING in the HANA DB, to CANCELED IN BPA list
-        //    to do that we need matching WF id's by either: a) not just read cancelled WF's from BPA but also 
-// -> QUICKEST TEST -> JUST OVERWRITE WF ID from RUNNING HANA DB WF id to first WF in BPA LIST
+        // REMOVED AGAIN - ONLY FOR LOCAL TEST - SIMULATE TEST by setting a WF which is RUNNING in the HANA DB, to CANCELED IN BPA list
+        // -> QUICKEST TEST -> JUST OVERWRITE WF ID from RUNNING HANA DB WF id to first WF in BPA LIST
 //        aOpenWorkflowsHanaDb[0].ID = resultBpaApiFlows[0].id // ONLY FOR TEST
 
         // TODO: *** 4. Loop through internal table with HANA DB entries from step 1, and update differences
         aOpenWorkflowsHanaDb.forEach(entryHanaDb => {
-//            console.log(`HANA DB entry: ${entryHanaDb.ID} - ${entryHanaDb.status}`)
             resultBpaApiFlows.forEach(entryBpaApi => {
                 if (entryHanaDb.ID === entryBpaApi.id) {
                     console.log(`  BPA API entry: ${entryBpaApi.id} - ${entryBpaApi.businessKey} - ${entryBpaApi.status} - ${entryBpaApi.startedAt}`)
@@ -587,19 +615,17 @@ const deltaLoadCancelledWorkflows = async (req,bpa_api) => {
                 }
             })
         })
-        //console.log("aWorkflowsToTransfer Final list: ", aWorkflowsToTransfer)
     }
 
     // *** 5. Transfer workflows from internal BPA API data to HANA DB
-    // TODO: can we just set status to CANCELED in HANA DB directly instead of transferring??? 
     aWorkflowsToTransfer.forEach(async entryWfToTransfer => {
-        console.log(`  CANCELLED root WF to be transferred again: ${entryWfToTransfer.id}`)
+        console.log(`  STOPPED root WF to be transferred again: ${entryWfToTransfer.id}`)
         // We already have the BPA API workflow data in memory that we can pass (so we dont need to read BPA API again) 
-        await storeWorkflowHeaderRawDataInDb(req,entryWfToTransfer)
+        await storeWorkflowHeaderRawAndNormDataInDb(req,entryWfToTransfer)
     })
 }
 
-const storeWorkflowHeaderRawDataInDb = async (req,oWorkflowHeader) => {
+const storeWorkflowHeaderRawAndNormDataInDb = async (req,oWorkflowHeader) => {
 
     const sWorkflowInstanceId = oWorkflowHeader.id
     const sWorkflowStatus = oWorkflowHeader.status
