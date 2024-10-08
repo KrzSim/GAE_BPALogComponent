@@ -553,22 +553,19 @@ const readDisruptedBpaRootFlowsforDateRange = async (req,bpa_api,sStartDate,sEnd
         for (let index = 1; index <= 3; index++) { 
             responseTemp = []
             let sCurrentSkip = sNrEntriesPerCall * index
-            console.log("sCurrentSkip: ", sCurrentSkip) 
             const sFullPathSkip = sPathPrefix + sCurrentSkip + sPathTop + sNrEntriesPerCall + sPathRest
-            console.log("i: " + index + " sFullPathSkip: " + sFullPathSkip) 
+//            console.log("i: " + index + " sFullPathSkip: " + sFullPathSkip) 
 
             responseTemp = await callGetBpaApi(req,bpa_api,sFullPathSkip)   
-            console.log("i: " + index + " responseX: ", responseTemp)            
+//            console.log("i: " + index + " responseX: ", responseTemp)            
             if (responseTemp.length === 0) {
-                console.log("responseTemp is empty - exiting loop")
+//                console.log("responseTemp is empty - exiting loop")
                 break
             } else { // added to total response
                 response = response.concat(responseTemp)
             }
         }
     } 
-
-    console.log("readDisruptedBpaRootFlowsforDateRange - response: ", response)
 
     return response
 }
