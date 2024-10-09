@@ -744,18 +744,72 @@ const initLoadBPALogDataForDateRangeWithTest = async (req,bpa_api,sStartDate,sEn
     await transferMainWorkflowsForDateRange(req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bComparisonTest)
 }
 
+// Support more than 1000 WF reads from BPA API by calling API up to 4 times (can read 1000 entries each call) using top and skip
+const executeBundledBpaApiRead = async (req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled) => {
+
+    let sNrEntriesPerCall = 1000  
+
+    // Prep first call 1000 entries
+    let sPath = "/workflow/rest/v1/workflow-instances?$top=" + sNrEntriesPerCall + "&definitionId=eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicMain&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate 
+    let sStatusPath = ""
+    if (bExcludeCompletedCancelled) { sStatusPath = "&status=RUNNING,ERRONEOUS,SUSPENDED" } 
+    else                            { sStatusPath = "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED" }
+    let sFullPath = sPath + sStatusPath    
+
+    // first call
+    let response = await callGetBpaApi(req,bpa_api,sFullPath)   
+    console.log("FIRST CALL sFullPath: ",sFullPath)
+    console.log("FIRST CALL response length: ",response.length)
+
+    // If first response has 1000 entries, check and read if there are more
+    if (response.length >= sNrEntriesPerCall) {
+
+        const sPathPrefix = "/workflow/rest/v1/workflow-instances?$skip="
+        const sPathTop = "&$top="
+        const sPathRest = "&definitionId=eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicMain&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate + sStatusPath
+        let responseTemp = null  
+
+        // we can hardcode the loop to 3 iterations as we can max read 4*1000 entries from BPA API, and the first 1000 were read above
+        for (let index = 1; index <= 3; index++) { 
+            responseTemp = []
+            let sCurrentSkip = sNrEntriesPerCall * index
+            const sFullPathSkip = sPathPrefix + sCurrentSkip + sPathTop + sNrEntriesPerCall + sPathRest
+            console.log("i: " + index + " sFullPathSkip: " + sFullPathSkip) 
+
+            responseTemp = await callGetBpaApi(req,bpa_api,sFullPathSkip)   
+            console.log("i: " + index + " responseTemp.length: ", responseTemp.length)            
+            if (responseTemp.length === 0) {
+                console.log("responseTemp is empty - exiting loop")
+                break
+            } else { // added to total response
+                response = response.concat(responseTemp)
+            }
+        }
+    } 
+
+    return [response, sFullPath]
+}
+
 const transferMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bComparisonTest) => {
     const timestampStart = Date.now()
 
     nWFHeaderMassTotalCount = 0
     await resetErrorAndRetryCounters() // clear error counters
-    let sPath = "/workflow/rest/v1/workflow-instances?$top=1000&definitionId=eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicMain&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate 
+
+/*    let sPath = "/workflow/rest/v1/workflow-instances?$top=1000&definitionId=eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicMain&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate 
     let sFullPath = ""
 
     if (bExcludeCompletedCancelled) { sFullPath = sPath + "&status=RUNNING,ERRONEOUS,SUSPENDED" } 
     else { sFullPath = sPath + "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED" }
     
-    const response = await callGetBpaApi(req,bpa_api,sFullPath)   
+    const response = await callGetBpaApi(req,bpa_api,sFullPath)   */
+
+// Support more than 1000 WF reads from BPA API by calling API up to 4 times using top and skip
+const [response,sFullPath] = await executeBundledBpaApiRead(req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled)
+// TODO: REMOVE console logs    
+//console.log("response from sub function executeBundleBpaApiRead: ", response)
+console.log("response.length from sub function executeBundleBpaApiRead: ", response.length)
+console.log("FIRST CALL sFullPath from sub function executeBundleBpaApiRead: ", sFullPath)
 
     console.log("************************************************************************************************************************")     
     let sWfLevelText = "" 
