@@ -606,7 +606,7 @@ const deltaLoadCancelledWorkflows = async (req,bpa_api) => {
                 if (entryHanaDb.ID === entryBpaApi.id) {
 //                    console.log(`  BPA API entry: ${entryBpaApi.id} - ${entryBpaApi.businessKey} - ${entryBpaApi.status} - ${entryBpaApi.startedAt}`)
                     if (entryHanaDb.status !== entryBpaApi.status) {
-                        console.log(`-> Matching WF id ${entryHanaDb.ID} has different status. HANA DB WF: ${entryHanaDb.status}, BPA WF: ${entryBpaApi.status} -> WF id added to transfer list!`)
+                        console.log(`-> Matching WF id ${entryHanaDb.ID} has different status. HANA DB WF: ${entryHanaDb.status}, BPA WF: ${entryBpaApi.status} -> WF will now be updated in HANA DB!`)
                         aWorkflowsToTransfer.push(entryBpaApi)
                     }
                 }
@@ -616,7 +616,7 @@ const deltaLoadCancelledWorkflows = async (req,bpa_api) => {
 
     // *** 5. Transfer workflows from internal BPA API data to HANA DB
     aWorkflowsToTransfer.forEach(async entryWfToTransfer => {
-        console.log(`  STOPPED root WF (status: ${entryWfToTransfer.status}) to be transferred again: ${entryWfToTransfer.id}`)
+//        console.log(`  STOPPED root WF (status: ${entryWfToTransfer.status}) to be transferred again: ${entryWfToTransfer.id}`)
         // We already have the BPA API workflow data in memory that we can pass (so we dont need to read BPA API again) 
         await storeWorkflowHeaderRawAndNormDataInDb(req,entryWfToTransfer)
     })
