@@ -538,7 +538,7 @@ const readDisruptedBpaRootFlowsforDateRange = async (req,bpa_api,sStartDate,sEnd
     let sPath = "/workflow/rest/v1/workflow-instances?$top=" + sNrEntriesPerCall + "&definitionId=eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicMain&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate 
     let sFullPath = sPath + "&status=CANCELED,ERRONEOUS,SUSPENDED"  // we are interested in getting all root workflows, that are suddenly cancelled, went on error or suspended
 
-    console.log("sFullPath: ",sFullPath)
+    console.log("deltaLoadCancelledWorkflows - BPA API call: ",sFullPath)
     let response = await callGetBpaApi(req,bpa_api,sFullPath)   
 
     // If first response has 1000 entries, check and read if there are more
@@ -579,7 +579,7 @@ const deltaLoadCancelledWorkflows = async (req,bpa_api) => {
     // *** 1. read all open WF in HANA DB into table
     const sStartDate = "20240101000000" // hardcoded -> will include all WF's since first workflow stored in production (feb. 2024)
     let resultOpenHanaDbFlows = await readOpenHanaDbWorkflowsDateSorted(req,sStartDate)  // NOTE: only start date is used as all entries up to current date and time are fetched
-    console.log("nr of open WF's in HANA DB (jan. 2024 until current date): ", resultOpenHanaDbFlows.length)
+    console.log("deltaLoadCancelledWorkflows - nr of open WF's in HANA DB (jan. 2024 until current date): ", resultOpenHanaDbFlows.length)
     
     if (resultOpenHanaDbFlows.length > 0) {
 
@@ -604,9 +604,9 @@ const deltaLoadCancelledWorkflows = async (req,bpa_api) => {
         aOpenWorkflowsHanaDb.forEach(entryHanaDb => {
             resultBpaApiFlows.forEach(entryBpaApi => {
                 if (entryHanaDb.ID === entryBpaApi.id) {
-                    console.log(`  BPA API entry: ${entryBpaApi.id} - ${entryBpaApi.businessKey} - ${entryBpaApi.status} - ${entryBpaApi.startedAt}`)
+//                    console.log(`  BPA API entry: ${entryBpaApi.id} - ${entryBpaApi.businessKey} - ${entryBpaApi.status} - ${entryBpaApi.startedAt}`)
                     if (entryHanaDb.status !== entryBpaApi.status) {
-                        console.log("  -> Matching WF id and status different -> WF id added to transfer list!")
+                        console.log(`-> Matching WF id ${entryHanaDb.ID} has different status. HANA DB WF: ${entryHanaDb.status}, BPA WF: ${entryBpaApi.status} -> WF id added to transfer list!`)
                         aWorkflowsToTransfer.push(entryBpaApi)
                     }
                 }
@@ -616,10 +616,11 @@ const deltaLoadCancelledWorkflows = async (req,bpa_api) => {
 
     // *** 5. Transfer workflows from internal BPA API data to HANA DB
     aWorkflowsToTransfer.forEach(async entryWfToTransfer => {
-        console.log(`  STOPPED root WF to be transferred again: ${entryWfToTransfer.id}`)
+        console.log(`  STOPPED root WF (status: ${entryWfToTransfer.status}) to be transferred again: ${entryWfToTransfer.id}`)
         // We already have the BPA API workflow data in memory that we can pass (so we dont need to read BPA API again) 
         await storeWorkflowHeaderRawAndNormDataInDb(req,entryWfToTransfer)
     })
+    if (aWorkflowsToTransfer.length == 0) console.log("deltaLoadCancelledWorkflows - No status differences found.")
 }
 
 const storeWorkflowHeaderRawAndNormDataInDb = async (req,oWorkflowHeader) => {
@@ -758,8 +759,7 @@ const executeBundledBpaApiRead = async (req,bpa_api,sStartDate,sEndDate,bExclude
 
     // first call
     let response = await callGetBpaApi(req,bpa_api,sFullPath)   
-    console.log("FIRST CALL sFullPath: ",sFullPath)
-    console.log("FIRST CALL response length: ",response.length)
+//    console.log("FIRST CALL response length: ",response.length)
 
     // If first response has 1000 entries, check and read if there are more
     if (response.length >= sNrEntriesPerCall) {
@@ -808,8 +808,8 @@ const transferMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate
 const [response,sFullPath] = await executeBundledBpaApiRead(req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled)
 // TODO: REMOVE console logs    
 //console.log("response from sub function executeBundleBpaApiRead: ", response)
-console.log("response.length from sub function executeBundleBpaApiRead: ", response.length)
-console.log("FIRST CALL sFullPath from sub function executeBundleBpaApiRead: ", sFullPath)
+//console.log("response.length from sub function executeBundleBpaApiRead: ", response.length)
+//console.log("FIRST CALL sFullPath from sub function executeBundleBpaApiRead: ", sFullPath)
 
     console.log("************************************************************************************************************************")     
     let sWfLevelText = "" 
