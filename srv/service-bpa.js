@@ -302,6 +302,7 @@ const fetchLastNewWorkflowLoadDateTime = async () => {
     }
 }
 
+// *** MAIN DELTA LOAD METHOD ***
 const deltaAndNewWfLoadBPALogData = async (req,bpa_api,bDetailedLog,nIncludeWFlevels) => {
 
     // *******************  DELTA LOAD RUN ************************
@@ -387,6 +388,29 @@ const transferAllOpenMainWfInDBForDateRange = async (req,bpa_api,sStartDate,sEnd
 
 }
 
+
+const readOpenHanaDbWorkflowsDateSorted = async (req,sStartDate) => {
+    const aOpenStatus = ["RUNNING","ERRONEOUS","SUSPENDED"]   // open flows that could have a new sudden status change in BPA  
+    const { WFHeaderRawDB } = cds.entities('bpamon.db') 
+
+    const sDateTime = sStartDate.substring(0,4) + "-" + sStartDate.substring(4,6) + "-" + sStartDate.substring(6,8) 
+        + "T" + sStartDate.substring(8,10) + ":" + sStartDate.substring(10,12) + ":" + sStartDate.substring(12,14) + "000Z"
+    
+    let result = null
+    await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
+        // SOLVED by reading this: https://cap.cloud.sap/docs/node.js/cds-tx#manual-transactions
+        result =  await SELECT.from(WFHeaderRawDB) .where ({         
+            status: { in: aOpenStatus}, 
+            and: { 
+                parentWorkflowId: { '=': null },
+                and: { createdInDbAt: { '>=': sDateTime } }
+            }
+        }).orderBy('startedAt asc')  
+    })
+    return result
+}
+
+
 const readOpenHanaDbWorkflows = async (req,sStartDate) => {
     const aOpenStatus = ["RUNNING","ERRONEOUS","SUSPENDED"]
     const { WFHeaderRawDB } = cds.entities('bpamon.db') 
@@ -458,6 +482,177 @@ const findRootWorkflowViaSubWorkflow = async (req,sSubWorkflowId) => {
     }    
     return result.rootWorkflowId
 }
+
+const readDisruptedBpaRootFlowsforDateRange = async (req,bpa_api,sStartDate,sEndDate) => {
+
+    await resetErrorAndRetryCounters() // clear error counters
+
+    let sNrEntriesPerCall = 1000   
+    let sPath = "/workflow/rest/v1/workflow-instances?$top=" + sNrEntriesPerCall + "&definitionId=eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicMain&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate 
+    //let sFullPath = sPath + "&status=CANCELED,ERRONEOUS,SUSPENDED"  // we are interested in getting all root workflows, that are suddenly cancelled, went on error or suspended
+
+    // We are interested in getting all root workflows, that might suddenly have been cancelled, went on error or suspended, but also those that are resumed from SUSPENDED and thereby RUNNING again. 
+    // Only COMPLETED is not relevant as this change will be passed from 
+    // (But still only for the date range where there is an open WF in HANA DB)
+    let sFullPath = sPath + "&status=RUNNING,CANCELED,ERRONEOUS,SUSPENDED"  
+
+    console.log("deltaLoadStoppedAndResumedWFs - BPA API call: ",sFullPath)
+    let response = await callGetBpaApi(req,bpa_api,sFullPath)   
+
+    // If first response has 1000 entries, check and read if there are more
+    if (response.length >= sNrEntriesPerCall) {
+
+        const sPathPrefix = "/workflow/rest/v1/workflow-instances?$skip="
+        const sPathTop = "&$top="
+        const sPathRest = "&definitionId=eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicMain&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate + "&status=CANCELED,ERRONEOUS,SUSPENDED"
+        let responseTemp = null  
+
+        // we can hardcode the loop to 3 iterations as we can max read 4*1000 entries from BPA API, and the first 1000 were read above
+        for (let index = 1; index <= 3; index++) { 
+            responseTemp = []
+            let sCurrentSkip = sNrEntriesPerCall * index
+            const sFullPathSkip = sPathPrefix + sCurrentSkip + sPathTop + sNrEntriesPerCall + sPathRest
+//            console.log("i: " + index + " sFullPathSkip: " + sFullPathSkip) 
+
+            responseTemp = await callGetBpaApi(req,bpa_api,sFullPathSkip)   
+//            console.log("i: " + index + " responseX: ", responseTemp)            
+            if (responseTemp.length === 0) {
+//                console.log("responseTemp is empty - exiting loop")
+                break
+            } else { // added to total response
+                response = response.concat(responseTemp)
+            }
+        }
+    } 
+
+    return response
+}
+
+
+const deltaLoadStoppedAndResumedWFs = async (req,bpa_api) => {
+
+    const timestampStart = Date.now()
+
+    nWFHeaderMassTotalCount = 0
+
+    let aWorkflowsToTransfer = []
+    let resultBpaApiFlows = []
+    let sFirstOpenEntryInHanaDbDate = ""
+    let sEndDate = ""
+    
+    // *** 1. read all open WF in HANA DB into table
+    const sStartDate = "20240101000000" // hardcoded -> will include all WF's since first workflow stored in production (feb. 2024)
+    let resultOpenHanaDbFlows = await readOpenHanaDbWorkflowsDateSorted(req,sStartDate)  // NOTE: only start date is used as all entries up to current date and time are fetched
+    console.log("deltaLoadStoppedAndResumedWFs - nr of open/changeable (RUNNING,ERRONEOUS,SUSPENDED) WF's in HANA DB (jan. 2024 until current date): ", resultOpenHanaDbFlows.length)
+
+    if (resultOpenHanaDbFlows.length > 0) {
+
+        sFirstOpenEntryInHanaDbDate = resultOpenHanaDbFlows[0].startedAt // data was date sorted in HANA DB read, so we can pick date from first WF
+        console.log("deltaLoadStoppedAndResumedWFs - startedAt timestamp for first open HANA DB workflow, used for BPA API read: ", sFirstOpenEntryInHanaDbDate)
+        let aOpenWorkflowsHanaDb = []
+        for (let i = 0; i < resultOpenHanaDbFlows.length; i++) {
+            aOpenWorkflowsHanaDb[i] = { ID: resultOpenHanaDbFlows[i].id , startedAt: resultOpenHanaDbFlows[i].startedAt , status: resultOpenHanaDbFlows[i].status };        
+        }
+
+        // *** 2. Determine first (oldest) open root WF date in HANA DB data
+        //sFirstOpenEntryInHanaDbDate = aOpenWorkflowsHanaDb[0].startedAt // data was date sorted in HANA DB read, so we can pick date from first WF
+        sEndDate = await calcCurrentDateTime()
+
+        // *** 3. read all (CANCELED, SUSPENDED, ERRONEOUS, RUNNING) root WFs from BPA API, where start date = oldest open WF entry in HANA DB 
+        resultBpaApiFlows = await readDisruptedBpaRootFlowsforDateRange(req,bpa_api,sFirstOpenEntryInHanaDbDate,sEndDate)
+        console.log("deltaLoadStoppedAndResumedWFs - Nr of (CANCELED,ERRONEOUS,SUSPENDED,RUNNING) BPA API flows to compare for interval " +  sFirstOpenEntryInHanaDbDate + " - " + sEndDate + " : " + resultBpaApiFlows.length)
+
+        // REMOVED AGAIN - ONLY FOR LOCAL TEST - SIMULATE TEST by setting a WF which is RUNNING in the HANA DB, to CANCELED IN BPA list
+        // -> QUICKEST TEST -> JUST OVERWRITE WF ID from RUNNING HANA DB WF id to first WF in BPA LIST
+//        aOpenWorkflowsHanaDb[0].ID = resultBpaApiFlows[0].id // ONLY FOR TEST
+
+        // TODO: *** 4. Loop through internal table with HANA DB entries from step 1, and update differences
+        aOpenWorkflowsHanaDb.forEach(entryHanaDb => {
+            resultBpaApiFlows.forEach(entryBpaApi => {
+                if (entryHanaDb.ID === entryBpaApi.id) {
+//                    console.log(`  BPA API entry: ${entryBpaApi.id} - ${entryBpaApi.businessKey} - ${entryBpaApi.status} - ${entryBpaApi.startedAt}`)
+                    if (entryHanaDb.status !== entryBpaApi.status) {
+                        console.log(`-> Matching WF id ${entryHanaDb.ID} has different status. HANA DB WF: ${entryHanaDb.status}, BPA WF: ${entryBpaApi.status} -> WF will now be updated in HANA DB!`)
+                        aWorkflowsToTransfer.push(entryBpaApi)
+                    }
+                }
+            })
+        })
+    }
+
+    // *** 5. Transfer workflows from internal BPA API data to HANA DB
+    aWorkflowsToTransfer.forEach(async entryWfToTransfer => {
+//        console.log(`  STOPPED root WF (status: ${entryWfToTransfer.status}) to be transferred again: ${entryWfToTransfer.id}`)
+        // We already have the BPA API workflow data in memory that we can pass (so we dont need to read BPA API again) 
+        await storeWorkflowHeaderRawAndNormDataInDb(req,entryWfToTransfer)
+    })
+    if (aWorkflowsToTransfer.length == 0) console.log("deltaLoadStoppedAndResumedWFs - No status differences found between HANA DB and BPA.")
+
+
+    const timestampEnd = Date.now()
+    const [nNumberHttpCallErrors, nMaxRetriesPerformed] = await getNrHttpErrors()
+
+    console.log("*** deltaLoadStoppedAndResumedWFs COMPLETED - TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sFirstOpenEntryInHanaDbDate + "-" + sEndDate + " - Main WFs: " + aWorkflowsToTransfer.length + " ***")
+    console.log("*** deltaLoadStoppedAndResumedWFs - Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed)
+    console.log(" ")
+
+}
+
+const storeWorkflowHeaderRawAndNormDataInDb = async (req,oWorkflowHeader) => {
+
+    const sWorkflowInstanceId = oWorkflowHeader.id
+    const sWorkflowStatus = oWorkflowHeader.status
+    const sWorkflowDefinitionId = oWorkflowHeader.definitionId
+    let sCreatedInDbAt = null
+    let sUpdatedInDbAt = null
+
+    // ------ WRITE TO DB ------ 
+    const { WFHeaderRawDB } = cds.entities('bpamon.db') 
+    let wrappedJson = {}
+    let resultUpdate = null
+    let resultExistsCheck = []
+    let bEntryAlreadyExists = false
+
+    // TODO: Check if entry already in HANA DB then do UPDATE, otherwise CREATE (but there should always an entry already)    
+    resultExistsCheck =  await SELECT.from(WFHeaderRawDB) .where ({ id: sWorkflowInstanceId })
+    if (resultExistsCheck.length > 0) bEntryAlreadyExists = true
+
+    // --------------------------------------------------
+    if (bEntryAlreadyExists) {  // UPDATE scenario
+        sUpdatedInDbAt = req.timestamp  
+        wrappedJson = {
+            id              : sWorkflowInstanceId,
+            definitionId    : sWorkflowDefinitionId,
+            status          : sWorkflowStatus,
+            updatedInDbAt   : sUpdatedInDbAt,
+            orgRawResponse  : JSON.stringify(oWorkflowHeader)
+        }    
+        // TODO: check if UPDATE is used at all by logging all:
+        resultUpdate =  await UPDATE (WFHeaderRawDB,sWorkflowInstanceId) .with(wrappedJson) 
+        console.log("UPDATE with WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultUpdate)
+    } else {  // CREATE scenario
+        sCreatedInDbAt = req.timestamp
+        sUpdatedInDbAt = null    
+        wrappedJson = {
+            id              : sWorkflowInstanceId,
+            definitionId    : sWorkflowDefinitionId,
+            status          : sWorkflowStatus,
+            parentWorkflowId: null,
+            startedAt       : oWorkflowHeader.startedAt,
+            createdInDbAt   : sCreatedInDbAt,
+            updatedInDbAt   : sUpdatedInDbAt,
+            rootWorkflowId  : sWorkflowInstanceId,          
+            orgRawResponse: JSON.stringify(oWorkflowHeader)
+        }
+    
+        resultUpdate = await UPSERT.into (WFHeaderRawDB, [wrappedJson]) 
+        console.log("UPSERT with WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultUpdate)
+    }
+    // --------------------------------------------------
+
+}
+
+// To be used for delta load single workflow hierarchy when changes occur in BPA flow
 const deltaLoadSingleWorkflow = async (req,bpa_api,sSubWorkflowId,nIncludeWFlevels) => {
     // find root workflow id for arbitrary sub workflow by reading HANA DB
     const sMainWorkflowId = await findRootWorkflowViaSubWorkflow(req,sSubWorkflowId)
@@ -520,18 +715,71 @@ const initLoadBPALogDataForDateRangeWithTest = async (req,bpa_api,sStartDate,sEn
     await transferMainWorkflowsForDateRange(req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bComparisonTest)
 }
 
+// Support more than 1000 WF reads from BPA API by calling API up to 4 times (can read 1000 entries each call) using top and skip
+const executeBundledBpaApiRead = async (req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled) => {
+
+    let sNrEntriesPerCall = 1000  
+
+    // Prep first call 1000 entries
+    let sPath = "/workflow/rest/v1/workflow-instances?$top=" + sNrEntriesPerCall + "&definitionId=eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicMain&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate 
+    let sStatusPath = ""
+    if (bExcludeCompletedCancelled) { sStatusPath = "&status=RUNNING,ERRONEOUS,SUSPENDED" } 
+    else                            { sStatusPath = "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED" }
+    let sFullPath = sPath + sStatusPath    
+
+    // first call
+    let response = await callGetBpaApi(req,bpa_api,sFullPath)   
+//    console.log("FIRST CALL response length: ",response.length)
+
+    // If first response has 1000 entries, check and read if there are more
+    if (response.length >= sNrEntriesPerCall) {
+
+        const sPathPrefix = "/workflow/rest/v1/workflow-instances?$skip="
+        const sPathTop = "&$top="
+        const sPathRest = "&definitionId=eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicMain&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate + sStatusPath
+        let responseTemp = null  
+
+        // we can hardcode the loop to 3 iterations as we can max read 4*1000 entries from BPA API, and the first 1000 were read above
+        for (let index = 1; index <= 3; index++) { 
+            responseTemp = []
+            let sCurrentSkip = sNrEntriesPerCall * index
+            const sFullPathSkip = sPathPrefix + sCurrentSkip + sPathTop + sNrEntriesPerCall + sPathRest
+            console.log("i: " + index + " sFullPathSkip: " + sFullPathSkip) 
+
+            responseTemp = await callGetBpaApi(req,bpa_api,sFullPathSkip)   
+            console.log("i: " + index + " responseTemp.length: ", responseTemp.length)            
+            if (responseTemp.length === 0) {
+                console.log("responseTemp is empty - exiting loop")
+                break
+            } else { // added to total response
+                response = response.concat(responseTemp)
+            }
+        }
+    } 
+
+    return [response, sFullPath]
+}
+
 const transferMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bComparisonTest) => {
     const timestampStart = Date.now()
 
     nWFHeaderMassTotalCount = 0
     await resetErrorAndRetryCounters() // clear error counters
-    let sPath = "/workflow/rest/v1/workflow-instances?$top=1000&definitionId=eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicMain&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate 
+
+/*    let sPath = "/workflow/rest/v1/workflow-instances?$top=1000&definitionId=eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicMain&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate 
     let sFullPath = ""
 
     if (bExcludeCompletedCancelled) { sFullPath = sPath + "&status=RUNNING,ERRONEOUS,SUSPENDED" } 
     else { sFullPath = sPath + "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED" }
     
-    const response = await callGetBpaApi(req,bpa_api,sFullPath)   
+    const response = await callGetBpaApi(req,bpa_api,sFullPath)   */
+
+// Support more than 1000 WF reads from BPA API by calling API up to 4 times using top and skip
+const [response,sFullPath] = await executeBundledBpaApiRead(req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled)
+// TODO: REMOVE console logs    
+//console.log("response from sub function executeBundleBpaApiRead: ", response)
+//console.log("response.length from sub function executeBundleBpaApiRead: ", response.length)
+//console.log("FIRST CALL sFullPath from sub function executeBundleBpaApiRead: ", sFullPath)
 
     console.log("************************************************************************************************************************")     
     let sWfLevelText = "" 
@@ -1830,10 +2078,31 @@ module.exports = cds.service.impl(async function() {
         console.log(result)
         return result
     });
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<AUTO GENERATED BY CONFLICT EXTENSION<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< feature/normalization
 
+
+====================================AUTO GENERATED BY CONFLICT EXTENSION====================================
+
+    this.on('deltaLoadStoppedAndResumedWFs', async(req) => {
+
+        let nMaxRetryValue = req.data.maxRetryValue
+        if (nMaxRetryValue === null) {
+            console.log("deltaLoadStoppedAndResumedWFs - max retry value not passed in API. Setting to default 5.")
+            nMaxRetryValue = 5
+        } else {
+            console.log("deltaLoadStoppedAndResumedWFs - max retry value set to value from API call: ", nMaxRetryValue)
+        }
+        await setMaxRetryValue(nMaxRetryValue)
+
+        deltaLoadStoppedAndResumedWFs(req,bpa_api)
+        return "Delta process for STOPPED/RESUMED workflows started"
+    });
+    
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>AUTO GENERATED BY CONFLICT EXTENSION>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> develop
 
     // ********************************************************************************************
     // ********************************************************************************************
+
 
 
     // ********************************************************************************************
