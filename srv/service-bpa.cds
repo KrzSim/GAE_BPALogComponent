@@ -83,7 +83,11 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     ) returns String;
 
     // DELTA LOAD: CANCELED processing
-    action deltaLoadCancelledWorkflows(
+/*    action deltaLoadCancelledWorkflows(
+        maxRetryValue: Int16
+    ) returns String; */
+
+    action deltaLoadStoppedAndResumedWFs(
         maxRetryValue: Int16
     ) returns String;
 

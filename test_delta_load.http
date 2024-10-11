@@ -4,7 +4,7 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$coun
 
 
 ### DELTA LOAD - CANCELED WORKFLOWS - Update relevant workflows from API to Raw DB storage 
-POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadCancelledWorkflows
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadStoppedAndResumedWFs
 Content-Type: application/json
 
 {
@@ -26,7 +26,7 @@ Content-Type: application/json
 
 {
   "startDate" : "20240906100000",
-  "endDate"   : "20240906160600"
+  "endDate"   : "20240906120000"
 }
 
 ### BIG INITIAL LOAD - PRELOAD FOR DELTA UPDATE CANCELLED WF's TEST  
