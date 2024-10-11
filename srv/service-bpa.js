@@ -573,9 +573,15 @@ const readDisruptedBpaRootFlowsforDateRange = async (req,bpa_api,sStartDate,sEnd
 
 const deltaLoadCancelledWorkflows = async (req,bpa_api) => {
 
+    const timestampStart = Date.now()
+
+    nWFHeaderMassTotalCount = 0
+
     let aWorkflowsToTransfer = []
     let resultBpaApiFlows = []
-
+    let sFirstOpenEntryInHanaDbDate = ""
+    let sEndDate = ""
+    
     // *** 1. read all open WF in HANA DB into table
     const sStartDate = "20240101000000" // hardcoded -> will include all WF's since first workflow stored in production (feb. 2024)
     let resultOpenHanaDbFlows = await readOpenHanaDbWorkflowsDateSorted(req,sStartDate)  // NOTE: only start date is used as all entries up to current date and time are fetched
@@ -589,8 +595,8 @@ const deltaLoadCancelledWorkflows = async (req,bpa_api) => {
         }
 
         // *** 2. Determine first (oldest) open root WF date in HANA DB data
-        let sFirstOpenEntryInHanaDbDate = aOpenWorkflowsHanaDb[0].startedAt // data was date sorted in HANA DB read, so we can pick date from first WF
-        const sEndDate = await calcCurrentDateTime()
+        sFirstOpenEntryInHanaDbDate = aOpenWorkflowsHanaDb[0].startedAt // data was date sorted in HANA DB read, so we can pick date from first WF
+        sEndDate = await calcCurrentDateTime()
 
         // *** 3. read all STOPPED (CANCELED, SUSPENDED, ERRORNEOUS) root WFs from BPA API, where start date = oldest open WF entry in HANA DB 
         resultBpaApiFlows = await readDisruptedBpaRootFlowsforDateRange(req,bpa_api,sFirstOpenEntryInHanaDbDate,sEndDate)
@@ -621,6 +627,16 @@ const deltaLoadCancelledWorkflows = async (req,bpa_api) => {
         await storeWorkflowHeaderRawAndNormDataInDb(req,entryWfToTransfer)
     })
     if (aWorkflowsToTransfer.length == 0) console.log("deltaLoadCancelledWorkflows - No status differences found.")
+
+
+    const timestampEnd = Date.now()
+    const [nNumberHttpCallErrors, nMaxRetriesPerformed] = await getNrHttpErrors()
+
+    console.log("*** deltaLoadCancelledWorkflows COMPLETED - TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sFirstOpenEntryInHanaDbDate + "-" + sEndDate + " - Main WFs: " + aWorkflowsToTransfer.length + " ***")
+    console.log("*** deltaLoadCancelledWorkflows - Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed)
+    console.log(" ")
+
+
 }
 
 const storeWorkflowHeaderRawAndNormDataInDb = async (req,oWorkflowHeader) => {
