@@ -708,16 +708,20 @@ const deltaLoadSingleWorkflow = async (req,bpa_api,sSubWorkflowId,nIncludeWFleve
 
     // if WF does not exist in HANA DB, we cannot find the root workflow id. Return error
     if (sMainWorkflowId === null) {
-        return "deltaLoadSingleWorkflow - ERROR! Input workflow id " + sSubWorkflowId + " could not be found in HANA DB."
+//        return "deltaLoadSingleWorkflow - ERROR! Input workflow id " + sSubWorkflowId + " could not be found in HANA DB."
+        console.log("deltaLoadSingleWorkflow - ERROR! Input workflow id " + sSubWorkflowId + " could not be found in HANA DB. Workflow not updated.")
+    } else {
+
+        // execute transfer BPA log 
+        const bComparisonTest = false
+        const bRestrictWorkflowLevel = true
+        const bDetailedLog = false
+        await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest)
+    //    return "deltaLoadSingleWorkflow - Success! Root WF " + sMainWorkflowId + " hierarchy transferred for input WF: " + sSubWorkflowId
+        console.log("deltaLoadSingleWorkflow - Success! Root WF " + sMainWorkflowId + " hierarchy transferred for input WF: " + sSubWorkflowId)
     }
 
-    // execute transfer BPA log 
-    const bComparisonTest = false
-    const bRestrictWorkflowLevel = true
-    const bDetailedLog = false
-    await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest)
-    return "deltaLoadSingleWorkflow - Success! Root WF " + sMainWorkflowId + " hierarchy transferred for input WF: " + sSubWorkflowId
-
+    return 0
 }
 
 
@@ -1784,9 +1788,14 @@ module.exports = cds.service.impl(async function() {
         await setMaxRetryValue(nMaxRetryValue)
 
         let sSubWorkflowId = req.data.subWorkflowId
-        const result = await deltaLoadSingleWorkflow(req,bpa_api,sSubWorkflowId,nIncludeWFlevels)
-        console.log(result)
-        return result
+//        const result = await deltaLoadSingleWorkflow(req,bpa_api,sSubWorkflowId,nIncludeWFlevels)
+//        console.log(result)
+//        return result
+        deltaLoadSingleWorkflow(req,bpa_api,sSubWorkflowId,nIncludeWFlevels)                
+        return "Delta process for single workflow started. Input sub WF: " + sSubWorkflowId + ". API: deltaLoadSingleWorkflow"
+//        return "deltaLoadSingleWorkflow - Success! Root WF " + sMainWorkflowId + " hierarchy transferred for input WF: " + sSubWorkflowId
+
+
     });
 
     this.on('deltaLoadStoppedAndResumedWFs', async(req) => {

@@ -47,3 +47,12 @@ Content-Type: application/json
   "startDate" : "20240830103000",
   "endDate"   : "20240830104500"
 }
+
+
+### DELTA LOAD - SINGLE WORKFLOW LOAD - Update single workflow from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId" : "eb47d866-0ead-11ef-9664-eeee0a86b688"
+}
