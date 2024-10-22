@@ -536,12 +536,15 @@ const readDisruptedBpaRootFlowsforDateRange = async (req,bpa_api,sStartDate,sEnd
 
     let sNrEntriesPerCall = 1000   
     let sPath = "/workflow/rest/v1/workflow-instances?$top=" + sNrEntriesPerCall + "&definitionId=eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicMain&startedFrom=" + sStartDate + "&startedUpTo=" + sEndDate 
-    //let sFullPath = sPath + "&status=CANCELED,ERRONEOUS,SUSPENDED"  // we are interested in getting all root workflows, that are suddenly cancelled, went on error or suspended
 
     // We are interested in getting all root workflows, that might suddenly have been cancelled, went on error or suspended, but also those that are resumed from SUSPENDED and thereby RUNNING again. 
-    // Only COMPLETED is not relevant as this change will be passed from 
+    // Only COMPLETED is not relevant as this change would have been passed from the ad-hoc single workflow transfer API, called from the 
     // (But still only for the date range where there is an open WF in HANA DB)
-    let sFullPath = sPath + "&status=RUNNING,CANCELED,ERRONEOUS,SUSPENDED"  
+//    let sFullPath = sPath + "&status=RUNNING,CANCELED,ERRONEOUS,SUSPENDED"  
+
+    // Also include COMPLETED workflows, becuase even though we are transferring WF changes via single WF API triggered by user changes...
+    // ... this does not give us the last main flow status change to COMPLETED, because that happens later.
+    let sFullPath = sPath + "&status=RUNNING,CANCELED,ERRONEOUS,SUSPENDED,COMPLETED"  
 
     console.log("deltaLoadStoppedAndResumedWFs - BPA API call: ",sFullPath)
     let response = await callGetBpaApi(req,bpa_api,sFullPath)   
@@ -562,9 +565,7 @@ const readDisruptedBpaRootFlowsforDateRange = async (req,bpa_api,sStartDate,sEnd
 //            console.log("i: " + index + " sFullPathSkip: " + sFullPathSkip) 
 
             responseTemp = await callGetBpaApi(req,bpa_api,sFullPathSkip)   
-//            console.log("i: " + index + " responseX: ", responseTemp)            
             if (responseTemp.length === 0) {
-//                console.log("responseTemp is empty - exiting loop")
                 break
             } else { // added to total response
                 response = response.concat(responseTemp)
@@ -607,7 +608,7 @@ const deltaLoadStoppedAndResumedWFs = async (req,bpa_api) => {
 
         // *** 3. read all (CANCELED, SUSPENDED, ERRONEOUS, RUNNING) root WFs from BPA API, where start date = oldest open WF entry in HANA DB 
         resultBpaApiFlows = await readDisruptedBpaRootFlowsforDateRange(req,bpa_api,sFirstOpenEntryInHanaDbDate,sEndDate)
-        console.log("deltaLoadStoppedAndResumedWFs - Nr of (CANCELED,ERRONEOUS,SUSPENDED,RUNNING) BPA API flows to compare for interval " +  sFirstOpenEntryInHanaDbDate + " - " + sEndDate + " : " + resultBpaApiFlows.length)
+        console.log("deltaLoadStoppedAndResumedWFs - Nr of (CANCELED,ERRONEOUS,SUSPENDED,RUNNING,COMPLETED) BPA API flows to compare for interval " +  sFirstOpenEntryInHanaDbDate + " - " + sEndDate + " : " + resultBpaApiFlows.length)
 
         // REMOVED AGAIN - ONLY FOR LOCAL TEST - SIMULATE TEST by setting a WF which is RUNNING in the HANA DB, to CANCELED IN BPA list
         // -> QUICKEST TEST -> JUST OVERWRITE WF ID from RUNNING HANA DB WF id to first WF in BPA LIST

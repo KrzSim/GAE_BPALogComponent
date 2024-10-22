@@ -34,7 +34,7 @@ POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateR
 Content-Type: application/json
 
 {
-  "startDate" : "20240906000000",
+  "startDate" : "20240906060000",
   "endDate"   : "20240906100600"
 }
 
