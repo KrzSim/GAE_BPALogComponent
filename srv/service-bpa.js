@@ -543,7 +543,7 @@ const readDisruptedBpaRootFlowsforDateRange = async (req,bpa_api,sStartDate,sEnd
 //    let sFullPath = sPath + "&status=RUNNING,CANCELED,ERRONEOUS,SUSPENDED"  
 
     // Also include COMPLETED workflows, becuase even though we are transferring WF changes via single WF API triggered by user changes...
-    // ... this does not give us the last main flow status change to COMPLETED, because that happens later.
+    // ... this does not give us the last main flow status change to COMPLETED, because that happens after the user task changes.
     let sFullPath = sPath + "&status=RUNNING,CANCELED,ERRONEOUS,SUSPENDED,COMPLETED"  
 
     console.log("deltaLoadStoppedAndResumedWFs - BPA API call: ",sFullPath)
