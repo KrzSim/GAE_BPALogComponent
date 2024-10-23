@@ -700,28 +700,51 @@ const storeWorkflowHeaderRawAndNormDataInDb = async (req,oWorkflowHeader) => {
 
 }
 
+
+const retrieveRootWorkflowIdFromBpa = async (req,bpa_api,sSubWorkflowId) => {
+    const sPath = "/workflow/rest/v1/workflow-instances/" + sSubWorkflowId
+    const response = await callGetBpaApi(req,bpa_api,sPath)  
+
+//    console.log("retrieveRootWorkflowIdFromBpa - response: ", response)
+    if (response) {
+//        console.log("retrieveRootWorkflowIdFromBpa - Root WF ID: ", response.rootInstanceId)
+        return response.rootInstanceId
+    } else {
+//        console.log("retrieveRootWorkflowIdFromBpa - no Root WF id determined")
+        return null
+    }
+}
+
+
 // To be used for delta load single workflow hierarchy when changes occur in BPA flow
 const deltaLoadSingleWorkflow = async (req,bpa_api,sSubWorkflowId,nIncludeWFlevels) => {
 
+    let bOnlyUpdate = false
     // find root workflow id for arbitrary sub workflow by reading HANA DB
-    const sMainWorkflowId = await findRootWorkflowViaSubWorkflow(req,sSubWorkflowId)
-    let bOnlyUpdate = true
+    let sMainWorkflowId = await findRootWorkflowViaSubWorkflow(req,sSubWorkflowId)
 
     // if WF does not exist in HANA DB, we cannot find the root workflow id. Return error
     if (sMainWorkflowId === null) {
-//        return "deltaLoadSingleWorkflow - ERROR! Input workflow id " + sSubWorkflowId + " could not be found in HANA DB."
-        console.log("deltaLoadSingleWorkflow - ERROR! Input workflow id " + sSubWorkflowId + " could not be found in HANA DB. Workflow not updated.")
+        console.log("deltaLoadSingleWorkflow - Input workflow id " + sSubWorkflowId + " could not be found in HANA DB. retrieving root WF id via BPA API.")
+        sMainWorkflowId = await retrieveRootWorkflowIdFromBpa(req,bpa_api,sSubWorkflowId)
+        if (!sMainWorkflowId) {
+            console.log("deltaLoadSingleWorkflow - Root WF id is not found in BPA for input WF id: " + sSubWorkflowId + ", cannot transfer workflow logs!");
+            return 0
+        } else {
+            console.log("deltaLoadSingleWorkflow - Root WF id: " + sMainWorkflowId + " determined via BPA API for input WF id: " + sSubWorkflowId + " , transferring complete WF hierarchy")
+        }
     } else {
-
-        // execute transfer BPA log 
-        const bComparisonTest = false
-        const bRestrictWorkflowLevel = true
-        const bDetailedLog = false
-        await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest)
-    //    return "deltaLoadSingleWorkflow - Success! Root WF " + sMainWorkflowId + " hierarchy transferred for input WF: " + sSubWorkflowId
-        console.log("deltaLoadSingleWorkflow - Success! Root WF " + sMainWorkflowId + " hierarchy transferred for input WF: " + sSubWorkflowId)
+        console.log("deltaLoadSingleWorkflow - Root WF id: " + sMainWorkflowId + " determined in HANA DB for input WF id: " + sSubWorkflowId + " , transferring complete WF hierarchy")
     }
 
+    // execute transfer BPA log 
+    const bComparisonTest = false
+    const bRestrictWorkflowLevel = true
+    const bDetailedLog = false
+    await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest)
+//    return "deltaLoadSingleWorkflow - Success! Root WF " + sMainWorkflowId + " hierarchy transferred for input WF: " + sSubWorkflowId
+    console.log("deltaLoadSingleWorkflow - Success! Root WF " + sMainWorkflowId + " hierarchy transferred for input WF: " + sSubWorkflowId)
+    
     return 0
 }
 
