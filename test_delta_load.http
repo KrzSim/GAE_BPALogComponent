@@ -34,7 +34,7 @@ POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateR
 Content-Type: application/json
 
 {
-  "startDate" : "20240906000000",
+  "startDate" : "20240906060000",
   "endDate"   : "20240906100600"
 }
 
@@ -46,4 +46,13 @@ Content-Type: application/json
 {
   "startDate" : "20240830103000",
   "endDate"   : "20240830104500"
+}
+
+
+### DELTA LOAD - SINGLE WORKFLOW LOAD - Update single workflow from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId" : "3ccaa6ba-9072-11ef-a05b-eeee0a95a71b"
 }
