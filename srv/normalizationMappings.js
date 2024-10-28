@@ -1,7 +1,66 @@
 const { callGetBpaApi } = require('./helper');
 
+// ************ NORMALIZATION MAPPING - HANA DB RAW to HANA DB NORM ****************
 
-// ************ NORMALIZATION MAPPING and STORAGE METHODS ************
+const transferSingleWfHanaDbRawToNorm = async (req,bpa_api,sHanaDbWorkflowId) => {
+
+    const sCreatedInDbAt = req.timestamp
+    const sUpdatedInDbAt = null   
+
+    // read orgRawResponse field from HANA DB 
+    const result = await loadWorkflowHeaderHANADBJsonData(req,bpa_api,sHanaDbWorkflowId)
+    console.log("transferSingleHanaDbRawWfToNorm result: ", result)
+
+    if (result.length === 0) {
+        console.log("transferSingleHanaDbRawWfToNorm - WF not found in HANA DB")
+    }
+
+    // --------------------------------------------------
+    // Store normalized entry in DB with CREATE timestamp
+    // --------------------------------------------------
+    const { WFHeaderNormDB } = cds.entities('bpamon.db') 
+    let jsonArray = [];   
+    jsonArray.push(result);
+    jsonArray[0].createdInDbAt = sCreatedInDbAt
+    jsonArray[0].updatedInDbAt = sUpdatedInDbAt
+    console.log("     UPSERT WFHeaderNormDB " + sHanaDbWorkflowId + " to DB: ", await UPSERT.into (WFHeaderNormDB, jsonArray) )
+
+    return 0
+}
+
+
+const loadWorkflowHeaderHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId) => {
+    await cds.connect.to("customBpaMonitor")   
+    const { WFHeaderRawDB } = cds.entities('bpamon.db') 
+    
+    console.log("entered loadWorkflowHeaderHANADBJsonData - sWorkflowInstanceId: ", sWorkflowInstanceId)
+    console.log(" ")
+    let result = null
+    await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
+        result =  await SELECT.from(WFHeaderRawDB) .where ({ id: sWorkflowInstanceId })
+    })
+    console.log("loadWorkflowHeaderHANADBJsonData - result: ", result)
+
+    if (result.length === 0) {
+        console.log("loadWorkflowHeaderHANADBJsonData - WARNING! WF header data for id " + sWorkflowInstanceId + " not found in HANA DB - (function loadWorkflowHeaderHanaDbRaw())")
+        return []
+    }
+    console.log(" ")
+
+    let sTemp = JSON.stringify(result[0].orgRawResponse)
+    sTemp = sTemp.replace(/\\"/g, '"');
+    let sOutput = sTemp.slice(1,sTemp.length-1) // remove first and last double qoute
+
+    let aJsonStruc = JSON.parse(sOutput)
+
+// FOR TEST: code for provoking checksum error:
+//aJsonStruc = result[0].status
+
+    return aJsonStruc
+}
+
+
+// ************ NORMALIZATION MAPPING FROM BPA LIVE and STORAGE METHODS ************
 
 const transferWorkflowHeaderLiveToNormDB = async (req,bpa_api,sWorkflowInstanceId) => {
     // ------ READ from LIVE API ------
@@ -82,6 +141,6 @@ const transferTaskHeaderLiveToNormDB = async (req,bpa_api,sTaskInstanceId) => {
 // *******************************************************
 
 module.exports = {
-    transferWorkflowHeaderLiveToNormDB, transferWorkflowAttributesLiveToNormDB, transferWorkflowExecutionLogsLiveToNormDB, transferTaskHeaderLiveToNormDB
+    loadWorkflowHeaderHANADBJsonData, transferSingleWfHanaDbRawToNorm, transferWorkflowHeaderLiveToNormDB, transferWorkflowAttributesLiveToNormDB, transferWorkflowExecutionLogsLiveToNormDB, transferTaskHeaderLiveToNormDB
 }
 

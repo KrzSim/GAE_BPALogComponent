@@ -1,7 +1,7 @@
 const cds = require("@sap/cds");
 const { callGetBpaApi, getNrHttpErrors, resetErrorAndRetryCounters, setMaxRetryValue } = require('./helper');
 const { calcChecksum, compareChecksums, getChecksumStats, calcChecksumNoJson, initChecksumCounters } = require('./checksumCalc');
-const { transferWorkflowHeaderLiveToNormDB, transferWorkflowAttributesLiveToNormDB, transferWorkflowExecutionLogsLiveToNormDB, transferTaskHeaderLiveToNormDB } = require('./normalizationMappings');
+const { loadWorkflowHeaderHANADBJsonData,transferSingleWfHanaDbRawToNorm, transferWorkflowHeaderLiveToNormDB, transferWorkflowAttributesLiveToNormDB, transferWorkflowExecutionLogsLiveToNormDB, transferTaskHeaderLiveToNormDB } = require('./normalizationMappings');
 
 const dotenv = require('dotenv');  
 const req = require("express/lib/request");
@@ -53,6 +53,7 @@ const loadTaskContextHANADBJsonData = async (req,bpa_api,sTaskInstanceId) => {
     return aJsonStruc
 }
 
+/*
 const loadWorkflowHeaderHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId) => {
     await cds.connect.to("customBpaMonitor")   
     const { WFHeaderRawDB } = cds.entities('bpamon.db') 
@@ -78,6 +79,7 @@ const loadWorkflowHeaderHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId)
 
     return aJsonStruc
 }
+*/
 
 const loadWorkflowAttrHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId) => {
     await cds.connect.to("customBpaMonitor")   
@@ -1234,9 +1236,10 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
             orgRawResponse: JSON.stringify(response)
         }
     
-        await UPSERT.into (WFHeaderRawDB, [wrappedJson])  // const resultCreate = 
-//        console.log(stringWithSpaces + "UPSERT WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultCreate)
-        //console.log("  ------> WF INSTANCE JSON.stringify(response).length: <------", JSON.stringify(response).length);
+        const resultCreate = await UPSERT.into (WFHeaderRawDB, [wrappedJson])  // const resultCreate = 
+        console.log(stringWithSpaces + "UPSERT WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultCreate)
+
+//console.log("  ------> WF INSTANCE JSON.stringify(response).length: <------", JSON.stringify(response).length);
         
         if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
             const aAPIWfHeaderChecksum = calcChecksum(response)
@@ -1247,12 +1250,15 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
             compareChecksums(nCurrentWFLevel,aAPIWfHeaderChecksum,aHANADBWfHeaderChecksum,true,sWorkflowHeaderSubject,sWorkflowInstanceId,"","","WFHEADER")            
         }
 
+        // --------------------------------------------------
         // Store normalized entry in DB with CREATE timestamp
+        // --------------------------------------------------
         let jsonArray = [];   
         jsonArray.push(response);
         jsonArray[0].createdInDbAt = sCreatedInDbAt
         jsonArray[0].updatedInDbAt = sUpdatedInDbAt
         console.log("     UPSERT WFHeaderNormDB " + sWorkflowInstanceId + " to Raw DB: ", await UPSERT.into (WFHeaderNormDB, jsonArray) )
+
     }
 
     nWFHeaderCount++
@@ -2134,8 +2140,14 @@ module.exports = cds.service.impl(async function() {
 
     // ********************************************************************************************
     // ********************************************************************************************
+    // *** FOR TESTING HANA DB RAW TO HANA DB NORM mapping
 
+    this.on('transferSingleWfHanaDbRawToNorm', async(req) => {
+        let sHanaDbWorkflowId = req.data.hanaDbWorkflowId
+        console.log("transferSingleWfHanaDbRawToNorm started for WF id: ", sHanaDbWorkflowId)
+        transferSingleWfHanaDbRawToNorm(req,bpa_api,sHanaDbWorkflowId)
 
+    });
 
     // ********************************************************************************************
     // ************ UNIT TEST - TEST CASES ***************

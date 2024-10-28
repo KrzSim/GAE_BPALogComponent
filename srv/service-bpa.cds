@@ -100,15 +100,11 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     ) returns String;
 
     // DELTA LOAD: CANCELED processing
-/*    action deltaLoadCancelledWorkflows(
-        maxRetryValue: Int16
-    ) returns String; */
-
     action deltaLoadStoppedAndResumedWFs(
         maxRetryValue: Int16
     ) returns String;
 
-
+    // *****************************************************************************************
     // *****************************************************************************************
     // *** FOR UNIT TEST
     action transferWorkflowInstanceBpaToHanaDB(bpaWorkflowId: String, rootWorkflowId: String) returns String;
@@ -120,7 +116,11 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     ) returns String; 
 
     // *****************************************************************************************
+    // *** FOR TESTING HANA DB RAW TO HANA DB NORM mapping
+    action transferSingleWfHanaDbRawToNorm(hanaDbWorkflowId: String) returns String; 
 
+
+    // *****************************************************************************************
 
     action deltaLoadBPALogDataForDateRange(   // MAIN method to be used externally, same as transferAllOpenMainWfInDBDateRange()
         startDate: String, endDate: String 
