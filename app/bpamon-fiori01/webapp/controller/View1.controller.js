@@ -1,21 +1,36 @@
 sap.ui.define([
     "sap/ui/core/mvc/Controller",
+	"sap/ui/model/json/JSONModel",	
 	"sap/ui/model/Filter",
 	"sap/ui/model/FilterOperator",
 	"sap/ui/model/Sorter"
 ],
-function (Controller,Filter,FilterOperator,Sorter) {
+function (Controller,JSONModel,Filter,FilterOperator,Sorter) {
     "use strict";
 
     return Controller.extend("bpamonfiori01.controller.View1", {
 
         onInit: function () {
 
+			this.oModel = new JSONModel();
+//			this.oModel.loadData(sap.ui.require.toUrl("sap/ui/comp/sample/filterbar/DynamicPageListReport/model.json"), null, false);
+// //			bpamonfiori01.Component
+			this.oModel.loadData(sap.ui.require.toUrl("bpamonfiori01/model/valuehelpModel.json"), null, false);
+			this.getView().setModel(this.oModel);
+
+			this.applyData = this.applyData.bind(this);
+			this.fetchData = this.fetchData.bind(this);
+			this.getFiltersWithValues = this.getFiltersWithValues.bind(this);
+
+			this.oFilterBar = this.getView().byId("filterbar");
+			this.oTable = this.getView().byId("table");
+
+
 // set view model data for test
 //var path = jQuery.sap.getModulePath("mytable", "/model/product.json");
 //var oModel = new sap.ui.model.json.JSONModel(path);
 
-			let aLogDataNodes = [
+/*			let aLogDataNodes = [
 				{
 					"NodeID": "1",
 					"HierarchyLevel": "0",
@@ -52,7 +67,7 @@ function (Controller,Filter,FilterOperator,Sorter) {
 					"DrillState": "expanded"
 				}
 			];
-
+*/
 /*			let oDeepLogData = this.transformLogDataToTreeFormat(aLogDataNodes);
 			console.log("oDeepLogData: ", oDeepLogData)
 			let oLogNodesModel = new sap.ui.model.json.JSONModel();
@@ -62,6 +77,113 @@ function (Controller,Filter,FilterOperator,Sorter) {
 			console.log("view controller - nodeModel: ", this.getOwnerComponent().getModel("nodeModel"))
 			console.log("view controller - logNodesModel: ", this.getOwnerComponent().getModel("logNodesModel")) */
 
+		},
+
+		onSearch: function () {
+			console.log("entered onSearch...")
+			var aNewFilter = []
+
+			var aTableFilters = this.oFilterBar.getFilterGroupItems().reduce(function (aResult, oFilterGroupItem) {
+				var oControl = oFilterGroupItem.getControl(),
+					aSelectedKeys = oControl.getSelectedKeys(),
+					aFilters = aSelectedKeys.map(function (sSelectedKey) {
+						return new Filter({
+//							path: oFilterGroupItem.getName(),
+							path: "status",
+							operator: FilterOperator.Contains,
+							value1: sSelectedKey
+						});
+					});  
+
+
+				if (aSelectedKeys.length > 0) {
+					console.log("in if - aSelectedKeys: ", aSelectedKeys)
+//					console.log("in if - aFilters: ", aFilters)
+
+//					aNewFilter.push(new Filter("status", FilterOperator.Contains, aSelectedKeys[0]))
+					aNewFilter = aFilters
+
+					aResult.push(new Filter({
+						filters: aFilters,
+						and: false
+					})); 
+				}
+
+				return aResult;
+//				return aNewFilter;
+			}, []);
+
+			console.log("aTableFilters: ", aTableFilters)
+
+// *******************
+
+//			var sQuery = "READY"
+//			if (sQuery) {
+//				aNewFilter.push(new Filter("status", FilterOperator.Contains, sQuery))
+////				const filters = [new Filter("workflow_id", FilterOperator.Contains, sWorkflowId)];
+////				var oListBinding = oSrvModel.bindList("/WorkflowGenContextNormDB").filter(filters).sort([new Sorter("hierarchyLevel")])			}
+//			}
+			// filter binding
+////			var oList = this.getView().byId("<Table ID>");
+////			var oBinding = oList.getBinding("items");
+////			oBinding.filter(aFilter);
+
+			console.log("aNewFilter outside: ", aNewFilter)
+			this.oTable.getBinding("items").filter(aNewFilter)
+
+// ************************
+
+			//this.oTable.getBinding("items").filter(aTableFilters);
+			this.oTable.setShowOverlay(false)
+		},
+
+		onSelectionChange: function (oEvent) {
+//			this.oSmartVariantManagement.currentVariantSetModified(true);
+			this.oFilterBar.fireFilterChange(oEvent);
+		},
+		onFilterChange: function () {
+			this._updateLabelsAndTable();
+		},
+		_updateLabelsAndTable: function () {
+			console.log("_updateLabelsAndTable entered...")
+//			this.oExpandedLabel.setText(this.getFormattedSummaryTextExpanded());
+//			this.oSnappedLabel.setText(this.getFormattedSummaryText());
+			this.oTable.setShowOverlay(true);
+		},
+
+		fetchData: function () {
+			var aData = this.oFilterBar.getAllFilterItems().reduce(function (aResult, oFilterItem) {
+				aResult.push({
+					groupName: oFilterItem.getGroupName(),
+					fieldName: oFilterItem.getName(),
+					fieldData: oFilterItem.getControl().getSelectedKeys()
+				});
+
+				return aResult;
+			}, []);
+
+			return aData;
+		},
+
+		applyData: function (aData) {
+			aData.forEach(function (oDataObject) {
+				var oControl = this.oFilterBar.determineControlByName(oDataObject.fieldName, oDataObject.groupName);
+				oControl.setSelectedKeys(oDataObject.fieldData);
+			}, this);
+		},
+
+		getFiltersWithValues: function () {
+			var aFiltersWithValue = this.oFilterBar.getFilterGroupItems().reduce(function (aResult, oFilterGroupItem) {
+				var oControl = oFilterGroupItem.getControl();
+
+				if (oControl && oControl.getSelectedKeys && oControl.getSelectedKeys().length > 0) {
+					aResult.push(oFilterGroupItem);
+				}
+
+				return aResult;
+			}, []);
+
+			return aFiltersWithValue;
 		},
 
 		onPressTask: function(oEvent) {

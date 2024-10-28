@@ -1,0 +1,118 @@
+<core:FragmentDefinition 
+                    xmlns:core="sap.ui.core"
+                    xmlns="sap.m"
+                    height="100%"
+                    xmlns:mvc="sap.ui.core.mvc"
+                    xmlns:f="sap.f"
+                    xmlns:fb="sap.ui.comp.filterbar">
+    <Text text="tablefilter fragment view"/>
+
+		<f:DynamicPage headerExpanded="true">
+			<f:title>
+				<f:DynamicPageTitle>
+					<f:expandedContent>
+						<Label id="expandedLabel" text="No filters active" />
+					</f:expandedContent>
+					<f:snappedContent>
+						<Label id="snappedLabel" text="No filters active" />
+					</f:snappedContent>
+				</f:DynamicPageTitle>
+			</f:title>
+			<f:header>
+				<f:DynamicPageHeader>
+					<f:content>
+						<fb:FilterBar id="filterbar" persistencyKey="myPersKey" useToolbar="false" search=".onSearch" filterChange=".onFilterChange" afterVariantLoad=".onAfterVariantLoad">
+							<fb:filterGroupItems>
+
+								<fb:FilterGroupItem name="Userstatus" label="User status" groupName="Group1" visibleInFilterBar="true">
+									<fb:control>
+										<MultiComboBox
+											name="Name"
+											selectionChange=".onSelectionChange"
+											items="{
+												path: '/TaskUserStatus',
+												templateShareable: true
+											}"
+										>
+											<core:Item key="{key}" text="{name}"/>
+										</MultiComboBox>
+									</fb:control>
+								</fb:FilterGroupItem>
+
+								<fb:FilterGroupItem name="Systemstatus" label="System status" groupName="Group2" visibleInFilterBar="true">
+									<fb:control>
+										<MultiComboBox
+											name="Name"
+											selectionChange=".onSelectionChange"
+											items="{
+												path: '/TaskSystemStatus',
+												templateShareable: true
+											}"
+										>
+											<core:Item key="{key}" text="{name}"/>
+										</MultiComboBox>
+									</fb:control>
+								</fb:FilterGroupItem>
+
+							</fb:filterGroupItems>
+						</fb:FilterBar>
+					</f:content>
+				</f:DynamicPageHeader>
+			</f:header>
+			<f:content>
+				<Table
+					id="table"
+					inset="false"
+					items="{
+						path: 'srvModel>/TaskHeaderNormDB'
+					}"
+				>
+					<columns>
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Task"/>
+						</Column>
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Status"/>
+						</Column>
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Applicant"/>
+						</Column>
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Groups"/>
+						</Column>
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Task result"/>
+						</Column>                        
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Processor"/>
+						</Column>               
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Due date"/>
+						</Column>     
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Parent Workflow"/>
+						</Column>                                                        
+					</columns>
+
+					<items>
+						<ColumnListItem vAlign="Middle">
+							<cells>
+								<ObjectIdentifier title="{srvModel>subject}" text="{srvModel>id}" />
+								<Text text="{srvModel>status}" />
+								<Text text="{srvModel>workflow/startedBy}" />
+								<Text text="{srvModel>recipientUsersString}" />
+								<Text text="{srvModel>recipientGroupsString}" />
+                                <Text text="{srvModel>taskResult}" />
+                                <Text text="{srvModel>processor}" />                                
+                                <Text text="{srvModel>dueDate}" />          
+                                <Text text="{srvModel>workflow/subject}" />
+							</cells>
+						</ColumnListItem>
+					</items>
+				</Table>
+			</f:content>
+		</f:DynamicPage>
+
+
+
+</core:FragmentDefinition>

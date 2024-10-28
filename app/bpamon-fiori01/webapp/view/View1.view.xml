@@ -7,6 +7,8 @@
 
             <!-- core:Fragment fragmentName="bpamonfiori01.view.SimpleHierarchyTest" type="XML"/ -->
 
+            <core:Fragment fragmentName="bpamonfiori01.view.tablefilter" type="XML"/>
+
             <core:Fragment fragmentName="bpamonfiori01.view.TaskList" type="XML"/>
 
             <core:Fragment fragmentName="bpamonfiori01.view.WFHierarchy" type="XML"/>

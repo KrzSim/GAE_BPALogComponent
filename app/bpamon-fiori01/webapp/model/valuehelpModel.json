@@ -1,0 +1,25 @@
+{
+    "TaskSystemStatus" : [{
+        "key" : "READY",
+        "name" : "READY"
+    }, {
+        "key" : "RESERVED",
+        "name" : "RESERVED"
+    }, {
+        "key" : "CANCELED",
+        "name" : "CANCELED"
+    }, {
+        "key" : "COMPLETED",
+        "name" : "COMPLETED"
+    }],
+    "TaskUserStatus": [{
+        "key" : "APPROVED",
+        "name" : "Approved"
+    }, {
+        "key" : "REJECTED",
+        "name" : "Rejected"
+    }, {
+        "key" : "PENDING",
+        "name" : "Pending"
+    }]
+}
