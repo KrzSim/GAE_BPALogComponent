@@ -90,6 +90,10 @@ const loadWorkflowAttrHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId) =
         result =  await SELECT.from(WFAttributesRawDB) .where ({ workflow_id: sWorkflowInstanceId })
     })
 
+    if (result.length === 0) {
+        return []       
+    } 
+
     let sTemp = JSON.stringify(result[0].orgRawResponse)
     sTemp = sTemp.replace(/\\"/g, '"');
     let sOutput = sTemp.slice(1,sTemp.length-1) // remove first and last double qoute
@@ -1209,10 +1213,26 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
 
 const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nCurrentWFLevel,bLoadRawFromHanaDb) => {
 //    let stringWithSpaces = ' '.repeat(numOfSpaces*3);
+    let response = null
 
-    // ------ READ from LIVE API ------
-    const sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "?$expand=attributes" 
-    const response = await callGetBpaApi(req,bpa_api,sPath)   
+    if (bLoadRawFromHanaDb) { // Load RAW data from HANA DB instead of BPA API
+        // read orgRawResponse field from HANA DB 
+        response = await loadWorkflowHeaderHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
+        console.log("transferWorkflowInstanceLiveToRawDB - Load RAW data from HANA DB - response: ", response)
+// TODO: Load WF Attributes data from HANA DB
+        if (response.length === 0) {
+            console.log("transferWorkflowInstanceLiveToRawDB - WF " + sWorkflowInstanceId + " not found in HANA DB. Skipping transfer.")
+            return 0
+        }
+
+        response.attributes = await loadWorkflowAttrHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
+        console.log("transferWorkflowInstanceLiveToRawDB - Load RAW data from HANA DB - response.attributes: ", response.attributes)
+
+    } else {
+        // ------ READ from LIVE API ------
+        const sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "?$expand=attributes" 
+        response = await callGetBpaApi(req,bpa_api,sPath)   
+    }
 
     // Read out attributes
     const sWFAttributes = JSON.parse(JSON.stringify(response.attributes));
@@ -1238,8 +1258,11 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
             updatedInDbAt   : sUpdatedInDbAt,
             orgRawResponse  : JSON.stringify(response)
         }    
-        const resultUpdate =  await UPDATE (WFHeaderRawDB,sWorkflowInstanceId) .with(wrappedJson) // const resultUpdate = 
-//        console.log(stringWithSpaces + "UPDATE with WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultUpdate)
+
+        if (!bLoadRawFromHanaDb) {
+            const resultUpdate =  await UPDATE (WFHeaderRawDB,sWorkflowInstanceId) .with(wrappedJson) // const resultUpdate = 
+            //        console.log(stringWithSpaces + "UPDATE with WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultUpdate)            
+        }
 
         // Store normalized entry in DB with UPDATE timestamp
         let jsonArray = [];   
@@ -1261,10 +1284,11 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
             rootWorkflowId  : sRootWorkflowId, //!!! Need main workfow id            
             orgRawResponse: JSON.stringify(response)
         }
-    
-        const resultCreate = await UPSERT.into (WFHeaderRawDB, [wrappedJson])  // const resultCreate = 
-        console.log(stringWithSpaces + "UPSERT WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultCreate)
 
+        if (!bLoadRawFromHanaDb) {
+            const resultCreate = await UPSERT.into (WFHeaderRawDB, [wrappedJson])  // const resultCreate = 
+            console.log(stringWithSpaces + "UPSERT WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultCreate)
+        }
 //console.log("  ------> WF INSTANCE JSON.stringify(response).length: <------", JSON.stringify(response).length);
         
         if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
@@ -1291,7 +1315,7 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
     nWFHeaderMassTotalCount++
 
     // NEW 20240611 - Store attributes here from EXPAND
-    if (Object.keys(sWFAttributes).length === 0) {  // end condition, No tasks found
+    if (Object.keys(sWFAttributes).length === 0) {  // end condition, No WF attributes found
 //        console.log(stringWithSpaces + "-> NO ATTRIBUTES FOUND for Workflow: " + sWorkflowInstanceId)
         return 
     } 
@@ -1303,8 +1327,10 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
         orgRawResponse  : JSON.stringify(sWFAttributes)
     }
 //    console.log("response attributes: ", JSON.stringify(response.attributes)) 
-    await UPSERT.into (WFAttributesRawDB, [wrappedJsonAttributes])     // const resultAttributes = 
-//    console.log("     UPSERT WFAttributesRawDB " + sWorkflowInstanceId + " - " + " to Raw DB: ", resultAttributes)
+    if (!bLoadRawFromHanaDb) {
+        await UPSERT.into (WFAttributesRawDB, [wrappedJsonAttributes])     // const resultAttributes = 
+    //    console.log("     UPSERT WFAttributesRawDB " + sWorkflowInstanceId + " - " + " to Raw DB: ", resultAttributes)
+    }
 
     // compare WF attributes BPA API vs HANA DB
     if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data

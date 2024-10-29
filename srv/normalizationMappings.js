@@ -12,7 +12,8 @@ const transferSingleWfHanaDbRawToNorm = async (req,bpa_api,sHanaDbWorkflowId) =>
     console.log("transferSingleHanaDbRawWfToNorm result: ", result)
 
     if (result.length === 0) {
-        console.log("transferSingleHanaDbRawWfToNorm - WF not found in HANA DB")
+        console.log("transferSingleHanaDbRawWfToNorm - WF not found in HANA DB. Not upating Norm DB table")
+        return 0
     }
 
     // --------------------------------------------------
@@ -39,13 +40,11 @@ const loadWorkflowHeaderHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId)
     await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
         result =  await SELECT.from(WFHeaderRawDB) .where ({ id: sWorkflowInstanceId })
     })
-    console.log("loadWorkflowHeaderHANADBJsonData - result: ", result)
 
     if (result.length === 0) {
-        console.log("loadWorkflowHeaderHANADBJsonData - WARNING! WF header data for id " + sWorkflowInstanceId + " not found in HANA DB - (function loadWorkflowHeaderHanaDbRaw())")
+        console.log("loadWorkflowHeaderHANADBJsonData - WARNING! WF header data for id " + sWorkflowInstanceId + " not found in HANA DB")
         return []
     }
-    console.log(" ")
 
     let sTemp = JSON.stringify(result[0].orgRawResponse)
     sTemp = sTemp.replace(/\\"/g, '"');
