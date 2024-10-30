@@ -61,7 +61,7 @@
 			</f:header>
 			<f:content>
 				<Table
-					id="table"
+					id="idTaskTable"
 					inset="false"
 					items="{
 						path: 'srvModel>/TaskHeaderNormDB'
@@ -76,6 +76,9 @@
 						</Column>
 						<Column minScreenWidth="Tablet" demandPopin="true">
 							<Text text="Applicant"/>
+						</Column>
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Users"/>
 						</Column>
 						<Column minScreenWidth="Tablet" demandPopin="true">
 							<Text text="Groups"/>

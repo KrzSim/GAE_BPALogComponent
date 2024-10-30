@@ -7,7 +7,7 @@ Content-Type: application/json
   "hanaDbWorkflowId": "eb47d866-0ead-11ef-9664-eeee0a86b688"
 }
 
-### 1. PRE-LOAD for Transfer from HANA DB - DELTA LOAD - Update single workflow from API to Raw DB storage 
+### 0a. PRE-LOAD for Transfer from HANA DB - DELTA LOAD - Update single workflow from API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
 Content-Type: application/json
 
@@ -15,11 +15,11 @@ Content-Type: application/json
   "subWorkflowId" : "98593aa8-06b0-11ef-bce9-eeee0a809977"
 }
 
-### 2a. DELETE stored DB Norm Workflow HEADER instance -
+### 0b. DELETE stored DB Norm Workflow HEADER instance -
 DELETE http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowHeaderNormDB('98593aa8-06b0-11ef-bce9-eeee0a809977')
 Content-Type: application/json;IEEE754Compatible=true
 
-### 2b. DELETE stored DB Norm Workflow ATTRIBUTES instance -
+### 0c. DELETE stored DB Norm Workflow ATTRIBUTES instance -
 DELETE http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesNormDB('98593aa8-06b0-11ef-bce9-eeee0a809977')
 Content-Type: application/json;IEEE754Compatible=true
 
@@ -35,7 +35,7 @@ Content-Type: application/json;IEEE754Compatible=true
 # ********************************************************
 # ***************   NORMALIZATION MAPPING   **************
 
-### 3. Transfer FROM HANA DB Raw to Norm - only 1 flow
+### 1. Transfer FROM HANA DB Raw to Norm - only 1 flow
 POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadRawLogsFromHanaDbToNormForDateRange
 Content-Type: application/json
 
@@ -62,3 +62,7 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$coun
 
 ### Get SINGLE stored DB Raw Workflow instance - (GETDETAIL)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB/eb47d866-0ead-11ef-9664-eeee0a86b688
+
+### Get stored DB Raw Workflow instances - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogRawDB?$count=true
+

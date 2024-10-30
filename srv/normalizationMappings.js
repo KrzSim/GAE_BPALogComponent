@@ -58,6 +58,62 @@ const loadWorkflowHeaderHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId)
     return aJsonStruc
 }
 
+const loadWorkflowAllExeLogsHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId,bNoJson) => {
+    await cds.connect.to("customBpaMonitor")   
+    const { WFExecutionLogsRawDB } = cds.entities('bpamon.db') 
+
+    console.log("sWorkflow ID: ", sWorkflowInstanceId)
+    let result = null
+    await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
+//        result =  await SELECT.from(WFExecutionLogsRawDB) .where ({ workflow_id: sWorkflowInstanceId, id: sWFExecutionLogId })
+        result =  await SELECT.from(WFExecutionLogsRawDB) .where ({ workflow_id: sWorkflowInstanceId })
+    })
+
+    console.log(" ")
+    console.log("loadWorkflowAllExeLogsHANADBJsonData - select result: ", result)
+
+    /* if (sWFExecutionLogId.includes("153590")) {
+        console.log(" ")
+        console.log("BEFORE stringify...result[0].orgRawResponse: ")
+        console.log(result[0].orgRawResponse)        
+    } */
+
+    if (bNoJson) { // for execution logs there may be nested JSON with escape chars that introduces unwanted artifacts for checksum algorithms
+// TODO: need to add all the orgRawResponse fields together in array
+        let aOutput = []
+        result.forEach(element => {
+            aOutput.push(element.orgRawResponse)            
+        });
+        console.log("aOutput: ", aOutput)
+        return aOutput
+//        return result[0].orgRawResponse
+    }
+
+    let sTemp = JSON.stringify(result[0].orgRawResponse)
+    sTemp = sTemp.replace(/\\"/g, '"');
+    let sOutput = sTemp.slice(1,sTemp.length-1) // remove first and last double qoute
+
+    let oJsonOutput = null
+    try {
+        oJsonOutput = JSON.parse(sOutput)        
+
+    } catch (error) {
+        console.log(" ")
+        console.log("  * BEFORE JSON.parse: ")
+        console.log(sOutput)
+        console.log(" ")
+
+        console.log("  * ERROR creating JSON object for EXECUTION LOG checksum test in loadWorkflowExeLogHANADBJsonData() !!! ")
+        console.log("  * FOR Workflow id: " + sWorkflowInstanceId + " , Execution log id: " + sWFExecutionLogId)
+        console.log("  * system error dump: ", error)
+        console.log("  * -> Setting oJsonOutput to null and SKIPPING this single execution log check");
+        console.log("  * CONTINUING PROCESS...")
+        console.log("-------------------------------------------------------------------------")
+        oJsonOutput = null
+    }
+    return oJsonOutput
+}
+
 
 // ************ NORMALIZATION MAPPING FROM BPA LIVE and STORAGE METHODS ************
 
@@ -140,6 +196,6 @@ const transferTaskHeaderLiveToNormDB = async (req,bpa_api,sTaskInstanceId) => {
 // *******************************************************
 
 module.exports = {
-    loadWorkflowHeaderHANADBJsonData, transferSingleWfHanaDbRawToNorm, transferWorkflowHeaderLiveToNormDB, transferWorkflowAttributesLiveToNormDB, transferWorkflowExecutionLogsLiveToNormDB, transferTaskHeaderLiveToNormDB
+    loadWorkflowAllExeLogsHANADBJsonData,loadWorkflowHeaderHANADBJsonData, transferSingleWfHanaDbRawToNorm, transferWorkflowHeaderLiveToNormDB, transferWorkflowAttributesLiveToNormDB, transferWorkflowExecutionLogsLiveToNormDB, transferTaskHeaderLiveToNormDB
 }
 

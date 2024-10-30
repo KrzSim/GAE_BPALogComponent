@@ -13,8 +13,6 @@ function (Controller,JSONModel,Filter,FilterOperator,Sorter) {
         onInit: function () {
 
 			this.oModel = new JSONModel();
-//			this.oModel.loadData(sap.ui.require.toUrl("sap/ui/comp/sample/filterbar/DynamicPageListReport/model.json"), null, false);
-// //			bpamonfiori01.Component
 			this.oModel.loadData(sap.ui.require.toUrl("bpamonfiori01/model/valuehelpModel.json"), null, false);
 			this.getView().setModel(this.oModel);
 
@@ -23,64 +21,57 @@ function (Controller,JSONModel,Filter,FilterOperator,Sorter) {
 			this.getFiltersWithValues = this.getFiltersWithValues.bind(this);
 
 			this.oFilterBar = this.getView().byId("filterbar");
-			this.oTable = this.getView().byId("table");
+			this.oTable = this.getView().byId("idTaskTable");
 
-
-// set view model data for test
-//var path = jQuery.sap.getModulePath("mytable", "/model/product.json");
-//var oModel = new sap.ui.model.json.JSONModel(path);
-
-/*			let aLogDataNodes = [
-				{
-					"NodeID": "1",
-					"HierarchyLevel": "0",
-					"Description": "1",
-					"ParentNodeID": "",
-					"DrillState": "expanded"
-				},
-				{
-					"NodeID": "2",
-					"HierarchyLevel": "0",
-					"Description": "2",
-					"ParentNodeID": "",
-					"DrillState": "expanded"
-				},
-				{
-					"NodeID": "3",
-					"HierarchyLevel": "0",
-					"Description": "3",
-					"ParentNodeID": "",
-					"DrillState": "expanded"
-				},
-				{
-					"NodeID": "4",
-					"HierarchyLevel": "1",
-					"Description": "1.1",
-					"ParentNodeID": "1",
-					"DrillState": "leaf"
-				},
-				{
-					"NodeID": "5",
-					"HierarchyLevel": "1",
-					"Description": "1.2",
-					"ParentNodeID": "1",
-					"DrillState": "expanded"
-				}
-			];
-*/
-/*			let oDeepLogData = this.transformLogDataToTreeFormat(aLogDataNodes);
-			console.log("oDeepLogData: ", oDeepLogData)
-			let oLogNodesModel = new sap.ui.model.json.JSONModel();
-			oLogNodesModel.setData({ nodeRoot: { children: oDeepLogData } });
-			this.getOwnerComponent().setModel(oLogNodesModel, "logNodesModel");
-
-			console.log("view controller - nodeModel: ", this.getOwnerComponent().getModel("nodeModel"))
-			console.log("view controller - logNodesModel: ", this.getOwnerComponent().getModel("logNodesModel")) */
 
 		},
 
 		onSearch: function () {
 			console.log("entered onSearch...")
+
+// ************ BEGIN - OVERALL EXPERIMENT MODIFYING VIEW MODEL INSTEAD of CAP virtual model ******* 
+/*			var oTaskTableModel = this.oTable.getModel("srvModel")	
+			console.log("otaskTableModel: ", oTaskTableModel)
+
+			// This works - BUT ONLY READ
+			var oNote = oTaskTableModel.bindProperty("/TaskHeaderNormDB(id='07b1a818-5335-11ef-a982-eeee0a9f73eb')/status");
+			oNote.requestValue().then(function (sValue) {
+				// Note: We cannot use setValue as oNote is an absolute property binding
+				console.log(" sValue: ", sValue)
+			});
+
+			// TRY THIS: - WRITE WORKS but only for single property - but writes back to entity and updates DB
+			var oContextBinding = oTaskTableModel.bindContext("/TaskHeaderNormDB(id='07b1a818-5335-11ef-a982-eeee0a9f73eb')");
+			oContextBinding.requestObject("status").then(function (sNote) {
+//				if (!sNote) {
+					oContextBinding.getBoundContext().setProperty("status", "No notes");
+// TODO: is this necessary??? :	this.oTable.refresh()					
+//				}
+			});
+
+			var oList = oTaskTableModel.bindList("/TaskHeaderNormDB")
+			oList.requestContexts(1,3).then(function (aContexts) {
+				aContexts.forEach(function (oContext) {
+					var sTaskResult = oContext.getProperty("taskResult")
+					console.log("sTaskResult: ", sTaskResult)
+					oContext.setProperty("taskResult",5)
+				})
+			})
+*/
+/*			oList.requestContexts(10, 20).then(function (aContexts) {
+				aContexts.forEach(function (oContext) {
+					// As we have fetched the data already, we can access "Note" through getProperty
+					var sNote = oContext.getProperty("Note"); 
+					if (!sNote) {
+						oContext.setProperty("Note", "No notes");
+					}
+				});
+			});	 */
+
+
+// ************ END - OVERALL EXPERIMENT MODIFYING VIEW MODEL INSTEAD of CAP virtual model ******* 
+
+
 			var aNewFilter = []
 
 			var aTableFilters = this.oFilterBar.getFilterGroupItems().reduce(function (aResult, oFilterGroupItem) {

@@ -1,7 +1,7 @@
 const cds = require("@sap/cds");
 const { callGetBpaApi, getNrHttpErrors, resetErrorAndRetryCounters, setMaxRetryValue } = require('./helper');
 const { calcChecksum, compareChecksums, getChecksumStats, calcChecksumNoJson, initChecksumCounters } = require('./checksumCalc');
-const { loadWorkflowHeaderHANADBJsonData,transferSingleWfHanaDbRawToNorm, transferWorkflowHeaderLiveToNormDB, transferWorkflowAttributesLiveToNormDB, transferWorkflowExecutionLogsLiveToNormDB, transferTaskHeaderLiveToNormDB } = require('./normalizationMappings');
+const { loadWorkflowAllExeLogsHANADBJsonData,loadWorkflowHeaderHANADBJsonData,transferSingleWfHanaDbRawToNorm, transferWorkflowHeaderLiveToNormDB, transferWorkflowAttributesLiveToNormDB, transferWorkflowExecutionLogsLiveToNormDB, transferTaskHeaderLiveToNormDB } = require('./normalizationMappings');
 
 const dotenv = require('dotenv');  
 const req = require("express/lib/request");
@@ -1629,12 +1629,22 @@ const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkfl
 
 
 const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,bDetailedLog,bComparisonTest,nCurrentWFLevel,bLoadRawFromHanaDb) => {
-    // ------ READ from LIVE API ------
-    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/execution-logs"
-    const response = await callGetBpaApi(req,bpa_api,sPath)
-    //if (bDetailedLog === true) { console.log("     WF exe.log response: ", response); }
+
+    let response = null
+    if (bLoadRawFromHanaDb) {
+        response = loadWorkflowAllExeLogsHANADBJsonData(req,bpa_api,sWorkflowInstanceId,true) // No Json = true
+        if (response.length === 0) { 
+            console.log("transferWorkflowInstanceExecutionLogsLiveToRawDB - WF " + sWorkflowInstanceId + " not found in HANA DB. Skipping transfer.")
+            return 0
+        }
+    } else {
+        // ------ READ from LIVE API ------
+        let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/execution-logs"
+        response = await callGetBpaApi(req,bpa_api,sPath)
+    }
 
     // ------ WRITE TO DB ------     
+    console.log(" --- WRITE RAW EXE LOGS TO DB --- ")
     const { WFExecutionLogsRawDB } = cds.entities('bpamon.db') 
 
     let i = 0;
@@ -1645,23 +1655,19 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
             id              : sExecutionLogId,
             orgRawResponse  : JSON.stringify(response[i])   //response[i]
         }
-        await UPSERT.into (WFExecutionLogsRawDB, [wrappedJson])  // const result = 
+        if (!bLoadRawFromHanaDb) {
+            const resultRaw = await UPSERT.into (WFExecutionLogsRawDB, [wrappedJson])  // const result = 
+            console.log("     UPSERT WFExecutionLogsRawDB " + sWorkflowInstanceId + " - i - " + i + " to Raw DB: ", resultRaw)
+        }
         nWFExecutionLogCount++
 
-        if (bDetailedLog === true) {
 //            console.log("     UPSERT WFExecutionLogsRawDB " + sWorkflowInstanceId + " - i - " + i + " to Raw DB: ", result)
             //        console.log("  ------> EXECUTION LOG JSON.stringify(response[i]).length: <------", JSON.stringify(response[i]).length);            
-        }
 
         // compare WF Execution Log BPA API vs HANA DB
         if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
             const aAPIWfExeLogChecksum = calcChecksumNoJson(JSON.stringify(response[i]))
 
-/*        if (sExecutionLogId.includes("153590")) {
-            console.log(" ")
-            console.log("ISSUE TEST LOG - BPA API WF exe log stringify response: ")
-            console.log( JSON.stringify(response[i]))
-        } */
             const bNoJson = true
             const aHANADBWfExeLogJson = await loadWorkflowExeLogHANADBJsonData(req,bpa_api,sWorkflowInstanceId,sExecutionLogId,bNoJson)
             if (aHANADBWfExeLogJson !== null) {
@@ -1683,6 +1689,7 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
     }
 
     // *** Store normalized data entry in DB
+console.log(" --- Store normalized data entry in DB --- ")
     const { WFExecutionLogsNormDB } = cds.entities('bpamon.db') 
     let k = 0;
     let jsonArray = [];   
@@ -1733,12 +1740,7 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
 //console.log("WF exe.log NORM DB - jsonArray: ", jsonArray)
 
     const sResult = await UPSERT.into (WFExecutionLogsNormDB).entries(jsonArray)
-    console.log("     UPSERT WFExecutionLogsNormDB " + sWorkflowInstanceId + " to Norm DB - result: ") // too many entries in sResult 
-
-
-//    const timestampEnd = Date.now()
-    //console.log(" ----------- UPSERT WFExecutionLogsRawDB -> TOTAL TIME: " + (timestampEnd-timestampStart) + " ms")
-    //console.log(" ")
+    console.log("     UPSERT MANY WFExecutionLogsNormDB " + sWorkflowInstanceId + " to Norm DB") // too many entries in sResult 
 
     return 0
 }
