@@ -7,13 +7,22 @@ Content-Type: application/json
   "hanaDbWorkflowId": "eb47d866-0ead-11ef-9664-eeee0a86b688"
 }
 
-### 0a. PRE-LOAD for Transfer from HANA DB - DELTA LOAD - Update single workflow from API to Raw DB storage 
+### 0a1. PRE-LOAD for Transfer from HANA DB - DELTA LOAD - Update single workflow from API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
 Content-Type: application/json
 
 {
   "subWorkflowId" : "98593aa8-06b0-11ef-bce9-eeee0a809977"
 }
+
+### 0a2. PRE-LOAD LARGE CONTEXT (28.000+ chars) for Transfer from HANA DB - DELTA LOAD - Update single workflow from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId" : "00a55ded-1e02-11ef-95d2-eeee0a9dac65"
+}
+
 
 ### 0b. DELETE stored DB Norm Workflow HEADER instance -
 DELETE http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowHeaderNormDB('98593aa8-06b0-11ef-bce9-eeee0a809977')
@@ -23,8 +32,13 @@ Content-Type: application/json;IEEE754Compatible=true
 DELETE http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesNormDB('98593aa8-06b0-11ef-bce9-eeee0a809977')
 Content-Type: application/json;IEEE754Compatible=true
 
-### 0d. DELETE stored DB Norm Workflow EXECUTION LOGS instance - DOES NOT WORK !!!
-DELETE http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogNormDB('98593aa8-06b0-11ef-bce9-eeee0a809977','143608')
+### 0d. DELETE stored DB Norm Workflow CONTEXT instance -
+DELETE http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowContextNormDB('98593aa8-06b0-11ef-bce9-eeee0a809977')
+Content-Type: application/json;IEEE754Compatible=true
+
+
+### 0e. DELETE stored DB Norm Workflow EXECUTION LOGS instance - DOES NOT WORK !!!
+DELETE http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogNormDB(workflow_id='98593aa8-06b0-11ef-bce9-eeee0a809977',id='143611')
 Content-Type: application/json;IEEE754Compatible=true
 
 ### GET stored DB Norm Workflow HEADER instance -
@@ -39,13 +53,23 @@ Content-Type: application/json;IEEE754Compatible=true
 # ********************************************************
 # ***************   NORMALIZATION MAPPING   **************
 
-### 1. Transfer FROM HANA DB Raw to Norm - only 1 flow
+### 1a. Transfer FROM HANA DB Raw to Norm - only 1 flow
 POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadRawLogsFromHanaDbToNormForDateRange
 Content-Type: application/json
 
 {
   "startDate" : "20240430051501", 
   "endDate"   : "20240430051505", 
+  "numberOfWorkflowLevels": 3  
+}
+
+### 1b. Transfer LARGE CONTEXT - FROM HANA DB Raw to Norm - only 1 flow
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadRawLogsFromHanaDbToNormForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240529211501", 
+  "endDate"   : "20240529212505", 
   "numberOfWorkflowLevels": 3  
 }
 

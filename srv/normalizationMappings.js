@@ -40,7 +40,7 @@ const loadWorkflowHeaderHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId)
     })
 
     if (result.length === 0) {
-        console.log("loadWorkflowHeaderHANADBJsonData - WARNING! WF header data for id " + sWorkflowInstanceId + " not found in HANA DB")
+//        console.log("..loadWorkflowHeaderHANADBJsonData - WARNING! WF header data for id " + sWorkflowInstanceId + " not found in HANA DB")
         return []
     }
 
@@ -56,15 +56,80 @@ const loadWorkflowHeaderHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId)
     return aJsonStruc
 }
 
+const loadWorkflowAllContextHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId) => {
+    await cds.connect.to("customBpaMonitor")   
+    const { WFContextRawDB } = cds.entities('bpamon.db') 
+    
+    let result = null
+    await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
+        result =  await SELECT.from(WFContextRawDB) .where ({ workflow_id: sWorkflowInstanceId })
+    })
+
+    if (result.length === 0) {
+//        console.log("..loadWorkflowAllContextHANADBJsonData - WARNING! WF context data for id " + sWorkflowInstanceId + " not found in HANA DB")
+        return []
+    }
+
+    let sFullContextOutput = ""; let i = 0
+    result.forEach(element => {
+
+//        let sTemp = JSON.stringify(element.orgRawResponse)
+//        sTemp = sTemp.replace(/\\"/g, '"');
+//        let sOutput = sTemp.slice(1,sTemp.length-1) // remove first and last double qoute        
+
+//        console.log("element.orgRawResponse: ", element.orgRawResponse)
+
+//        oJsonOutput = JSON.parse(element.orgRawResponse)
+//        console.log("JSON parsed element.orgRawResponse: ", oJsonOutput)
+
+        sFullContextOutput = sFullContextOutput + element.orgRawResponse
+
+//        console.log("i: ", i)
+/*        console.log("sFullContextOutput: ")
+        console.log(" ", sFullContextOutput)
+        console.log("length: ",sFullContextOutput.length) */
+        i++   
+    });
+
+    let oFullContextOutput = JSON.parse(sFullContextOutput)
+//    console.log(" "); console.log("FINAL sFullContextOutput length: ", sFullContextOutput.length)
+
+    /*    console.log("typeof sFullContextOutput: ", typeof sFullContextOutput)
+    console.log("typeof oFullContextOutput: ", typeof oFullContextOutput)
+    console.log(" ")
+    console.log("loadWorkflowAllContextHANADBJsonData - FINAL oFullContextOutput: ")
+    console.log(oFullContextOutput); console.log(" ") */
+
+    return oFullContextOutput
+
+/*    let sTemp = JSON.stringify(result[0].orgRawResponse)
+//    console.log("sTemp: ", sTemp)
+    sTemp = sTemp.replace(/\\"/g, '"');
+    let sOutput = sTemp.slice(1,sTemp.length-1) // remove first and last double qoute
+//    console.log("HANA response WF CONTEXT sOutput: ")
+//    console.log(sOutput)
+    return sOutput     */
+
+    // TODO: check without JSON struc ???
+/*    let aJsonStruc = JSON.parse(sOutput)
+    console.log("WF Context aJsonStruc: ", aJsonStruc)
+    return aJsonStruc */
+
+}
+
 const loadWorkflowAllExeLogsHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId) => {
     await cds.connect.to("customBpaMonitor")   
     const { WFExecutionLogsRawDB } = cds.entities('bpamon.db') 
 
     let result = null
     await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
-//        result =  await SELECT.from(WFExecutionLogsRawDB) .where ({ workflow_id: sWorkflowInstanceId, id: sWFExecutionLogId })
         result =  await SELECT.from(WFExecutionLogsRawDB) .where ({ workflow_id: sWorkflowInstanceId })
     })
+
+    if (result.length === 0) {
+//        console.log("..loadWorkflowAllExeLogsHANADBJsonData - WARNING! WF Exe.logs data for id " + sWorkflowInstanceId + " not found in HANA DB")
+        return []
+    }
 
     let aOutput = []
     let oJsonOutput = null
@@ -78,6 +143,7 @@ const loadWorkflowAllExeLogsHANADBJsonData = async (req,bpa_api,sWorkflowInstanc
         aOutput.push(oJsonOutput)
     });
 
+//    console.log(" "); console.log("aOutput: ", aOutput)
     return aOutput
 
 
@@ -103,6 +169,29 @@ const loadWorkflowAllExeLogsHANADBJsonData = async (req,bpa_api,sWorkflowInstanc
     return oJsonOutput */
 }
 
+const loadAllTaskHeaderHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId) => {
+    await cds.connect.to("customBpaMonitor")   
+    const { TSHeaderRawDB } = cds.entities('bpamon.db') 
+    
+    let result = null
+    await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
+        result =  await SELECT.from(TSHeaderRawDB) .where ({ workflowId: sWorkflowInstanceId })
+    })
+
+    if (result.length === 0) {
+//        console.log("..loadAllTaskHeaderHANADBJsonData - WARNING! Task Header data for id " + sWorkflowInstanceId + " not found in HANA DB")
+        return []
+    }
+
+    let aOutput = []
+    let oJsonOutput = null
+    result.forEach(element => {
+        oJsonOutput = JSON.parse(element.orgRawResponse)
+        aOutput.push(oJsonOutput)
+    });
+
+    return aOutput
+}
 
 // ************ NORMALIZATION MAPPING FROM BPA LIVE and STORAGE METHODS ************
 
@@ -185,6 +274,6 @@ const transferTaskHeaderLiveToNormDB = async (req,bpa_api,sTaskInstanceId) => {
 // *******************************************************
 
 module.exports = {
-    loadWorkflowAllExeLogsHANADBJsonData,loadWorkflowHeaderHANADBJsonData, transferSingleWfHanaDbRawToNorm, transferWorkflowHeaderLiveToNormDB, transferWorkflowAttributesLiveToNormDB, transferWorkflowExecutionLogsLiveToNormDB, transferTaskHeaderLiveToNormDB
+    loadAllTaskHeaderHANADBJsonData,loadWorkflowAllExeLogsHANADBJsonData,loadWorkflowAllContextHANADBJsonData,loadWorkflowHeaderHANADBJsonData, transferSingleWfHanaDbRawToNorm, transferWorkflowHeaderLiveToNormDB, transferWorkflowAttributesLiveToNormDB, transferWorkflowExecutionLogsLiveToNormDB, transferTaskHeaderLiveToNormDB
 }
 
