@@ -386,6 +386,10 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesRawDB?$fi
 ### Get stored DB Raw Workflow Execution Logs - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogRawDB?$filter=workflow_id eq 'eb47d866-0ead-11ef-9664-eeee0a86b688'
 
+### Get stored DB Raw Workflow Execution Logs - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogRawDB?$count=true
+
+
 
 
 ### POST store DB Raw Workflow instance - (CREATE / UPDATE)

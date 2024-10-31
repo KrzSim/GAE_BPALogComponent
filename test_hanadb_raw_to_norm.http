@@ -23,6 +23,10 @@ Content-Type: application/json;IEEE754Compatible=true
 DELETE http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesNormDB('98593aa8-06b0-11ef-bce9-eeee0a809977')
 Content-Type: application/json;IEEE754Compatible=true
 
+### 0d. DELETE stored DB Norm Workflow EXECUTION LOGS instance - DOES NOT WORK !!!
+DELETE http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogNormDB('98593aa8-06b0-11ef-bce9-eeee0a809977','143608')
+Content-Type: application/json;IEEE754Compatible=true
+
 ### GET stored DB Norm Workflow HEADER instance -
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowHeaderNormDB('98593aa8-06b0-11ef-bce9-eeee0a809977')
 Content-Type: application/json;IEEE754Compatible=true

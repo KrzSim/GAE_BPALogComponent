@@ -40,6 +40,8 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     entity TaskContextNormDB as projection on db.TSContextNormDB;
     entity TaskGenContextNormDB as projection on db.TSGenContextNormDB;
 
+    entity TaskHeaderVirtualNorm as projection on db.TSHeaderVirtualNorm;
+
 
     // ****************************************************************
     // LOAD LOGGING, used by delta load 

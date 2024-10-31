@@ -25,6 +25,10 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskContextNormDB?$count=tr
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskGenContextNormDB?$count=true
 
 
+### Get VIRTUAL DB NORM Task Headers - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskHeaderVirtualNorm
+
+
 # ******************************************************
 # ***************   NORMALIZATION TESTS   **************
 

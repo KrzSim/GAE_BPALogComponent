@@ -2,6 +2,7 @@ const cds = require("@sap/cds");
 const { callGetBpaApi, getNrHttpErrors, resetErrorAndRetryCounters, setMaxRetryValue } = require('./helper');
 const { calcChecksum, compareChecksums, getChecksumStats, calcChecksumNoJson, initChecksumCounters } = require('./checksumCalc');
 const { loadWorkflowAllExeLogsHANADBJsonData,loadWorkflowHeaderHANADBJsonData,transferSingleWfHanaDbRawToNorm, transferWorkflowHeaderLiveToNormDB, transferWorkflowAttributesLiveToNormDB, transferWorkflowExecutionLogsLiveToNormDB, transferTaskHeaderLiveToNormDB } = require('./normalizationMappings');
+const { getTaskHeaderVirtualNorm } = require('./getSingleEntities')
 
 const dotenv = require('dotenv');  
 const req = require("express/lib/request");
@@ -1216,17 +1217,14 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
     let response = null
 
     if (bLoadRawFromHanaDb) { // Load RAW data from HANA DB instead of BPA API
-        // read orgRawResponse field from HANA DB 
+        // read orgRawResponse field from HANA DB for Workflow Header and Attributes
         response = await loadWorkflowHeaderHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
-        console.log("transferWorkflowInstanceLiveToRawDB - Load RAW data from HANA DB - response: ", response)
-// TODO: Load WF Attributes data from HANA DB
         if (response.length === 0) {
             console.log("transferWorkflowInstanceLiveToRawDB - WF " + sWorkflowInstanceId + " not found in HANA DB. Skipping transfer.")
             return 0
         }
 
         response.attributes = await loadWorkflowAttrHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
-        console.log("transferWorkflowInstanceLiveToRawDB - Load RAW data from HANA DB - response.attributes: ", response.attributes)
 
     } else {
         // ------ READ from LIVE API ------
@@ -1632,7 +1630,7 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
 
     let response = null
     if (bLoadRawFromHanaDb) {
-        response = loadWorkflowAllExeLogsHANADBJsonData(req,bpa_api,sWorkflowInstanceId,true) // No Json = true
+        response = await loadWorkflowAllExeLogsHANADBJsonData(req,bpa_api,sWorkflowInstanceId) 
         if (response.length === 0) { 
             console.log("transferWorkflowInstanceExecutionLogsLiveToRawDB - WF " + sWorkflowInstanceId + " not found in HANA DB. Skipping transfer.")
             return 0
@@ -1644,7 +1642,6 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
     }
 
     // ------ WRITE TO DB ------     
-    console.log(" --- WRITE RAW EXE LOGS TO DB --- ")
     const { WFExecutionLogsRawDB } = cds.entities('bpamon.db') 
 
     let i = 0;
@@ -1673,14 +1670,7 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
             if (aHANADBWfExeLogJson !== null) {
                 const aHANADBWfExeLogChecksum = calcChecksumNoJson(aHANADBWfExeLogJson)
 
-    /*            console.log(" ")
-                console.log("WF exe log response: ", response[i])
-                console.log("aHANADBWfExeLogJson : ", aHANADBWfExeLogJson)*/
-//                console.log("aAPIWfExeLogChecksum    : ", aAPIWfExeLogChecksum)
-//                console.log("aHANADBWfExeLogChecksum : ", aHANADBWfExeLogChecksum) 
-
                 // Compare checksums: SAP BPA API vs HANA DB
-    //            console.log("  ------ inner checksum test WF Execution Logs - i: " + i)
                 compareChecksums(nCurrentWFLevel,aAPIWfExeLogChecksum,aHANADBWfExeLogChecksum,true,"WF Exe. log",sWorkflowInstanceId,"",sExecutionLogId,"WFEXELOG")
             }
         }
@@ -1689,7 +1679,6 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
     }
 
     // *** Store normalized data entry in DB
-console.log(" --- Store normalized data entry in DB --- ")
     const { WFExecutionLogsNormDB } = cds.entities('bpamon.db') 
     let k = 0;
     let jsonArray = [];   
@@ -1737,7 +1726,6 @@ console.log(" --- Store normalized data entry in DB --- ")
 
         k++;
     }
-//console.log("WF exe.log NORM DB - jsonArray: ", jsonArray)
 
     const sResult = await UPSERT.into (WFExecutionLogsNormDB).entries(jsonArray)
     console.log("     UPSERT MANY WFExecutionLogsNormDB " + sWorkflowInstanceId + " to Norm DB") // too many entries in sResult 
@@ -1752,7 +1740,6 @@ const transferTaskInstanceLiveToRawDB = async (req,bpa_api,sTaskInstanceId,bDeta
     // ------ READ from LIVE API ------
     let sPath = "/workflow/rest/v1/task-instances/" + sTaskInstanceId + "/"
     const response = await callGetBpaApi(req,bpa_api,sPath)
-//    console.log("transferTaskInstanceLiveToRawDB() - response from Live API: ", response)
 
     // ------ WRITE TO DB ------ 
     const { TSHeaderRawDB } = cds.entities('bpamon.db') 
@@ -1772,7 +1759,6 @@ const transferTaskInstanceContextLiveToRawDB = async (req,bpa_api,sTaskInstanceI
     // ------ READ from LIVE API ------
     let sPath = "/workflow/rest/v1/task-instances/" + sTaskInstanceId + "/context"
     const response = await callGetBpaApi(req,bpa_api,sPath)
-//    console.log("transferTaskInstanceContextLiveToRawDB() - response from Live API: ", response)
 
     // ------ WRITE TO DB ------
     await cds.connect.to("customBpaMonitor")   
@@ -1793,7 +1779,6 @@ const transferTaskInstanceAttributesLiveToRawDB = async (req,bpa_api,sTaskInstan
     // ------ READ from LIVE API ------
     let sPath = "/workflow/rest/v1/task-instances/" + sTaskInstanceId + "/attributes"
     const response = await callGetBpaApi(req,bpa_api,sPath)
-//    console.log("transferTaskInstanceAttributesLiveToRawDB() - response from Live API: ", response)
 
     if (Object.keys(response).length === 0) {  // response empty, dont update anything
         console.log("  EMPTY RESPONSE ! - transferTaskInstanceAttributesLiveToRawDB()")
@@ -2022,6 +2007,12 @@ module.exports = cds.service.impl(async function() {
         // ed6ac5f5-f25a-11ee-b378-eeee0a979ac3
         return await getTaskInstanceAttributesRawLive(req,bpa_api,"f369258b-0ead-11ef-a499-eeee0a9946ac")
     });
+
+    // *****************   VIRTUAL Task Header entity **************
+    this.on('READ', 'TaskHeaderVirtualNorm', async req => {
+        return await getTaskHeaderVirtualNorm(req)
+    });    
+
 
     // *****************   TRANSFER METHODS TO RAW DB  *****************
 

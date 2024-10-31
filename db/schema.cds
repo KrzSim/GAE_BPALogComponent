@@ -254,7 +254,14 @@ entity WFGenContextNormDB {
   value           : String(512); 
 }
 
-
+@cds.persistence.skip
+entity TSHeaderVirtualNorm {
+  key task  : Association to TSHeaderNormDB;  
+//  workflow  : Association to WFHeaderNormDB;
+  workflowStartedBy : String;
+  workflowSubject : String;
+  taskResultText : String;
+}
 
 // ********************************************************************
 // ****** Entities for LIVE reading via API in event handlers *********
