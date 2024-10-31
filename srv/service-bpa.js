@@ -1016,7 +1016,7 @@ const determineApproveReject = async (sRootWorkflowId) => {
 //    const { WFHeaderRawDB } = cds.entities('bpamon.db') 
     await cds.tx (async ()=>{       
         result =  await SELECT.from(WFHeaderNormDB) .where ({       
-//        result =  await SELECT.from(WFHeaderRawDB) .where ({    // should not be necessary that Norm tables are filled 
+//        result =  await SELECT.from(WFHeaderRawDB) .where ({    // should not be necessary, now that Norm tables are filled 
     definitionId: { '=': "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicSubmitApprovalToSAPERP"}, 
             and: { 
                 rootInstanceId: { '=': sRootWorkflowId }
@@ -1130,9 +1130,18 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
         console.log("     UPSERT TSHeaderNormDB " + sTaskInstanceId + " to NORM DB: ", await UPSERT.into (TSHeaderNormDB, responseTasks[i]) )
 
         // *** TASK CONTEXT ***
-        let sPath = "/workflow/rest/v1/task-instances/"+sTaskInstanceId+"/context"
-        let responseContext = await callGetBpaApi(req,bpa_api,sPath)
-//        if (bDetailedLog === true) { console.log(" task context response: ", responseContext) }
+        let responseContext = null
+        if (bLoadRawFromHanaDb) {
+            responseContext = await loadTaskContextHANADBJsonData(req,bpa_api,sTaskInstanceId) 
+            console.log("RAW DB - typeof responseContext", typeof responseContext)
+            if (responseContext.length !== 0) console.log("READ Task context FROM RAW DB - responseContext: ", responseContext)    
+        } else {
+            let sPath = "/workflow/rest/v1/task-instances/"+sTaskInstanceId+"/context"
+            responseContext = await callGetBpaApi(req,bpa_api,sPath)    
+            console.log("BPA - typeof responseContext", typeof responseContext)            
+            if (responseContext.length !== 0) console.log("READ task context from BPA - responseContext: ", responseContext)    
+        }        
+
         if (Object.keys(responseContext).length === 0) {  // end condition
             console.log("  NO TASK CONTEXT FOUND for Task: " + sTaskInstanceId)
             return 
@@ -1141,9 +1150,10 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
             id: sTaskInstanceId,
             orgRawResponse: JSON.stringify(responseContext)
         }
-        const resultContext = await UPSERT.into (TSContextRawDB, [wrappedJson])  // result = 
-        //console.log("     UPSERT TSContextRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", resultContext)
-
+        if (!bLoadRawFromHanaDb) {
+            const resultContext = await UPSERT.into (TSContextRawDB, [wrappedJson])  // result = 
+            //console.log("     UPSERT TSContextRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", resultContext)    
+        }
 
         if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
             const aAPITaskContextChecksum = calcChecksum(responseContext)
@@ -1177,9 +1187,8 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
                 document_type:              responseContext.document[0]._type,
                 openDocumentSAPWebGUILink:  responseContext.openDocumentSAPWebGUILink.link
         }
-       
-        console.log("     UPSERT TSContextNormDB " + sTaskInstanceId + " to NORM DB: ", await UPSERT.into (TSContextNormDB, wrappedJson) )
 
+        console.log("     UPSERT TSContextNormDB " + sTaskInstanceId + " to NORM DB: ", await UPSERT.into (TSContextNormDB, wrappedJson) )
 
         // *** GENERIC Task Context storage ***
         let objContext = responseContext
@@ -1188,11 +1197,11 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
         aTSGenContextArray = await iterateThrough(objContext,false,null,nIterationLevel,sTaskInstanceId,aTSGenContextArray,true) // boolean bTask set to true
 
         const { TSGenContextNormDB } = cds.entities('bpamon.db') 
+
         const resultContextGen = await UPSERT.into (TSGenContextNormDB).entries(aTSGenContextArray)
         console.log("     UPSERT TSGenContextNormDB - task id: " + sTaskInstanceId + " to NORM GEN DB: ") // too many result entries in resultContextGen  
 
-
-        // *** TASK ATTRIBUTES ***
+        // *** TASK ATTRIBUTES *** NOTE !!!: no data at the moment so not relevant for normalization table
         sPath = "/workflow/rest/v1/task-instances/"+sTaskInstanceId+"/attributes"
         let responseAttributes = await callGetBpaApi(req,bpa_api,sPath)
         if (bDetailedLog === true) { console.log(" task attributes response: ", responseAttributes) }
@@ -1207,7 +1216,6 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
         result = await UPSERT.into (TSAttributesRawDB, [wrappedJson])
         console.log("     UPSERT TSAttributesRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
 
-        
         i++;
 
     }  // END - WHILE tasks
