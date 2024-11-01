@@ -1053,11 +1053,11 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
     let responseTasks = null
     if (bLoadRawFromHanaDb) {
         responseTasks = await loadAllTaskHeaderHANADBJsonData(req,bpa_api,sWorkflowInstanceId) //  (....,sTaskInstanceId)
-        if (responseTasks.length !== 0) console.log("READ FROM RAW DB - responseTasks: ", responseTasks)
+//        if (responseTasks.length !== 0) console.log("READ FROM RAW DB - responseTasks: ", responseTasks)
     } else {
         let sPath = "/workflow/rest/v1/task-instances?workflowInstanceId="+sWorkflowInstanceId
         responseTasks = await callGetBpaApi(req,bpa_api,sPath)
-        if (responseTasks.length !== 0) console.log("read from BPA API - responseTasks: ", responseTasks)
+//        if (responseTasks.length !== 0) console.log("read from BPA API - responseTasks: ", responseTasks)
     }
 
     if (Object.keys(responseTasks).length === 0) {  // end condition, No tasks found
@@ -1133,13 +1133,11 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
         let responseContext = null
         if (bLoadRawFromHanaDb) {
             responseContext = await loadTaskContextHANADBJsonData(req,bpa_api,sTaskInstanceId) 
-            console.log("RAW DB - typeof responseContext", typeof responseContext)
-            if (responseContext.length !== 0) console.log("READ Task context FROM RAW DB - responseContext: ", responseContext)    
+//            if (responseContext.length !== 0) console.log("READ Task context FROM RAW DB - responseContext: ", responseContext)    
         } else {
             let sPath = "/workflow/rest/v1/task-instances/"+sTaskInstanceId+"/context"
             responseContext = await callGetBpaApi(req,bpa_api,sPath)    
-            console.log("BPA - typeof responseContext", typeof responseContext)            
-            if (responseContext.length !== 0) console.log("READ task context from BPA - responseContext: ", responseContext)    
+//            if (responseContext.length !== 0) console.log("READ task context from BPA - responseContext: ", responseContext)    
         }        
 
         if (Object.keys(responseContext).length === 0) {  // end condition

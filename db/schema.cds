@@ -214,6 +214,51 @@ entity TSHeaderNormDB {
   taskResult          : UInt8;  // 1 = Approved, 2 = Rejected, 3...? reserved for f.ex. forwarding etc.
 }
 
+//@cds.persistence.skip
+entity TSHeaderVirtualNorm {
+  key task  : Association to TSHeaderNormDB;  
+//  workflow  : Association to WFHeaderNormDB;
+  workflowStartedBy : String;
+  workflowSubject : String;
+  taskResultText : String;
+}
+
+
+//@cds.persistence.skip
+entity TSHeaderVirtualNorm2 as 
+  SELECT from TSHeaderNormDB 
+  INNER JOIN WFHeaderNormDB on TSHeaderNormDB.workflowInstanceId = WFHeaderNormDB.id
+  {
+    key TSHeaderNormDB.id,
+        TSHeaderNormDB.subject as taskSubject: String,
+        TSHeaderNormDB.status as taskStatus: String,
+        TSHeaderNormDB.dueDate as taskDueDate: String,
+        TSHeaderNormDB.createdBy as taskCreatedBy: String,
+        TSHeaderNormDB.processor as taskProcessor: String,
+//        TSHeaderNormDB.rootWorkflowInstanceId as rootWorkflowInstanceId: String,
+        TSHeaderNormDB.workflowInstanceId as workflowInstanceId: String,
+
+        TSHeaderNormDB.recipientUsersString as taskRecipientUsersString: String,
+        TSHeaderNormDB.recipientGroupsString as taskRecipientGroupsString: String,
+        TSHeaderNormDB.taskResult as taskResult: String,
+
+        WFHeaderNormDB.subject as workflowSubject: String,
+        WFHeaderNormDB.startedBy as workflowStartedBy: String,
+        case 
+          when TSHeaderNormDB.status = 'READY' then 'Klar'
+          when TSHeaderNormDB.status = 'CANCELED' then 'Afbrudt'
+          when TSHeaderNormDB.status = 'COMPLETED' then 'Afsluttet'
+
+        end as taskResultText: String
+//        workflow : Association to WFHeaderNormDB
+
+//  workflowStartedBy : String;
+//  workflowSubject : String;
+//  taskResultText : String;
+
+  };
+
+
 
 entity TSContextNormDB {
   key task  : Association to TSHeaderNormDB;  
@@ -254,14 +299,7 @@ entity WFGenContextNormDB {
   value           : String(512); 
 }
 
-@cds.persistence.skip
-entity TSHeaderVirtualNorm {
-  key task  : Association to TSHeaderNormDB;  
-//  workflow  : Association to WFHeaderNormDB;
-  workflowStartedBy : String;
-  workflowSubject : String;
-  taskResultText : String;
-}
+
 
 // ********************************************************************
 // ****** Entities for LIVE reading via API in event handlers *********

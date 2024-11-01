@@ -93,7 +93,7 @@
 							<Text text="Due date"/>
 						</Column>     
 						<Column minScreenWidth="Tablet" demandPopin="true">
-							<Text text="Parent Workflow"/>
+							<Text text="Parent Workflow subject"/>
 						</Column>                                                        
 					</columns>
 
