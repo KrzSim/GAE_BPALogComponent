@@ -240,16 +240,33 @@ entity TSHeaderVirtualNorm2 as
 
         TSHeaderNormDB.recipientUsersString as taskRecipientUsersString: String,
         TSHeaderNormDB.recipientGroupsString as taskRecipientGroupsString: String,
+        TSHeaderNormDB.recipientUsers,
+        TSHeaderNormDB.recipientGroups,
+        substring(ltrim(TSHeaderNormDB.recipientUsersString,' '),1,4) as user: String, 
+
         TSHeaderNormDB.taskResult as taskResult: String,
 
         WFHeaderNormDB.subject as workflowSubject: String,
         WFHeaderNormDB.startedBy as workflowStartedBy: String,
+        WFHeaderNormDB.businessKey as businessKey: String,
+        case
+          when substring(WFHeaderNormDB.businessKey,1,2) = 'FI' then substring(WFHeaderNormDB.businessKey,4,30)
+          when substring(WFHeaderNormDB.businessKey,1,2) = 'SD' then substring(WFHeaderNormDB.businessKey,4,30)
+          when substring(WFHeaderNormDB.businessKey,1,2) = 'MM' then substring(WFHeaderNormDB.businessKey,4,30)
+        end as documentNr: String,
+
         case 
           when TSHeaderNormDB.status = 'READY' then 'Klar'
           when TSHeaderNormDB.status = 'CANCELED' then 'Afbrudt'
           when TSHeaderNormDB.status = 'COMPLETED' then 'Afsluttet'
+        end as taskResultText: String,
 
-        end as taskResultText: String
+        case 
+          when substring(WFHeaderNormDB.businessKey,1,2) = 'FI' then 'FI'
+          when substring(WFHeaderNormDB.businessKey,1,2) = 'SD' then 'SD'
+          when substring(WFHeaderNormDB.businessKey,1,2) = 'MM' then 'MM'
+        end as businessArea: String
+
 //        workflow : Association to WFHeaderNormDB
 
 //  workflowStartedBy : String;
