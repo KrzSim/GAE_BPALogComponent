@@ -2365,6 +2365,20 @@ module.exports = cds.service.impl(async function() {
 
     // TODO: MOVE THIS to a test code file !!!
     // ****************** MISC TESTS ****************
+
+    this.on('userInfo', req => {
+        const user = {
+            id : req.user.id,
+            tenant : req.tenant,
+            _roles: req.user._roles,
+            attr : req.user.attr
+        }
+
+        console.log("user info: ", user)
+        return user;
+    });
+
+
     this.on('testExecutionLogChecksum', async(req)=>{
         let sMainWorkflowId = "" // req.data.mainWorkflowId
         let bDetailedLog = false /// req.data.detailedLog - deactivated for now

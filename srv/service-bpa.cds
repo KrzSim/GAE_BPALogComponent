@@ -2,7 +2,8 @@ using { bpamon.db as db } from '../db/schema';
 //using { Workflow as external } from './external/SPA_Workflow_Runtime_API_spec';
 
 
-service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
+service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor', requires: 'authenticated-user')
+//service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 {
     // *** RAW DATA Live API Read exposure *** 
     entity WorkflowInstanceRawLive as projection on db.WorkflowInstanceRawLive;
@@ -148,6 +149,9 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     // ****************************************************************
     // *** Actions for troubleshooting checksum test
     
+    function userInfo() returns String; // using req.user approach (user attribute - of class cds.User - from the request object)
+    function userInfoUAA() returns String; // using the XSUAA API
+
 //    action testExecutionLogChecksum() returns object;
 
     // Date range test
@@ -157,6 +161,11 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     // ****************************************************************
     // *** MISC EXPERIMENTAL TESTS 
+
+
+
+
+
 //    action testAsync() returns object;
 /*    action testAsyncSelectNoPromise(
         startDate: String, endDate: String, transferToDB: Boolean, restrictWorkflowLevel : Boolean, numberOfWorkflowLevels : Integer, detailedLog : Boolean

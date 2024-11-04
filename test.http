@@ -573,6 +573,13 @@ Content-Type: application/json
 {
 }
 
+#*******************************************
+
+### USER AUTH TESTS
+GET http://localhost:4004/odata/bpa/customBpaMonitor/userInfo()
+Content-Type: application/json
+
+
 
 #********************* OLD TESTS ********************
 
