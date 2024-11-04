@@ -234,6 +234,7 @@ entity TSHeaderVirtualNorm2 as
         TSHeaderNormDB.status as taskStatus: String,
         TSHeaderNormDB.dueDate as taskDueDate: String,
         TSHeaderNormDB.createdBy as taskCreatedBy: String,
+        TSHeaderNormDB.createdAt as taskCreatedAt: String,
         TSHeaderNormDB.processor as taskProcessor: String,
 //        TSHeaderNormDB.rootWorkflowInstanceId as rootWorkflowInstanceId: String,
         TSHeaderNormDB.workflowInstanceId as workflowInstanceId: String,
@@ -242,7 +243,7 @@ entity TSHeaderVirtualNorm2 as
         TSHeaderNormDB.recipientGroupsString as taskRecipientGroupsString: String,
         TSHeaderNormDB.recipientUsers,
         TSHeaderNormDB.recipientGroups,
-        substring(ltrim(TSHeaderNormDB.recipientUsersString,' '),1,4) as user: String, 
+        UPPER(substring(ltrim(TSHeaderNormDB.recipientUsersString,' '),1,4)) as user: String, 
 
         TSHeaderNormDB.taskResult as taskResult: String,
 
@@ -252,13 +253,18 @@ entity TSHeaderVirtualNorm2 as
         case
           when substring(WFHeaderNormDB.businessKey,1,2) = 'FI' then substring(WFHeaderNormDB.businessKey,4,30)
           when substring(WFHeaderNormDB.businessKey,1,2) = 'SD' then substring(WFHeaderNormDB.businessKey,4,30)
-          when substring(WFHeaderNormDB.businessKey,1,2) = 'MM' then substring(WFHeaderNormDB.businessKey,4,30)
+          when substring(WFHeaderNormDB.businessKey,1,2) = 'MM' then substring(WFHeaderNormDB.businessKey,6,30)
         end as documentNr: String,
 
+/*        case 
+          when TSHeaderNormDB.status = 'READY' then 'Ready'
+          when TSHeaderNormDB.status = 'CANCELED' then 'Cancelled'
+          when TSHeaderNormDB.status = 'COMPLETED' then 'Completed'
+        end as taskResultText: String,  */
         case 
-          when TSHeaderNormDB.status = 'READY' then 'Klar'
-          when TSHeaderNormDB.status = 'CANCELED' then 'Afbrudt'
-          when TSHeaderNormDB.status = 'COMPLETED' then 'Afsluttet'
+          when TSHeaderNormDB.taskResult = '1' then 'Approved'
+          when TSHeaderNormDB.taskResult = '2' then 'Rejected'
+          else 'Pending'       
         end as taskResultText: String,
 
         case 

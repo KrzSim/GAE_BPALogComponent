@@ -31,7 +31,7 @@ Content-Type: application/json
 
 {
   "startDate" : "20240802020000",
-  "endDate"   : "20240805151959"
+  "endDate"   : "20240815151959"
 }
 
 ### NORM GEN CONTEXT test  - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
@@ -43,7 +43,7 @@ Content-Type: application/json
   "endDate"   : "20240815140100"
 }
 
-### NORM GEN CONTEXT test  - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
+### GOOD TEST FOR FE - NORM GEN CONTEXT test  - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
 Content-Type: application/json
 
@@ -62,7 +62,7 @@ Content-Type: application/json
   "endDate"   : "20240815071100"
 }
 
-### NORM Approve/Reject task test - EXTERNAL - TESTCASE ?? - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
+### GOOD TEST FOR FE - NORM Approve/Reject task test - EXTERNAL - TESTCASE ?? - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
 Content-Type: application/json
 

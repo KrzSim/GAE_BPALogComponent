@@ -64,12 +64,18 @@
 					id="idTaskTable"
 					inset="false"
 					items="{
-						path: 'srvModel>/TaskHeaderVirtualNorm'
+						path: 'srvModel>/TaskHeaderVirtualNorm2'
 					}"
 				>
 					<columns>
 						<Column minScreenWidth="Tablet" demandPopin="true">
 							<Text text="Task"/>
+						</Column>
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Business Area"/>
+						</Column>
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Document no"/>
 						</Column>
 						<Column minScreenWidth="Tablet" demandPopin="true">
 							<Text text="Status"/>
@@ -90,6 +96,9 @@
 							<Text text="Processor"/>
 						</Column>               
 						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Task created at"/>
+						</Column>     
+						<Column minScreenWidth="Tablet" demandPopin="true">
 							<Text text="Due date"/>
 						</Column>     
 						<Column minScreenWidth="Tablet" demandPopin="true">
@@ -100,14 +109,17 @@
 					<items>
 						<ColumnListItem vAlign="Middle">
 							<cells>
-								<ObjectIdentifier title="{srvModel>task/subject}" text="{srvModel>task/id}" />
-								<Text text="{srvModel>task/status}" />
+								<ObjectIdentifier title="{srvModel>taskSubject}" text="{srvModel>id}" />
+								<Text text="{srvModel>businessArea}" />
+								<Text text="{srvModel>documentNr}" />
+								<Text text="{srvModel>taskStatus}" />
 								<Text text="{srvModel>workflowStartedBy}" />
-								<Text text="{srvModel>task/recipientUsersString}" />
-								<Text text="{srvModel>task/recipientGroupsString}" />
+								<Text text="{srvModel>user}" />
+								<Text text="{srvModel>taskRecipientGroupsString}" />
                                 <Text text="{srvModel>taskResultText}" />
-                                <Text text="{srvModel>task/processor}" />                                
-                                <Text text="{srvModel>task/dueDate}" />          
+                                <Text text="{srvModel>taskProcessor}" />                                
+                                <Text text="{srvModel>taskCreatedAt}" />                                
+                                <Text text="{srvModel>taskDueDate}" />          
                                 <Text text="{srvModel>workflowSubject}" />
 							</cells>
 						</ColumnListItem>
