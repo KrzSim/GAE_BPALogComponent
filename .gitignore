@@ -9,7 +9,10 @@ gen/
 node_modules/
 target/
 dist/
+.env
 
+resources
+archive.zip
 resources/
 resources/jobexecutionlog.zip
 /resources/jobexecutionlog.zip
