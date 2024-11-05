@@ -2378,6 +2378,21 @@ module.exports = cds.service.impl(async function() {
         return user;
     });
 
+    // TODO: customUserInfo
+    this.on('READ','CustomUserInfo', req => {
+        const user = {
+            id : req.user.id,
+            tenant : req.tenant,
+            _roles: req.user._roles,
+            attr : req.user.attr
+        }
+
+        console.log("CustomUserInfo entity: ", user)
+        console.log("CustomUserInfo entity req.user: ", req.user)
+        return req.user;
+//        return user;
+    });
+
 
     this.on('testExecutionLogChecksum', async(req)=>{
         let sMainWorkflowId = "" // req.data.mainWorkflowId

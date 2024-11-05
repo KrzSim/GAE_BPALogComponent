@@ -32,6 +32,9 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor', requires: 'authe
 
 
     // *** NORMALIZED DATA exposure ***
+//    entity WorkflowHeaderNormDB @(restrict: [
+//        { grant:['READ'], to: ['HanaBooksManager'] }
+//    ]) as projection on db.WFHeaderNormDB;
     entity WorkflowHeaderNormDB as projection on db.WFHeaderNormDB;
     entity WorkflowExecutionLogNormDB as projection on db.WFExecutionLogsNormDB;
     entity WorkflowAttributesNormDB as projection on db.WFAttributesNormDB;
@@ -44,6 +47,7 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor', requires: 'authe
     entity TaskHeaderVirtualNorm as projection on db.TSHeaderVirtualNorm;
     entity TaskHeaderVirtualNorm2 as projection on db.TSHeaderVirtualNorm2;
 
+    entity CustomUserInfo as projection on db.CustomUserInfo;
 
     // ****************************************************************
     // LOAD LOGGING, used by delta load 

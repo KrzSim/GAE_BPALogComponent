@@ -322,6 +322,17 @@ entity WFGenContextNormDB {
   value           : String(512); 
 }
 
+@cds.persistence.skip
+entity CustomUserInfo {
+//  key dummyId : String;
+//  user: String;
+    id : String; // req.user.id,
+    tenant : String; // : req.tenant,
+    _roles: String; // req.user._roles,
+    attr : String; // req.user.attr
+}
+
+
 
 
 // ********************************************************************

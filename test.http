@@ -575,9 +575,13 @@ Content-Type: application/json
 
 #*******************************************
 
-### USER AUTH TESTS
+### USER AUTH TESTS via function
 GET http://localhost:4004/odata/bpa/customBpaMonitor/userInfo()
 Content-Type: application/json
+
+
+### Get USER INFO - via ENTITY
+GET http://localhost:4004/odata/bpa/customBpaMonitor/CustomUserInfo
 
 
 
