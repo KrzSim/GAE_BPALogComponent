@@ -21,5 +21,15 @@
     }, {
         "key" : "Pending",
         "name" : "Pending"
+    }],
+    "BusinessArea": [{
+        "key" : "SD",
+        "name" : "SD"
+    }, {
+        "key" : "FI",
+        "name" : "FI"
+    }, {
+        "key" : "MM",
+        "name" : "MM"
     }]
 }

@@ -22,6 +22,22 @@
 						<fb:FilterBar id="filterbar" persistencyKey="myPersKey" useToolbar="false" search=".onSearch" filterChange=".onFilterChange" afterVariantLoad=".onAfterVariantLoad">
 							<fb:filterGroupItems>
 
+
+								<fb:FilterGroupItem name="businessArea" label="Business Area" groupName="Group3" visibleInFilterBar="true">
+									<fb:control>
+										<MultiComboBox
+											name="Name"
+											selectionChange=".onSelectionChange"
+											items="{
+												path: '/BusinessArea',
+												templateShareable: true
+											}"
+										>
+											<core:Item key="{key}" text="{name}"/>
+										</MultiComboBox>
+									</fb:control>
+								</fb:FilterGroupItem>
+
 								<fb:FilterGroupItem name="taskResultText" label="User status" groupName="Group1" visibleInFilterBar="true">
 									<fb:control>
 										<MultiComboBox
