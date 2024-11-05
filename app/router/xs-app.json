@@ -30,11 +30,17 @@
             "service": "sap-approuter-userapi"
         },
         {
-            "source": "^(.*)$",
+            "source": "^/logrep(.*)$",
             "target": "$1",
             "authenticationType": "xsuaa",
             "localDir": "../bpamon-fiori01/webapp"
-        }          
-
+        },
+        {
+            "source": "^/(.*)$",
+            "target": "$1",
+            "destination": "bpamon-cap-srv-api",
+            "csrfProtection": false,
+            "authenticationType": "xsuaa"
+        }                  
     ]
 }
