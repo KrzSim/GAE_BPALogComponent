@@ -9,5 +9,8 @@
     },
     "dependencies": {
         "@sap/approuter": "^16.0.0"
+    },
+    "devDependencies": {
+        "@sap/html5-repo-mock": "^2.1.0"
     }
 }
