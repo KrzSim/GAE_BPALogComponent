@@ -22,105 +22,64 @@ function (Controller,JSONModel,Filter,FilterOperator,Sorter) {
 
 			this.oFilterBar = this.getView().byId("filterbar");
 			this.oTable = this.getView().byId("idTaskTable");
-
+			this.sDocumentFilterValue = ""
 
 		},
 
-		onSearch: function () {
-			console.log("entered onSearch...")
-
-// ************ BEGIN - OVERALL EXPERIMENT MODIFYING VIEW MODEL INSTEAD of CAP virtual model ******* 
-/*			var oTaskTableModel = this.oTable.getModel("srvModel")	
-			console.log("otaskTableModel: ", oTaskTableModel)
-
-			// This works - BUT ONLY READ
-			var oNote = oTaskTableModel.bindProperty("/TaskHeaderNormDB(id='07b1a818-5335-11ef-a982-eeee0a9f73eb')/status");
-			oNote.requestValue().then(function (sValue) {
-				// Note: We cannot use setValue as oNote is an absolute property binding
-				console.log(" sValue: ", sValue)
-			});
-
-			// TRY THIS: - WRITE WORKS but only for single property - but writes back to entity and updates DB
-			var oContextBinding = oTaskTableModel.bindContext("/TaskHeaderNormDB(id='07b1a818-5335-11ef-a982-eeee0a9f73eb')");
-			oContextBinding.requestObject("status").then(function (sNote) {
-//				if (!sNote) {
-					oContextBinding.getBoundContext().setProperty("status", "No notes");
-// TODO: is this necessary??? :	this.oTable.refresh()					
-//				}
-			});
-
-			var oList = oTaskTableModel.bindList("/TaskHeaderNormDB")
-			oList.requestContexts(1,3).then(function (aContexts) {
-				aContexts.forEach(function (oContext) {
-					var sTaskResult = oContext.getProperty("taskResult")
-					console.log("sTaskResult: ", sTaskResult)
-					oContext.setProperty("taskResult",5)
-				})
-			})
-*/
-/*			oList.requestContexts(10, 20).then(function (aContexts) {
-				aContexts.forEach(function (oContext) {
-					// As we have fetched the data already, we can access "Note" through getProperty
-					var sNote = oContext.getProperty("Note"); 
-					if (!sNote) {
-						oContext.setProperty("Note", "No notes");
-					}
-				});
-			});	 */
-
-
-// ************ END - OVERALL EXPERIMENT MODIFYING VIEW MODEL INSTEAD of CAP virtual model ******* 
-
-
+		onSearch: function (oEvent) {
+			console.log("entered onSearch...: ", oEvent)
 			var aNewFilter = []
+			var aStatusTableFilters = this.oFilterBar.getFilterGroupItems().reduce(function (aResult, oFilterGroupItem) {
+				console.log("getFilterGroupItems - oFilterGroupItem: ", oFilterGroupItem)
+				console.log("getFilterGroupItems - oFilterGroupItemgetName: ", oFilterGroupItem.getName())				
+				console.log("getFilterGroupItems - aResult: ", aResult)
 
-			var aTableFilters = this.oFilterBar.getFilterGroupItems().reduce(function (aResult, oFilterGroupItem) {
-				var oControl = oFilterGroupItem.getControl(),
-					aSelectedKeys = oControl.getSelectedKeys(),
-					aFilters = aSelectedKeys.map(function (sSelectedKey) {
+				var oControl = oFilterGroupItem.getControl()
+				var aSelectedKeys = oControl.getSelectedKeys()
+				var aFilters = aSelectedKeys.map(function (sSelectedKey) {
 						return new Filter({
-//							path: oFilterGroupItem.getName(),
-							path: "status",
+							path: oFilterGroupItem.getName(),
+//							path: "taskStatus",
 							operator: FilterOperator.Contains,
 							value1: sSelectedKey
 						});
 					});  
 
-
 				if (aSelectedKeys.length > 0) {
 					console.log("in if - aSelectedKeys: ", aSelectedKeys)
-//					console.log("in if - aFilters: ", aFilters)
-
-//					aNewFilter.push(new Filter("status", FilterOperator.Contains, aSelectedKeys[0]))
 					aNewFilter = aFilters
-
-					aResult.push(new Filter({
-						filters: aFilters,
-						and: false
-					})); 
 				}
-
+				aResult.push.apply(aResult,aNewFilter)
 				return aResult;
 //				return aNewFilter;
 			}, []);
 
-			console.log("aTableFilters: ", aTableFilters)
+			var aDocFilter = []
+			console.log("oEvent: ", oEvent)
+			console.log("typeof oEvent: ", typeof oEvent)
+			console.log("oEvent.getId: ", oEvent.getId())
 
-// *******************
+			if (oEvent.getId() === 'liveChange') {
+				var sDocQuery = oEvent.getSource().getValue();  // "0300000634"
+				if (sDocQuery && sDocQuery.length > 0) {
+					aDocFilter.push(new Filter("documentNr", FilterOperator.Contains, sDocQuery))
+					this.sDocumentFilterValue = sDocQuery
+				}	
+			} else { // not liveChange
+				if (this.sDocumentFilterValue.length !== 0) {
+					console.log("... this.sDocumentFilterValue is not empty, also use this in filtering: ", this.sDocumentFilterValue)
+					aDocFilter.push(new Filter("documentNr", FilterOperator.Contains, this.sDocumentFilterValue))
+				}
+			}
 
-//			var sQuery = "READY"
-//			if (sQuery) {
-//				aNewFilter.push(new Filter("status", FilterOperator.Contains, sQuery))
-////				const filters = [new Filter("workflow_id", FilterOperator.Contains, sWorkflowId)];
-////				var oListBinding = oSrvModel.bindList("/WorkflowGenContextNormDB").filter(filters).sort([new Sorter("hierarchyLevel")])			}
-//			}
-			// filter binding
-////			var oList = this.getView().byId("<Table ID>");
-////			var oBinding = oList.getBinding("items");
-////			oBinding.filter(aFilter);
+			console.log("aStatusTableFilters.length: ", aStatusTableFilters.length); 
+			console.log("aDocFilter.length: ", aDocFilter.length)
+			if (aStatusTableFilters.length > 0) {
+				aDocFilter.push.apply(aDocFilter,aStatusTableFilters)
+			}
 
-			console.log("aNewFilter outside: ", aNewFilter)
-			this.oTable.getBinding("items").filter(aNewFilter)
+			console.log("aDocFilter: ", aDocFilter)
+			this.oTable.getBinding("items").filter(aDocFilter)
 
 // ************************
 
@@ -443,3 +402,72 @@ function (Controller,JSONModel,Filter,FilterOperator,Sorter) {
 
     });
 });
+
+
+// ********** OLD FILTERING CODE *******************
+
+
+// ************ BEGIN - OVERALL EXPERIMENT MODIFYING VIEW MODEL INSTEAD of CAP virtual model ******* 
+/*			var oTaskTableModel = this.oTable.getModel("srvModel")	
+			console.log("otaskTableModel: ", oTaskTableModel)
+
+			// This works - BUT ONLY READ
+			var oNote = oTaskTableModel.bindProperty("/TaskHeaderNormDB(id='07b1a818-5335-11ef-a982-eeee0a9f73eb')/status");
+			oNote.requestValue().then(function (sValue) {
+				// Note: We cannot use setValue as oNote is an absolute property binding
+				console.log(" sValue: ", sValue)
+			});
+
+			// TRY THIS: - WRITE WORKS but only for single property - but writes back to entity and updates DB
+			var oContextBinding = oTaskTableModel.bindContext("/TaskHeaderNormDB(id='07b1a818-5335-11ef-a982-eeee0a9f73eb')");
+			oContextBinding.requestObject("status").then(function (sNote) {
+//				if (!sNote) {
+					oContextBinding.getBoundContext().setProperty("status", "No notes");
+// TODO: is this necessary??? :	this.oTable.refresh()					
+//				}
+			});
+
+			var oList = oTaskTableModel.bindList("/TaskHeaderNormDB")
+			oList.requestContexts(1,3).then(function (aContexts) {
+				aContexts.forEach(function (oContext) {
+					var sTaskResult = oContext.getProperty("taskResult")
+					console.log("sTaskResult: ", sTaskResult)
+					oContext.setProperty("taskResult",5)
+				})
+			})
+*/
+/*			oList.requestContexts(10, 20).then(function (aContexts) {
+				aContexts.forEach(function (oContext) {
+					// As we have fetched the data already, we can access "Note" through getProperty
+					var sNote = oContext.getProperty("Note"); 
+					if (!sNote) {
+						oContext.setProperty("Note", "No notes");
+					}
+				});
+			});	 */
+
+
+// ************ END - OVERALL EXPERIMENT MODIFYING VIEW MODEL INSTEAD of CAP virtual model ******* 
+
+
+// *******************
+
+//			var sQuery = "READY"
+//			if (sQuery) {
+//				aNewFilter.push(new Filter("status", FilterOperator.Contains, sQuery))
+////				const filters = [new Filter("workflow_id", FilterOperator.Contains, sWorkflowId)];
+////				var oListBinding = oSrvModel.bindList("/WorkflowGenContextNormDB").filter(filters).sort([new Sorter("hierarchyLevel")])			}
+//			}
+			// filter binding
+////			var oList = this.getView().byId("<Table ID>");
+////			var oBinding = oList.getBinding("items");
+////			oBinding.filter(aFilter);
+
+////				const filters = [new Filter("workflow_id", FilterOperator.Contains, sWorkflowId)];
+////				var oListBinding = oSrvModel.bindList("/WorkflowGenContextNormDB").filter(filters).sort([new Sorter("hierarchyLevel")])			}
+
+
+
+
+
+

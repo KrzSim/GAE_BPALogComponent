@@ -5,26 +5,24 @@
                     xmlns:mvc="sap.ui.core.mvc"
                     xmlns:f="sap.f"
                     xmlns:fb="sap.ui.comp.filterbar">
-    <Text text="tablefilter fragment view"/>
 
 		<f:DynamicPage headerExpanded="true">
 			<f:title>
 				<f:DynamicPageTitle>
-					<f:expandedContent>
-						<Label id="expandedLabel" text="No filters active" />
-					</f:expandedContent>
-					<f:snappedContent>
-						<Label id="snappedLabel" text="No filters active" />
-					</f:snappedContent>
 				</f:DynamicPageTitle>
 			</f:title>
 			<f:header>
 				<f:DynamicPageHeader>
 					<f:content>
+						<Label text="Document Nr: " id="idDocumentNrSearch" />
+						<!-- OverflowToolbar -->
+							<SearchField liveChange=".onSearch" width="80%" />
+
+						<!-- /OverflowToolbar -->
 						<fb:FilterBar id="filterbar" persistencyKey="myPersKey" useToolbar="false" search=".onSearch" filterChange=".onFilterChange" afterVariantLoad=".onAfterVariantLoad">
 							<fb:filterGroupItems>
 
-								<fb:FilterGroupItem name="Userstatus" label="User status" groupName="Group1" visibleInFilterBar="true">
+								<fb:FilterGroupItem name="taskResultText" label="User status" groupName="Group1" visibleInFilterBar="true">
 									<fb:control>
 										<MultiComboBox
 											name="Name"
@@ -39,7 +37,7 @@
 									</fb:control>
 								</fb:FilterGroupItem>
 
-								<fb:FilterGroupItem name="Systemstatus" label="System status" groupName="Group2" visibleInFilterBar="true">
+								<fb:FilterGroupItem name="taskStatus" label="System status" groupName="Group2" visibleInFilterBar="true">
 									<fb:control>
 										<MultiComboBox
 											name="Name"

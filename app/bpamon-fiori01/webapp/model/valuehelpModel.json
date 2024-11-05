@@ -13,13 +13,13 @@
         "name" : "COMPLETED"
     }],
     "TaskUserStatus": [{
-        "key" : "APPROVED",
+        "key" : "Approved",
         "name" : "Approved"
     }, {
-        "key" : "REJECTED",
+        "key" : "Rejected",
         "name" : "Rejected"
     }, {
-        "key" : "PENDING",
+        "key" : "Pending",
         "name" : "Pending"
     }]
 }
