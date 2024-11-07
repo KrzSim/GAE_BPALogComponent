@@ -92,9 +92,6 @@
 							<Text text="Document no"/>
 						</Column>
 						<Column minScreenWidth="Tablet" demandPopin="true">
-							<Text text="Status"/>
-						</Column>
-						<Column minScreenWidth="Tablet" demandPopin="true">
 							<Text text="Applicant"/>
 						</Column>
 						<Column minScreenWidth="Tablet" demandPopin="true">
@@ -118,6 +115,9 @@
 						<Column minScreenWidth="Tablet" demandPopin="true">
 							<Text text="Parent Workflow subject"/>
 						</Column>                                                        
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="System status"/>
+						</Column>
 					</columns>
 
 					<items>
@@ -126,7 +126,6 @@
 								<ObjectIdentifier title="{srvModel>taskSubject}" text="{srvModel>id}" />
 								<Text text="{srvModel>businessArea}" />
 								<Text text="{srvModel>documentNr}" />
-								<Text text="{srvModel>taskStatus}" />
 								<Text text="{srvModel>workflowStartedBy}" />
 								<Text text="{srvModel>user}" />
 								<Text text="{srvModel>taskRecipientGroupsString}" />
@@ -135,6 +134,7 @@
                                 <Text text="{srvModel>taskCreatedAt}" />                                
                                 <Text text="{srvModel>taskDueDate}" />          
                                 <Text text="{srvModel>workflowSubject}" />
+								<Text text="{srvModel>taskStatus}" />
 							</cells>
 						</ColumnListItem>
 					</items>

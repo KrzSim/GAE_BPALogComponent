@@ -45,9 +45,9 @@ function (Controller,JSONModel,Filter,FilterOperator,Sorter) {
 			console.log("entered onSearch...: ", oEvent)
 			var aNewFilter = []
 			var aStatusTableFilters = this.oFilterBar.getFilterGroupItems().reduce(function (aResult, oFilterGroupItem) {
-				console.log("getFilterGroupItems - oFilterGroupItem: ", oFilterGroupItem)
+/*				console.log("getFilterGroupItems - oFilterGroupItem: ", oFilterGroupItem)
 				console.log("getFilterGroupItems - oFilterGroupItemgetName: ", oFilterGroupItem.getName())				
-				console.log("getFilterGroupItems - aResult: ", aResult)
+				console.log("getFilterGroupItems - aResult: ", aResult) */
 
 				var oControl = oFilterGroupItem.getControl()
 				var aSelectedKeys = oControl.getSelectedKeys()
@@ -61,7 +61,7 @@ function (Controller,JSONModel,Filter,FilterOperator,Sorter) {
 					});  
 
 				if (aSelectedKeys.length > 0) {
-					console.log("in if - aSelectedKeys: ", aSelectedKeys)
+//					console.log("in if - aSelectedKeys: ", aSelectedKeys)
 					aNewFilter = aFilters
 				}
 				aResult.push.apply(aResult,aNewFilter)
@@ -70,11 +70,12 @@ function (Controller,JSONModel,Filter,FilterOperator,Sorter) {
 			}, []);
 
 			var aDocFilter = []
-			console.log("oEvent: ", oEvent)
-			console.log("typeof oEvent: ", typeof oEvent)
-			console.log("oEvent.getId: ", oEvent.getId())
 
-			if (oEvent.getId() === 'liveChange') {
+			if (oEvent !== undefined) {
+				console.log("oEvent.getId: ", oEvent.getId())
+			}
+
+			if ((oEvent !== undefined) && (oEvent.getId() === 'liveChange')) {
 				var sDocQuery = oEvent.getSource().getValue();  // "0300000634"
 				if (sDocQuery && sDocQuery.length > 0) {
 					aDocFilter.push(new Filter("documentNr", FilterOperator.Contains, sDocQuery))
@@ -107,13 +108,15 @@ function (Controller,JSONModel,Filter,FilterOperator,Sorter) {
 			this.oFilterBar.fireFilterChange(oEvent);
 		},
 		onFilterChange: function () {
-			this._updateLabelsAndTable();
+			console.log("onFilterChange entered....")
+//			this._updateLabelsAndTable();
+			this.onSearch()
 		},
 		_updateLabelsAndTable: function () {
 			console.log("_updateLabelsAndTable entered...")
-//			this.oExpandedLabel.setText(this.getFormattedSummaryTextExpanded());
-//			this.oSnappedLabel.setText(this.getFormattedSummaryText());
-			this.oTable.setShowOverlay(true);
+////			this.oExpandedLabel.setText(this.getFormattedSummaryTextExpanded());
+////			this.oSnappedLabel.setText(this.getFormattedSummaryText());
+//			this.oTable.setShowOverlay(true);
 		},
 
 		fetchData: function () {
