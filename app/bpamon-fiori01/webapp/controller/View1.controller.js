@@ -24,6 +24,21 @@ function (Controller,JSONModel,Filter,FilterOperator,Sorter) {
 			this.oTable = this.getView().byId("idTaskTable");
 			this.sDocumentFilterValue = ""
 
+			// TRY TO SET DEFAULT status VALUE 
+			var oFilterGroupItems = this.oFilterBar.getFilterGroupItems()
+			console.log("oFilterGroupItems: ", oFilterGroupItems)
+			var initResult = oFilterGroupItems.reduce(function (aResult, oFilterGroupItem) {
+				console.log("getFilterGroupItems - oFilterGroupItem: ", oFilterGroupItem)
+				console.log("getFilterGroupItems - oFilterGroupItemgetName: ", oFilterGroupItem.getName())				
+				console.log("getFilterGroupItems - aResult: ", aResult)
+				var oControl = oFilterGroupItem.getControl()
+				oControl.setSelectedKeys()			
+			})
+			console.log("initResult: ", initResult)
+
+/*			var oControl = oFilterGroupItem.getControl()
+			var aSelectedKeys = oControl.getSelectedKeys()   */
+
 		},
 
 		onSearch: function (oEvent) {

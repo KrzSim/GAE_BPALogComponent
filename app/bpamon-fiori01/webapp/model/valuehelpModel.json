@@ -21,6 +21,9 @@
     }, {
         "key" : "Pending",
         "name" : "Pending"
+    },{
+        "key" : "Canceled",
+        "name" : "Canceled"        
     }],
     "BusinessArea": [{
         "key" : "SD",

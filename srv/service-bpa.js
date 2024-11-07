@@ -1117,8 +1117,11 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
         
         for (let index = 0; index < responseTasks[i].recipientGroups.length; index++) {
             const element = responseTasks[i].recipientGroups[index];
-            if (index > 0) sRecipientGroupsString = sRecipientGroupsString + ","
-            sRecipientGroupsString = sRecipientGroupsString + " " + element;
+            if (element !== "SCP_AE_FIREFIGHTER") {
+//                if (index > 0) sRecipientGroupsString = sRecipientGroupsString + ","
+                if (sRecipientGroupsString.length !== 0) sRecipientGroupsString = sRecipientGroupsString + ","
+                sRecipientGroupsString = sRecipientGroupsString + " " + element;    
+            } 
         }
         responseTasks[i].recipientGroupsString = sRecipientGroupsString
 

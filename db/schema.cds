@@ -264,6 +264,7 @@ entity TSHeaderVirtualNorm2 as
         case 
           when TSHeaderNormDB.taskResult = '1' then 'Approved'
           when TSHeaderNormDB.taskResult = '2' then 'Rejected'
+          when TSHeaderNormDB.status = 'CANCELED' then 'Canceled'
           else 'Pending'       
         end as taskResultText: String,
 
