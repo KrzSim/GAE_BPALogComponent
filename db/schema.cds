@@ -223,6 +223,53 @@ entity TSHeaderVirtualNorm {
   taskResultText : String;
 }
 
+/*entity testApplicant as 
+SELECT from TSHeaderNormDB 
+  INNER JOIN WFHeaderNormDB on TSHeaderNormDB.workflowInstanceId = WFHeaderNormDB.id
+  INNER JOIN WFGenContextNormDB on TSHeaderNormDB.workflowInstanceId = WFGenContextNormDB.workflowId
+  {
+    key TSHeaderNormDB.id,
+        TSHeaderNormDB.subject as taskSubject: String,
+        TSHeaderNormDB.status as taskStatus: String,    
+        TSHeaderNormDB.dueDate as taskDueDate: String,
+        TSHeaderNormDB.createdBy as taskCreatedBy: String,
+        TSHeaderNormDB.createdAt as taskCreatedAt: String,
+        TSHeaderNormDB.processor as taskProcessor: String,
+        TSHeaderNormDB.workflowInstanceId as workflowInstanceId: String,
+        WFGenContextNormDB.name as gencontextName: String,
+        WFGenContextNormDB.value as gencontextValue: String
+  } */
+  
+
+/* entity WFGenContextNormDBHelper as 
+SELECT from WFGenContextNormDB
+{
+  *,
+  WFGenContextNormDB.workflow as workflowId: ; 
+} */
+
+/*
+  key workflow    : Association to WFHeaderNormDB;
+  key ID          : UUID;
+  parent          : UUID;
+  hierarchyLevel  : Int16;
+  entryType       : String(10);   // "NODE" or "FIELD" 
+  name            : String;
+  value           : String(512); 
+*/
+
+//  INNER JOIN WFGenContextNormDB on TSHeaderNormDB.workflowInstanceId = WFGenContextNormDB.workflow
+
+
+/*  
+key workflow    : Association to WFHeaderNormDB;
+  key ID          : UUID;
+  parent          : UUID;
+  hierarchyLevel  : Int16;
+  entryType       : String(10);   // "NODE" or "FIELD" 
+  name            : String;
+  value           : String(512);   */
+
 
 //@cds.persistence.skip
 entity TSHeaderVirtualNorm2 as 
@@ -247,7 +294,8 @@ entity TSHeaderVirtualNorm2 as
 
         TSHeaderNormDB.taskResult as taskResult: String,
 
-        WFHeaderNormDB.subject as workflowSubject: String,
+        substring(WFHeaderNormDB.subject,18,50) as workflowSubject: String,
+//        WFHeaderNormDB.subject as workflowSubject: String,
         WFHeaderNormDB.startedBy as workflowStartedBy: String,
         WFHeaderNormDB.businessKey as businessKey: String,
         case
@@ -321,6 +369,7 @@ entity WFGenContextNormDB {
   entryType       : String(10);   // "NODE" or "FIELD" 
   name            : String;
   value           : String(512); 
+  workflowId      : String(36);
 }
 
 @cds.persistence.skip

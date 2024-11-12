@@ -95,10 +95,10 @@
 							<Text text="Applicant"/>
 						</Column>
 						<Column minScreenWidth="Tablet" demandPopin="true">
-							<Text text="Users"/>
+							<Text text="Approver User"/>
 						</Column>
 						<Column minScreenWidth="Tablet" demandPopin="true">
-							<Text text="Groups"/>
+							<Text text="Approver Group"/>
 						</Column>
 						<Column minScreenWidth="Tablet" demandPopin="true">
 							<Text text="Task result"/>
@@ -113,7 +113,7 @@
 							<Text text="Due date"/>
 						</Column>     
 						<Column minScreenWidth="Tablet" demandPopin="true">
-							<Text text="Parent Workflow subject"/>
+							<Text text="Approval type"/>
 						</Column>                                                        
 						<Column minScreenWidth="Tablet" demandPopin="true">
 							<Text text="System status"/>

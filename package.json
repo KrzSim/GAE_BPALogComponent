@@ -71,6 +71,9 @@
     },
     "cdsc": {
       "defaultStringLength": 255
+    },
+    "features": {
+      "assert_integrity": "db"
     }
   },
   "sapux": [

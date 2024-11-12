@@ -31,6 +31,9 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskHeaderVirtualNorm
 ### Get VIRTUAL DB NORM Task Headers - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskHeaderVirtualNorm2
 
+### Get VIRTUAL DB NORM Task Headers - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/testApplicant
+
 
 
 # ******************************************************

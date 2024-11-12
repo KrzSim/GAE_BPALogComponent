@@ -1573,8 +1573,9 @@ const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkfl
             oWFGenContextRow = { task_id : null, ID : null, parent : null, entryType : null, name : null, value : null }
             oWFGenContextRow.task_id = sWorkflowInstanceId
         } else {
-            oWFGenContextRow = { workflow_id : null, ID : null, parent : null, entryType : null, name : null, value : null }
+            oWFGenContextRow = { workflow_id : null, ID : null, parent : null, entryType : null, name : null, value : null , workflowId : null }
             oWFGenContextRow.workflow_id = sWorkflowInstanceId
+            oWFGenContextRow.workflowId = sWorkflowInstanceId   // transfer also to non-associated field
         }
         let sCurrentRowId = crypto.randomUUID()
         oWFGenContextRow.ID = sCurrentRowId
@@ -1618,8 +1619,9 @@ const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkfl
                                 oWFGenContextRow = { task_id : null, ID : null, parent : null, entryType : null, name : null, value : null }
                                 oWFGenContextRow.task_id = sWorkflowInstanceId
                             } else {
-                                oWFGenContextRow = { workflow_id : null, ID : null, parent : null, entryType : null, name : null, value : null }
+                                oWFGenContextRow = { workflow_id : null, ID : null, parent : null, entryType : null, name : null, value : null, workflowId : null }
                                 oWFGenContextRow.workflow_id = sWorkflowInstanceId
+                                oWFGenContextRow.workflowId = sWorkflowInstanceId   // transfer also to non-associated field
                             }
 
                             oWFGenContextRow.ID = crypto.randomUUID()
