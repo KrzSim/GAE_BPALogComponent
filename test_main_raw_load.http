@@ -73,6 +73,8 @@ Content-Type: application/json
 
 
 
+
+
 ### Get stored LOAD LOGGING entries from DB - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/LoadLogging
 

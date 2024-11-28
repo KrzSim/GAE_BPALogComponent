@@ -32,9 +32,6 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
 
     // *** NORMALIZED DATA exposure ***
-//    entity WorkflowHeaderNormDB @(restrict: [
-//        { grant:['READ'], to: ['HanaBooksManager'] }
-//    ]) as projection on db.WFHeaderNormDB;
     entity WorkflowHeaderNormDB as projection on db.WFHeaderNormDB;
     entity WorkflowExecutionLogNormDB as projection on db.WFExecutionLogsNormDB;
     entity WorkflowAttributesNormDB as projection on db.WFAttributesNormDB;
@@ -88,7 +85,9 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
 
     // TODO: Transfer HANA DB Raw data -> NORM. API
-
+    action initLoadRawLogsFromHanaDbToNormForDateRange(   // MAIN method to be used externally
+        startDate: String, endDate: String, numberOfWorkflowLevels: Int16, maxRetryValue: Int16
+    ) returns String; 
 
     // *****************************************************************************************
     // *****************************************************************************************
@@ -127,9 +126,6 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
     // *****************************************************************************************
     // *** FOR TESTING HANA DB RAW TO HANA DB NORM mapping
-    action initLoadRawLogsFromHanaDbToNormForDateRange(   // MAIN method to be used externally
-        startDate: String, endDate: String, numberOfWorkflowLevels: Int16, maxRetryValue: Int16
-    ) returns String; 
 
     action transferSingleWfHanaDbRawToNorm(hanaDbWorkflowId: String) returns String; 
 
@@ -169,8 +165,9 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     // *** MISC EXPERIMENTAL TESTS 
 
 
-
-
+//    entity WorkflowHeaderNormDB @(restrict: [
+//        { grant:['READ'], to: ['HanaBooksManager'] }
+//    ]) as projection on db.WFHeaderNormDB;
 
 //    action testAsync() returns object;
 /*    action testAsyncSelectNoPromise(

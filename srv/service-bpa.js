@@ -1070,6 +1070,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
     // ------ WRITE TO DB ------ 
     const { TSHeaderRawDB, TSContextRawDB, TSAttributesRawDB, TSHeaderNormDB, TSContextNormDB } = cds.entities('bpamon.db') 
 
+    let aTaskResponseNormArray = []
     let i = 0;
     while (responseTasks[i]) {
 
@@ -1105,6 +1106,14 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
         jsonArray.push(response);
         jsonArray[0].createdInDbAt = sCreatedInDbAt
         jsonArray[0].updatedInDbAt = sUpdatedInDbAt */
+
+
+// TODO: create new array for normalized storage, only mapping known fields to avoid HANA DB upsert errors for potential new unknown fields
+
+//        let aResponseTasksClone = [...responseTasks]
+//        console.log("--- CLONED responseTasks: ", aResponseTasksClone)
+
+
         responseTasks[i].workflow_id = sWorkflowInstanceId
 
         let sRecipientUsersString = ""; let sRecipientGroupsString = ""
@@ -1130,7 +1139,38 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
         determineApproveReject(sWorkflowInstanceId)
 
         responseTasks[i].rootWorkflowInstanceId = sRootWorkflowId
-        console.log("     UPSERT TSHeaderNormDB " + sTaskInstanceId + " to NORM DB: ", await UPSERT.into (TSHeaderNormDB, responseTasks[i]) )
+
+        // TODO: TEST this ...
+        let oTaskNormData = {
+            id                  : responseTasks[i].id,
+            activityId          : responseTasks[i].activityId,
+            definitionId        : responseTasks[i].definitionId,
+            definitionVersion   : responseTasks[i].definitionVersion,
+            description         : responseTasks[i].description, 
+            subject             : responseTasks[i].subject,
+            status              : responseTasks[i].status, // "RUNNING",
+            processor           : responseTasks[i].processor,
+            priority            : responseTasks[i].priority,
+            applicationScope    : responseTasks[i].applicationScope,
+            createdBy           : responseTasks[i].createdBy, 
+            createdAt           : responseTasks[i].createdAt, // "2024-04-15T08:29:29.386Z"
+            claimedAt           : responseTasks[i].claimedAt,
+            lastChangedAt       : responseTasks[i].lastChangedAt,
+            completedAt         : responseTasks[i].completedAt, // null or timestamp "2024-04-15T08:29:29.386Z" 
+            dueDate             : responseTasks[i].dueDate,
+            rootWorkflowInstanceId : responseTasks[i].rootWorkflowInstanceId,
+            workflowInstanceId  : responseTasks[i].workflowInstanceId,
+            workflowDefinitionId: responseTasks[i].workflowDefinitionId,
+
+            workflow_id         : sWorkflowInstanceId,
+            recipientUsers      : responseTasks[i].recipientUsers,
+            recipientGroups     : responseTasks[i].recipientGroups
+        }
+//        aTaskResponseNormArray.push(oTaskNormData)
+//        console.log("aTaskResponseNormArray: ", aTaskResponseNormArray)
+
+//        console.log("     UPSERT TSHeaderNormDB " + sTaskInstanceId + " to NORM DB: ", await UPSERT.into (TSHeaderNormDB, responseTasks[i]) )
+        console.log("     UPSERT TSHeaderNormDB " + sTaskInstanceId + " to NORM DB: ", await UPSERT.into (TSHeaderNormDB, oTaskNormData ) )
 
         // *** TASK CONTEXT ***
         let responseContext = null
@@ -2245,7 +2285,7 @@ module.exports = cds.service.impl(async function() {
         await setMaxRetryValue(nMaxRetryValue)
 
         initLoadRawLogsFromHanaDbToNormForDateRange(req,bpa_api,sStartDate,sEndDate,bDetailedLog,nIncludeWFlevels)
-        return "initLoadRawLogsFromHanaDbToNormForDateRange - Initial Load process for mapping RAW HANA DB logs into NORM tables started"
+        return "Initial Load process for mapping RAW HANA DB logs into NORM tables started"
     }); 
 
     this.on('transferSingleWfHanaDbRawToNorm', async(req) => {
