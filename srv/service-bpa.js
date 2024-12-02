@@ -965,7 +965,7 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
 
 const updateTasksResultStatus = async (sRootWorkflowId) => {
     const [ bWorkflowApproved , bWorkflowRejected ] = await determineApproveReject(sRootWorkflowId)
-    console.log(" booleans -> Approved: " + bWorkflowApproved + " , Rejected: " + bWorkflowRejected)
+//    console.log(" booleans -> Approved: " + bWorkflowApproved + " , Rejected: " + bWorkflowRejected)
 
     updateTasksBasedOnApprovalStatus(sRootWorkflowId,bWorkflowApproved,bWorkflowRejected)
 }
@@ -998,7 +998,6 @@ const updateTasksBasedOnApprovalStatus = async (sRootWorkflowId,bWorkflowApprove
             }
         }).orderBy('completedAt desc')   
 
-//        console.log("latest task: ", oLatestTask)
         console.log("latest task id: ", oLatestTask.id)
 
         let result = await UPDATE (TSHeaderNormDB,oLatestTask.id).with({ taskResult: 2 })
@@ -1016,7 +1015,6 @@ const determineApproveReject = async (sRootWorkflowId) => {
 //    const { WFHeaderRawDB } = cds.entities('bpamon.db') 
     await cds.tx (async ()=>{       
         result =  await SELECT.from(WFHeaderNormDB) .where ({       
-//        result =  await SELECT.from(WFHeaderRawDB) .where ({    // should not be necessary, now that Norm tables are filled 
     definitionId: { '=': "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicSubmitApprovalToSAPERP"}, 
             and: { 
                 rootInstanceId: { '=': sRootWorkflowId }
@@ -1024,14 +1022,12 @@ const determineApproveReject = async (sRootWorkflowId) => {
         })  
     }) 
     if (result.length > 0) {
-        console.log(" Approved workflow found: ", result[0].subject)
         bWorkflowApproved = true
     }
 
     result = null
     await cds.tx (async ()=>{       
-        result =  await SELECT.from(WFHeaderNormDB) .where ({         
-//        result =  await SELECT.from(WFHeaderRawDB) .where ({         
+        result =  await SELECT.from(WFHeaderNormDB) .where ({            
                 definitionId: { '=': "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicSubmitRejectionToSAPERP"}, 
             and: { 
                 rootInstanceId: { '=': sRootWorkflowId }
@@ -1040,7 +1036,6 @@ const determineApproveReject = async (sRootWorkflowId) => {
     }) 
 
     if (result.length > 0) {
-        console.log(" Rejection workflow found: ", result[0].subject)
         bWorkflowRejected = true
     }
 
@@ -1299,7 +1294,9 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
     let sCreatedInDbAt = null
     let sUpdatedInDbAt = null
 
-    // ------ WRITE TO DB ------ 
+    // ------------------------
+    // Storage of WF Header
+    // ------------------------    
     const { WFHeaderRawDB, WFHeaderNormDB } = cds.entities('bpamon.db') 
     let wrappedJson = {}
 
@@ -1315,13 +1312,33 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
 
         if (!bLoadRawFromHanaDb) {
             const resultUpdate =  await UPDATE (WFHeaderRawDB,sWorkflowInstanceId) .with(wrappedJson) // const resultUpdate = 
-            //        console.log(stringWithSpaces + "UPDATE with WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultUpdate)            
         }
 
         // Store normalized entry in DB with UPDATE timestamp
         let jsonArray = [];   
-        jsonArray.push(response);
-        jsonArray[0].updatedInDbAt = sUpdatedInDbAt        
+
+        // Need to map fields individually to control no new fields are suddenly passed from BPA
+        let wrappedJsonNormalized = {
+            id                  : sWorkflowInstanceId,
+            definitionId        : sWorkflowDefinitionId,
+            definitionVersion   : response.definitionVersion,
+            subject             : response.subject,
+            status              : response.status,
+            businessKey         : response.businessKey,
+            parentInstanceId    : response.parentInstanceId,
+            rootInstanceId      : response.rootInstanceId,
+            applicationScope    : response.applicationScope,
+            projectId           : response.projectId, // "eu10.tse-dev-eu10.davidformlinks",
+            projectVersion      : response.projectVersion, // "1.0.1",
+            startedBy           : response.startedBy, 
+            completedAt         : response.completedAt, // null or timestamp "2024-04-15T08:29:29.386Z" 
+            startedAt           : response.startedAt, // "2024-04-15T08:29:29.386Z"
+//            createdInDbAt       : sCreatedInDbAt,
+            updatedInDbAt       : sUpdatedInDbAt,
+            environmentId       : response.environmentId
+        }
+
+        jsonArray.push(wrappedJsonNormalized); 
         console.log("     UPSERT WFHeaderNormDB " + sWorkflowInstanceId + " to Raw DB: ", await UPSERT.into (WFHeaderNormDB, jsonArray) )
 
     } else {  // CREATE scenario
@@ -1341,9 +1358,8 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
 
         if (!bLoadRawFromHanaDb) {
             const resultCreate = await UPSERT.into (WFHeaderRawDB, [wrappedJson])  // const resultCreate = 
-            console.log(stringWithSpaces + "UPSERT WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultCreate)
+//            console.log(stringWithSpaces + "UPSERT WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultCreate)
         }
-//console.log("  ------> WF INSTANCE JSON.stringify(response).length: <------", JSON.stringify(response).length);
         
         if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
             const aAPIWfHeaderChecksum = calcChecksum(response)
@@ -1358,9 +1374,29 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
         // Store normalized entry in DB with CREATE timestamp
         // --------------------------------------------------
         let jsonArray = [];   
-        jsonArray.push(response);
-        jsonArray[0].createdInDbAt = sCreatedInDbAt
-        jsonArray[0].updatedInDbAt = sUpdatedInDbAt
+
+        // Need to map fields individually to control no new fields are suddenly passed from BPA
+        let wrappedJsonNormalized = {
+            id                  : sWorkflowInstanceId,
+            definitionId        : sWorkflowDefinitionId,
+            definitionVersion   : response.definitionVersion,
+            subject             : response.subject,
+            status              : response.status,
+            businessKey         : response.businessKey,
+            parentInstanceId    : response.parentInstanceId,
+            rootInstanceId      : response.rootInstanceId,
+            applicationScope    : response.applicationScope,
+            projectId           : response.projectId, // "eu10.tse-dev-eu10.davidformlinks",
+            projectVersion      : response.projectVersion, // "1.0.1",
+            startedBy           : response.startedBy, 
+            completedAt         : response.completedAt, // null or timestamp "2024-04-15T08:29:29.386Z" 
+            startedAt           : response.startedAt, // "2024-04-15T08:29:29.386Z"
+            createdInDbAt       : sCreatedInDbAt,
+            updatedInDbAt       : sUpdatedInDbAt,
+            environmentId       : response.environmentId
+        }
+
+        jsonArray.push(wrappedJsonNormalized); 
         console.log("     UPSERT WFHeaderNormDB " + sWorkflowInstanceId + " to Raw DB: ", await UPSERT.into (WFHeaderNormDB, jsonArray) )
 
     }
@@ -1368,9 +1404,10 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
     nWFHeaderCount++
     nWFHeaderMassTotalCount++
 
-    // NEW 20240611 - Store attributes here from EXPAND
+    // ------------------------
+    // Storage of WF attributes
+    // ------------------------
     if (Object.keys(sWFAttributes).length === 0) {  // end condition, No WF attributes found
-//        console.log(stringWithSpaces + "-> NO ATTRIBUTES FOUND for Workflow: " + sWorkflowInstanceId)
         return 
     } 
 
@@ -1728,12 +1765,9 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
         }
         if (!bLoadRawFromHanaDb) {
             const resultRaw = await UPSERT.into (WFExecutionLogsRawDB, [wrappedJson])  // const result = 
-            console.log("     UPSERT WFExecutionLogsRawDB " + sWorkflowInstanceId + " - i - " + i + " to Raw DB: ", resultRaw)
+//            console.log("     UPSERT WFExecutionLogsRawDB " + sWorkflowInstanceId + " - i - " + i + " to Raw DB: ", resultRaw)
         }
-        nWFExecutionLogCount++
-
-//            console.log("     UPSERT WFExecutionLogsRawDB " + sWorkflowInstanceId + " - i - " + i + " to Raw DB: ", result)
-            //        console.log("  ------> EXECUTION LOG JSON.stringify(response[i]).length: <------", JSON.stringify(response[i]).length);            
+        nWFExecutionLogCount++ 
 
         // compare WF Execution Log BPA API vs HANA DB
         if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data

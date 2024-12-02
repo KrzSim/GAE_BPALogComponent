@@ -35,7 +35,8 @@ entity WFHeaderRawDB {
 }
 
 entity WFAttributesRawDB {
-  key workflow    : Association to WFHeaderRawDB;
+  @assert.integrity: false 
+  key workflow    : Association to WFHeaderRawDB; 
   key counter     : Integer;  // TODO
   orgRawResponse  : String(5000);
 }
@@ -48,6 +49,7 @@ entity WFAttributesRawDB {
 //        but maybe we can make it as generic as possible in the normalized version also?
 
 entity WFContextRawDB {
+  @assert.integrity: false 
   key workflow    : Association to WFHeaderRawDB;
   key counter     : Integer;   
   orgRawResponse  : String(5000); // TODO: CHANGE BACK TO 5000 !!!
@@ -55,6 +57,7 @@ entity WFContextRawDB {
 
 //
 entity WFExecutionLogsRawDB {
+  @assert.integrity: false 
   key workflow    : Association to WFHeaderRawDB;
   key id          : String(36);
 //  key counter     : Integer;  // TEST SPLIT
@@ -98,13 +101,16 @@ entity WFHeaderNormDB {
     createdInDbAt       : Timestamp;
     updatedInDbAt       : Timestamp;
     environmentId       : String;
-    attributes          : Association to WFAttributesNormDB on attributes.workflow = $self;     
-    WFcontext           : Association to WFContextNormDB on WFcontext.workflow = $self; 
-    WFGenContext        : Association to WFGenContextNormDB on WFGenContext.workflow = $self; 
-    executionLog        : Association to many WFExecutionLogsNormDB on executionLog.workflow = $self;   
+//    attributes          : Association to WFAttributesNormDB on attributes.workflow = $self;     
+//    WFcontext           : Association to WFContextNormDB on WFcontext.workflow = $self; 
+//    WFGenContext        : Association to WFGenContextNormDB on WFGenContext.workflow = $self; 
+//    executionLog        : Association to many WFExecutionLogsNormDB on executionLog.workflow = $self;   
+
 }
 
+
 entity WFAttributesNormDB {
+    @assert.integrity: false
     key workflow  : Association to WFHeaderNormDB;
     //key id        : String(36);
     type          : String;
@@ -113,9 +119,10 @@ entity WFAttributesNormDB {
     businessKey   : String;
     createdInDbAt : Timestamp;
     updatedInDbAt : Timestamp;    
-}
+} 
 
 entity WFContextNormDB { // TODO: challenge to normalize without adding custom fields directly, maybe som Key-value pair
+  @assert.integrity: false
   key workflow            : Association to WFHeaderNormDB;
 // startEvent data:
   se_processDetails_BusinessKey  : String;
@@ -155,6 +162,7 @@ entity WFContextNormDB { // TODO: challenge to normalize without adding custom f
 
 @open
 entity WFExecutionLogsNormDB {
+  @assert.integrity: false
   key workflow        : Association to WFHeaderNormDB;
   key id              : String(36); // Each execution log has its own id, different from WF Header id
   type                : String;
@@ -206,7 +214,7 @@ entity TSHeaderNormDB {
   workflowInstanceId  : String;
   workflowDefinitionId: String; 
   workflow            : Association to WFHeaderNormDB; // on workflow.id = workflowInstanceId;
-  TScontext           : Association to TSContextNormDB on TScontext.task = $self; 
+//  TScontext           : Association to TSContextNormDB on TScontext.task = $self; 
   recipientUsersString  : String;
   recipientGroupsString : String;
   recipientUsers      : array of String;
@@ -214,8 +222,9 @@ entity TSHeaderNormDB {
   taskResult          : UInt8;  // 1 = Approved, 2 = Rejected, 3...? reserved for f.ex. forwarding etc.
 }
 
-//@cds.persistence.skip
+@cds.persistence.skip
 entity TSHeaderVirtualNorm {
+  @assert.integrity: false
   key task  : Association to TSHeaderNormDB;  
 //  workflow  : Association to WFHeaderNormDB;
   workflowStartedBy : String;
@@ -271,7 +280,7 @@ key workflow    : Association to WFHeaderNormDB;
   value           : String(512);   */
 
 
-//@cds.persistence.skip
+/* @cds.persistence.skip
 entity TSHeaderVirtualNorm2 as 
   SELECT from TSHeaderNormDB 
   INNER JOIN WFHeaderNormDB on TSHeaderNormDB.workflowInstanceId = WFHeaderNormDB.id
@@ -304,11 +313,11 @@ entity TSHeaderVirtualNorm2 as
           when substring(WFHeaderNormDB.businessKey,1,2) = 'MM' then substring(WFHeaderNormDB.businessKey,6,30)
         end as documentNr: String,
 
-/*        case 
-          when TSHeaderNormDB.status = 'READY' then 'Ready'
-          when TSHeaderNormDB.status = 'CANCELED' then 'Cancelled'
-          when TSHeaderNormDB.status = 'COMPLETED' then 'Completed'
-        end as taskResultText: String,  */
+//        case 
+//          when TSHeaderNormDB.status = 'READY' then 'Ready'
+//          when TSHeaderNormDB.status = 'CANCELED' then 'Cancelled'
+//          when TSHeaderNormDB.status = 'COMPLETED' then 'Completed'
+//        end as taskResultText: String,  
         case 
           when TSHeaderNormDB.taskResult = '1' then 'Approved'
           when TSHeaderNormDB.taskResult = '2' then 'Rejected'
@@ -329,10 +338,12 @@ entity TSHeaderVirtualNorm2 as
 //  taskResultText : String;
 
   };
+*/
 
 
 
 entity TSContextNormDB {
+  @assert.integrity: false
   key task  : Association to TSHeaderNormDB;  
 
   prevApprComment_approver  : String;
@@ -346,9 +357,11 @@ entity TSContextNormDB {
   document_type             : String;
 
   openDocumentSAPWebGUILink : String(500);
-}
+} 
+
 
 entity TSGenContextNormDB {
+  @assert.integrity: false
   key task        : Association to TSHeaderNormDB;
   key ID          : UUID;
   parent          : UUID;
@@ -362,6 +375,7 @@ entity TSGenContextNormDB {
 // ----------------------------------------
 // WF generic entities
 entity WFGenContextNormDB {
+  @assert.integrity: false
   key workflow    : Association to WFHeaderNormDB;
   key ID          : UUID;
   parent          : UUID;
@@ -370,7 +384,7 @@ entity WFGenContextNormDB {
   name            : String;
   value           : String(512); 
   workflowId      : String(36);
-}
+} 
 
 @cds.persistence.skip
 entity CustomUserInfo {
