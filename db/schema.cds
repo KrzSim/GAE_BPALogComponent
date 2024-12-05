@@ -117,6 +117,7 @@ entity WFAttributesNormDB {
     areaCode      : String;
     createdBy     : String;
     businessKey   : String;
+    companyCode   : String;
     createdInDbAt : Timestamp;
     updatedInDbAt : Timestamp;    
 } 

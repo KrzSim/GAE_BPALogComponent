@@ -17,6 +17,15 @@ Content-Type: application/json
   "subWorkflowId": "572464b4-660f-11ef-93eb-eeee0a957cbf"
 }
 
+### DELTA SINGLE WF - UNIT TEST NORMALIZATION (dec 2024) - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId": "33106a61-9072-11ef-9180-eeee0a89f957"
+}
+
+
 ### PREP UNIT TEST CASE 0 - HIERARCHY TEST SINGLE WORKFLOW - from API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataSingleMainWorkflowTest
 Content-Type: application/json

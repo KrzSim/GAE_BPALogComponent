@@ -1434,12 +1434,13 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
     }
     
 
-    let sType = null; let sAreaCode = null; let sCreatedBy = null; let sBusinessKey = null
+    let sType = null; let sAreaCode = null; let sCreatedBy = null; let sBusinessKey = null; let sCompanyCode = null;
     for (var index = 0; index < sWFAttributes.length; index++) {
         if (sWFAttributes[index].id === "type") { sType = sWFAttributes[index].value }
         if (sWFAttributes[index].id === "areacode") { sAreaCode = sWFAttributes[index].value }
         if (sWFAttributes[index].id === "createdby") { sCreatedBy = sWFAttributes[index].value }
         if (sWFAttributes[index].id === "businesskey") { sBusinessKey = sWFAttributes[index].value }
+        if (sWFAttributes[index].id === "companycode") { sCompanyCode = sWFAttributes[index].value }
     }
 
     wrappedWFAttributesJson = {
@@ -1447,7 +1448,8 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
         type        : sType,
         areaCode    : sAreaCode,
         createdBy   : sCreatedBy,
-        businessKey : sBusinessKey
+        businessKey : sBusinessKey,
+        companyCode : sCompanyCode
     }
     
     let jsonArray = [];   
