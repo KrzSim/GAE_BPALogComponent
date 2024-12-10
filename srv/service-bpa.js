@@ -18,6 +18,7 @@ let nWFHeaderMassTotalCount = 0
 let nWFExecutionLogCount = 0
 let nTaskCount = 0
 let aFinalTaskCommentsList = []
+let nHighestContextTypeNr = 0
 
 // *****************************************************************************
 // *** UNIT TESTS ***
@@ -915,7 +916,7 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
     await updateTasksResultStatus(sRootWorkflowId)
 
     // TODO: UPDATE TASK comments from WF contexts using only HANA DB
-    await updateTaskComments(req,bpa_api,sRootWorkflowId,aFinalTaskCommentsList)
+    await updateTaskComments(req,bpa_api,sRootWorkflowId,aFinalTaskCommentsList,nHighestContextTypeNr)
 
 
     const timestampEnd = Date.now()
@@ -994,7 +995,6 @@ const updateTasksBasedOnApprovalStatus = async (sRootWorkflowId,bWorkflowApprove
             rootWorkflowInstanceId: sRootWorkflowId,
             and: { status: "COMPLETED" } 
         }).with({ taskResult: 1 })
-        console.log("updated task TSHeaderNormDB " + " with approved status - result: ", result)
 //    }
 
     // if WF rejected -> Last task was rejected, all before that were approved, otherwise rejection would have happened earlier
@@ -1013,8 +1013,6 @@ const updateTasksBasedOnApprovalStatus = async (sRootWorkflowId,bWorkflowApprove
         console.log("latest task id: ", oLatestTask.id)
 
         let result = await UPDATE (TSHeaderNormDB,oLatestTask.id).with({ taskResult: 2 })
-
-        console.log("updated task TSHeaderNormDB " + " with rejected status - result: ", result)
     }
 }
 
@@ -1071,7 +1069,6 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
     // ------ WRITE TO DB ------ 
     const { TSHeaderRawDB, TSContextRawDB, TSAttributesRawDB, TSHeaderNormDB, TSContextNormDB } = cds.entities('bpamon.db') 
 
-    let aTaskResponseNormArray = []
     let i = 0;
     while (responseTasks[i]) {
 //        if (bDetailedLog === true) { console.log(" task header response: ", responseTasks[i]) }
@@ -1743,7 +1740,10 @@ const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkfl
 const extractTaskCommentsFromWFContext = async (sWorkflowInstanceId,key,obj) => {
 
     // TODO: need to change check to be on WF definition id instead
+    //   AND set the type context nr in this variable:
+
     if (sWorkflowInstanceId === "fe42d9da-b3ae-11ef-a816-eeee0a863410") {  // change to WF definition id check
+        nHighestContextTypeNr = 3
         //  console.log("obj[key]: ", obj[key]); console.log("JSON.stringify(obj[key]): ", JSON.stringify(obj[key]))
     
         if (key.startsWith("process_processUtilAppendComment_")) {

@@ -276,8 +276,8 @@ const readTasksForWorkflow = async (sRootWorkflowId) => {
     await cds.tx (async ()=>{       
         result =  await SELECT.from(TSHeaderNormDB) .where ({       
             rootWorkflowInstanceId: { '=': sRootWorkflowId }
-        })  
-    }) 
+        }).orderBy('createdAt asc')  
+    })
 
     return result
 }
@@ -333,7 +333,35 @@ const determineTaskCommentsType3 = async (sRootWorkflowId) => {
 
 }
 
-const updateTaskComments = async (req,bpa_api,sRootWorkflowId,aFinalTaskCommentsList) => {
+const updateTaskCommentInDB = async (oTask) => {
+
+    const { TSHeaderNormDB } = cds.entities('bpamon.db') 
+    const result = await UPDATE (TSHeaderNormDB).where({ 
+        id: oTask.id
+    }).with({ taskComment: oTask.taskComment })
+    console.log("updated task TSHeaderNormDB " + " with a Comment - result: ", result)
+
+}
+
+const writeTaskCommentsToDB = async (aTasks, aTaskCommentListToUse) => {
+
+    console.log("aTaskCommentListToUse: ", aTaskCommentListToUse)
+
+    for (let index = 0; index < aTasks.length; index++) {
+        const oTask = aTasks[index];
+
+        // merge task with comment
+        sTaskComment = aTaskCommentListToUse[index].comment
+        oTask.taskComment = sTaskComment
+
+        // write to DB
+        console.log("writeTaskCommentsToDB - oTask: ", oTask)        
+        await updateTaskCommentInDB(oTask)
+    }
+
+}
+
+const updateTaskComments = async (req,bpa_api,sRootWorkflowId,aFinalTaskCommentsList,nHighestContextTypeNr) => {
     console.log("..entered updateTaskComments... with Root WF ID:", sRootWorkflowId)
 
     // THIS CONTROLS COORDINATING OF THE WRITE OF TASK COMMENTS
@@ -349,7 +377,30 @@ const updateTaskComments = async (req,bpa_api,sRootWorkflowId,aFinalTaskComments
     // 1. Read all tasks
     let aTasks = await readTasksForWorkflow(sRootWorkflowId)
     console.log("updateTaskComments - aTasks: ", aTasks)
-    console.log("updateTaskComments - aFinalTaskCommentsList: ", aFinalTaskCommentsList)
+
+    // TODO: !!! Note the latest type X available as all the comments 
+    // - might need to store comments array for all 3 types and then choose the relevant one
+    let aTaskCommentListToUse = []
+    switch (nHighestContextTypeNr) {
+        case 3:
+            console.log("nHighestContextTypeNr. 3", nHighestContextTypeNr)
+            aTaskCommentListToUse = aFinalTaskCommentsList
+            break;
+        case 2:
+            console.log("nHighestContextTypeNr. 2", nHighestContextTypeNr)
+            // TODO:
+            break;
+        case 1:
+            console.log("nHighestContextTypeNr. 1", nHighestContextTypeNr)
+            // TODO: 
+            break;
+        default:
+            console.log("nHighestContextTypeNr. DEFAULT: ", nHighestContextTypeNr)
+            break;
+    }
+
+    console.log("updateTaskComments - aTaskCommentListToUse: ", aTaskCommentListToUse)
+    await writeTaskCommentsToDB(aTasks,aTaskCommentListToUse)
 
     // 2. Read WF contexts
 //    let aType1WFContext = await determineTaskContext()
