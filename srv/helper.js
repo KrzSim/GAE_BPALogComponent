@@ -15,7 +15,7 @@ const callGetBpaApi = async (req,bpa_api,sPath) => {
 
     let response = await callGetBpaApiInner(req,bpa_api,sPath)
 
-if (response === 0) {  // -> ERROR?
+    if (response === 0) {  // -> ERROR?
         let bStillError = true
         let nRetry = 1  
         

@@ -105,9 +105,7 @@ entity WFHeaderNormDB {
 //    WFcontext           : Association to WFContextNormDB on WFcontext.workflow = $self; 
 //    WFGenContext        : Association to WFGenContextNormDB on WFGenContext.workflow = $self; 
 //    executionLog        : Association to many WFExecutionLogsNormDB on executionLog.workflow = $self;   
-
 }
-
 
 entity WFAttributesNormDB {
     @assert.integrity: false
@@ -220,8 +218,60 @@ entity TSHeaderNormDB {
   recipientGroupsString : String;
   recipientUsers      : array of String;
   recipientGroups     : array of String;
+  taskComment         : String(500);
   taskResult          : UInt8;  // 1 = Approved, 2 = Rejected, 3...? reserved for f.ex. forwarding etc.
 }
+
+// *********************************
+
+
+@cds.persistence.skip
+entity ViewContextType3 as 
+SELECT from WFContextRawDB 
+{
+  key workflow,
+  WFContextRawDB.counter as counter : String,
+  workflow.rootWorkflowId as rootWorkflowId : String,
+  workflow.definitionId as definitionId : String,
+  WFContextRawDB.orgRawResponse as contextJson: String
+}
+where workflow.definitionId = 'eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicApproveType3';
+
+
+@cds.persistence.skip
+entity ViewContextType2 as 
+SELECT from WFContextRawDB 
+{
+  key workflow,
+  WFContextRawDB.counter as counter : String,
+  workflow.rootWorkflowId as rootWorkflowId : String,
+  workflow.definitionId as definitionId : String,
+  WFContextRawDB.orgRawResponse as contextJson: String
+}
+where workflow.definitionId = 'eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicApproveType2';
+
+
+@cds.persistence.skip
+entity ViewContextType1 as 
+SELECT from WFContextRawDB 
+{
+  key workflow,
+  WFContextRawDB.counter as counter : String,
+  workflow.rootWorkflowId as rootWorkflowId : String,
+  workflow.definitionId as definitionId : String,
+  WFContextRawDB.orgRawResponse as contextJson: String
+}
+where workflow.definitionId = 'eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicApproveType1';
+
+/* 
+@cds.persistence.skip
+entity HelperWFContext as SELECT from WFContextRawDB
+{
+  key WFContextRawDB.workflow as workflowIdKey: String,
+  WFContextRawDB.orgRawResponse as orgRawResponse: String    
+}
+where definitionId = 'eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicApproveType3';
+*/
 
 @cds.persistence.skip
 entity TSHeaderVirtualNorm {

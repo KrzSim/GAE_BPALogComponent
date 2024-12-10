@@ -1,3 +1,4 @@
+const res = require('express/lib/response');
 const { callGetBpaApi } = require('./helper');
 
 // ************ NORMALIZATION MAPPING - HANA DB RAW to HANA DB NORM ****************
@@ -40,7 +41,6 @@ const loadWorkflowHeaderHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId)
     })
 
     if (result.length === 0) {
-//        console.log("..loadWorkflowHeaderHANADBJsonData - WARNING! WF header data for id " + sWorkflowInstanceId + " not found in HANA DB")
         return []
     }
 
@@ -49,9 +49,6 @@ const loadWorkflowHeaderHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId)
     let sOutput = sTemp.slice(1,sTemp.length-1) // remove first and last double qoute
 
     let aJsonStruc = JSON.parse(sOutput)
-
-// FOR TEST: code for provoking checksum error:
-//aJsonStruc = result[0].status
 
     return aJsonStruc
 }
@@ -66,7 +63,6 @@ const loadWorkflowAllContextHANADBJsonData = async (req,bpa_api,sWorkflowInstanc
     })
 
     if (result.length === 0) {
-//        console.log("..loadWorkflowAllContextHANADBJsonData - WARNING! WF context data for id " + sWorkflowInstanceId + " not found in HANA DB")
         return []
     }
 
@@ -271,9 +267,116 @@ const transferTaskHeaderLiveToNormDB = async (req,bpa_api,sTaskInstanceId) => {
     return 0
 } 
 
+
+const readTasksForWorkflow = async (sRootWorkflowId) => {
+
+    let result = null; 
+    const { TSHeaderNormDB } = cds.entities('bpamon.db') 
+
+    await cds.tx (async ()=>{       
+        result =  await SELECT.from(TSHeaderNormDB) .where ({       
+            rootWorkflowInstanceId: { '=': sRootWorkflowId }
+        })  
+    }) 
+
+    return result
+}
+
+// TODO: DELETE???
+const fetchWFContextFromDB = async (sRootWorkflowId,sWFDefinitionId) => {
+    // TODO: 
+    // a. find type3 context
+    // read WFContextRAWDB????
+
+    // Need to find WF id for specific workflow to read context
+
+    let result = null
+    const { WFHeaderRawDB, WFContextRawDB } = cds.entities('bpamon.db') 
+
+    /*    await cds.tx (async ()=>{       
+        result =  await SELECT.from(WFHeaderRawDB) .where ({       
+    definitionId: { '=': "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicSubmitApprovalToSAPERP"}, 
+            and: { 
+                rootInstanceId: { '=': sRootWorkflowId }
+            }
+        })  
+    })   
+    if (result.length > 0) {
+    }        */
+
+/*    let query = SELECT.from(`${WFContextRawDB.orgRawResponse} as B`)
+        .join(`${WFHeaderRawDB.id} as A`)
+        .on('B.WORKFLOW_ID','=','A.ID')
+
+        console.log("query: ", query)
+
+    let resultsNew = await cds.run(query)
+    console.log("fetchWFContextFromDB: resultsNew", resultsNew)  */
+
+    
+}
+        
+const determineTaskCommentFromContext = async (req,bpa_api,sTaskInstanceId) => {
+    let sTaskComment = "text from determineTaskComment..."
+    
+    return sTaskComment
+} 
+
+const determineTaskCommentsType3 = async (sRootWorkflowId) => {
+// TODO: 
+    // a. find type3 context
+//    let sWFDefinitionId = "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicApproveType3"
+//    let oContext = await fetchWFContextFromDB(sRootWorkflowId,sWFDefinitionId)
+
+    // b. Traverse context for comments
+    let aTaskComments = await determineTaskCommentFromContext(oContext)
+
+}
+
+const updateTaskComments = async (req,bpa_api,sRootWorkflowId,aFinalTaskCommentsList) => {
+    console.log("..entered updateTaskComments... with Root WF ID:", sRootWorkflowId)
+
+    // THIS CONTROLS COORDINATING OF THE WRITE OF TASK COMMENTS
+/*	1) Read all tasks from TSHeaderNormDB in HANA DB where ROOTWORKFLOWINSTANCEID = main WF
+	2) Read all necessary WF contexts. Q: WF contexts per type 1,2,3 ????
+	3) For each type context:
+		a) find all ApproverComments* sections
+		b) determine the one with most entries
+		c) filter out the ones with comment prefix "System:"
+		d) sort by date	
+		e) assign comments to corresponding tasks     */
+
+    // 1. Read all tasks
+    let aTasks = await readTasksForWorkflow(sRootWorkflowId)
+    console.log("updateTaskComments - aTasks: ", aTasks)
+    console.log("updateTaskComments - aFinalTaskCommentsList: ", aFinalTaskCommentsList)
+
+    // 2. Read WF contexts
+//    let aType1WFContext = await determineTaskContext()
+
+//  TODO: note type 2 , there can be several group approvers
+//  let aType2WFContext = await determineTaskContext()
+
+// TODO: type 3 - can be infinite approvers
+//    let aTasksCommentsType3 = await determineTaskCommentsType3(sRootWorkflowId)
+//    console.log("aTasksCommentsType3: ", aTasksCommentsType3)
+
+    // 3. Process contexts and assign comments to task
+
+    // 
+
+
+
+//*********************************************************************************
+    
+    return 0
+}
+
 // *******************************************************
 
 module.exports = {
-    loadAllTaskHeaderHANADBJsonData,loadWorkflowAllExeLogsHANADBJsonData,loadWorkflowAllContextHANADBJsonData,loadWorkflowHeaderHANADBJsonData, transferSingleWfHanaDbRawToNorm, transferWorkflowHeaderLiveToNormDB, transferWorkflowAttributesLiveToNormDB, transferWorkflowExecutionLogsLiveToNormDB, transferTaskHeaderLiveToNormDB
+    loadAllTaskHeaderHANADBJsonData,loadWorkflowAllExeLogsHANADBJsonData,loadWorkflowAllContextHANADBJsonData,loadWorkflowHeaderHANADBJsonData, 
+    transferSingleWfHanaDbRawToNorm, transferWorkflowHeaderLiveToNormDB, transferWorkflowAttributesLiveToNormDB, transferWorkflowExecutionLogsLiveToNormDB, transferTaskHeaderLiveToNormDB,
+    updateTaskComments, fetchWFContextFromDB
 }
 

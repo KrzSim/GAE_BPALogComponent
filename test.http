@@ -25,6 +25,30 @@ Content-Type: application/json
   "subWorkflowId": "33106a61-9072-11ef-9180-eeee0a89f957"
 }
 
+### TYPE 2 - TEST TASK COMMENTS - DELTA SINGLE WF - UNIT TEST NORMALIZATION with comments! (dec 2024) - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId": "409b18b9-b301-11ef-b0f4-eeee0a8837e3",
+  "maxRetryValue": 3
+}
+
+
+### TYPE 3 - TEST TASK COMMENTS - DELTA SINGLE WF - UNIT TEST NORMALIZATION with comments! (dec 2024) - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId": "d87c4a1f-b3ae-11ef-91a7-eeee0a9bfd6b",
+  "maxRetryValue": 3
+}
+
+### Type 2 - Get locally stored DB NORM Workflow GENERIC Context - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/ViewContextType2?$count=true
+
+### Type 3 - Get locally stored DB NORM Workflow GENERIC Context - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/ViewContextType3?$count=true
 
 ### PREP UNIT TEST CASE 0 - HIERARCHY TEST SINGLE WORKFLOW - from API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataSingleMainWorkflowTest
@@ -455,11 +479,12 @@ Content-Type: application/json
 {
 }
 
-### Transfer - WF instance Context - from Raw Live API to Raw DB storage 
+### USE FOR TASK COMMENTS TEST! - Transfer - WF instance Context - from Raw Live API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowInstanceContextLiveToRawDB
 Content-Type: application/json
 
 {
+  "subWorkflowId": "fe42d9da-b3ae-11ef-a816-eeee0a863410"
 }
 
 ### Transfer - WF instance Attributes - from Raw Live API to Raw DB storage 
