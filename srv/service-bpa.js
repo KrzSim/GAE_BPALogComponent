@@ -1225,10 +1225,11 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
             let nIterationLevel = 0
             aTSGenContextArray = await iterateThrough(objContext,false,null,nIterationLevel,sTaskInstanceId,aTSGenContextArray,true) // boolean bTask set to true
 
-            const { TSGenContextNormDB } = cds.entities('bpamon.db') 
+/*            const { TSGenContextNormDB } = cds.entities('bpamon.db') 
             const resultContextGen = await UPSERT.into (TSGenContextNormDB).entries(aTSGenContextArray)
             console.log("     UPSERT TSGenContextNormDB - task id: " + sTaskInstanceId + " to NORM GEN DB: ") // too many result entries in resultContextGen  
-
+*/
+            await deleteAndUpdateTSGenContextData(aTSGenContextArray,sTaskInstanceId)
         }
 
 
@@ -1253,6 +1254,18 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
 
 }
 
+const deleteAndUpdateTSGenContextData = async (aTSGenContextInputArray,sTaskInstanceId) => {
+    const { TSGenContextNormDB } = cds.entities('bpamon.db') 
+
+    // delete all old TSGENCONTEXTNORMDB entries for workflow
+    const resultDelete =  await DELETE.from(TSGenContextNormDB) .where ({ task_id: sTaskInstanceId })    
+//    console.log("     DELETE TSGenContextNormDB " + sTaskInstanceId + " from NORM GEN DB: ", resultDelete)  
+
+    // write new TSGENCONTEXTNORMDB entries for workflow
+    const resultWrite = await UPSERT.into (TSGenContextNormDB).entries(aTSGenContextInputArray)
+    console.log("     UPSERT TSGenContextNormDB " + sTaskInstanceId + " to NORM GEN DB: ", resultWrite)   
+
+}
 
 // ********************************
 // *** WORKFLOW component transfers
@@ -1629,11 +1642,6 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
         let nIterationLevel = 0
 
         aWFGenContextArray = await iterateThrough(obj,false,null,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray,false,sWorkflowDefinitionId) // boolean bTask set to false
-
-/*        const { WFGenContextNormDB } = cds.entities('bpamon.db') 
-        const resultContextGen = await UPSERT.into (WFGenContextNormDB).entries(aWFGenContextArray)
-        console.log("     UPSERT WFGenContextNormDB " + sWorkflowInstanceId + " to NORM GEN DB: ") // too many result entries in resultContextGen  
-*/
         await deleteAndUpdateWFGenContextData(aWFGenContextArray,sWorkflowInstanceId)
         //    }
 
@@ -1653,20 +1661,13 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
 const deleteAndUpdateWFGenContextData = async (aWFGenContextInputArray,sWorkflowInstanceId) => {
     const { WFGenContextNormDB } = cds.entities('bpamon.db') 
 
-/*    await cds.connect.to("customBpaMonitor")   
-    const { WFHeaderRawDB } = cds.entities('bpamon.db')     
-    let result = null
-    await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
-        result =  await SELECT.from(WFHeaderRawDB) .where ({ id: sWorkflowInstanceId })
-    })  */
-
     // delete all old WFGENCONTEXTNORMDB entries for workflow
     const resultDelete =  await DELETE.from(WFGenContextNormDB) .where ({ workflow_id: sWorkflowInstanceId })    
-    console.log("     NEW - DELETE WFGenContextNormDB " + sWorkflowInstanceId + " from NORM GEN DB: ", resultDelete) // too many result entries in resultContextGen  
+//    console.log("     DELETE WFGenContextNormDB " + sWorkflowInstanceId + " from NORM GEN DB: ", resultDelete)  
 
     // write new WFGENCONTEXTNORMDB entries for workflow
     const resultWrite = await UPSERT.into (WFGenContextNormDB).entries(aWFGenContextInputArray)
-    console.log("     NEW - UPSERT WFGenContextNormDB " + sWorkflowInstanceId + " to NORM GEN DB: ", resultWrite) // too many result entries in resultContextGen  
+    console.log("     UPSERT WFGenContextNormDB " + sWorkflowInstanceId + " to NORM GEN DB: ", resultWrite)   
 
 }
 
