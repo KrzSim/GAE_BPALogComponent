@@ -848,10 +848,12 @@ const transferMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate
     const [response,sFullPath] = await executeBundledBpaApiRead(req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled)
 
     console.log("************************************************************************************************************************")     
-    let sWfLevelText = "" 
+    let sWfLevelText = ""; let sLoadRawFromHanaDb = "";
     if (bRestrictWorkflowLevel) {  sWfLevelText = "WF Levels included: " + nIncludeWFlevels;    } 
-    console.log("*** INITIAL LOAD WF LOG STARTED - nr of MAIN WF's: " + response.length + " - " + sWfLevelText)
-    console.log("*** with main call: ", sFullPath)
+    if (bLoadRawFromHanaDb) { sLoadRawFromHanaDb = "- LOADING FROM HANA DB RAW DATA " } 
+
+    console.log("*** INITIAL LOAD WF LOG STARTED " + sLoadRawFromHanaDb + "- nr of MAIN WF's: " + response.length + " - " + sWfLevelText)
+    console.log("*** with main call, for header info retrieval only: ", sFullPath)
 
     // loop through all found main workflows and transfer everything for each
     if (bTransferToDB) {
@@ -871,7 +873,7 @@ const transferMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate
 
     console.log("*** INITIAL LOAD WF LOG COMPLETED - TOTAL TIME: " + nExecutionTimeUsed + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + response.length + " - Total WFs: " + nWFHeaderMassTotalCount  + " - " + sWfLevelText + " ***")
     console.log("*** Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed + " , excludeCompletedCancelled: " + bExcludeCompletedCancelled + " , bTransferToDB: " + bTransferToDB)
-    console.log("*** Initial main call was: ", sFullPath)
+    console.log("*** Initial main call was, for header info retrieval only: ", sFullPath)
     console.log(" ")
 
     // Storing End of Initial load date in HANA DB log table, so it can be used in next run
@@ -1263,7 +1265,7 @@ const deleteAndUpdateTSGenContextData = async (aTSGenContextInputArray,sTaskInst
 
     // write new TSGENCONTEXTNORMDB entries for workflow
     const resultWrite = await UPSERT.into (TSGenContextNormDB).entries(aTSGenContextInputArray)
-    console.log("     UPSERT TSGenContextNormDB " + sTaskInstanceId + " to NORM GEN DB: ", resultWrite)   
+    console.log("     UPSERT TSGenContextNormDB " + sTaskInstanceId + " to NORM GEN DB.") // REMOVED output of resultWrite as it is displayed as array when deployed to BTP   
 
 }
 
@@ -1667,7 +1669,7 @@ const deleteAndUpdateWFGenContextData = async (aWFGenContextInputArray,sWorkflow
 
     // write new WFGENCONTEXTNORMDB entries for workflow
     const resultWrite = await UPSERT.into (WFGenContextNormDB).entries(aWFGenContextInputArray)
-    console.log("     UPSERT WFGenContextNormDB " + sWorkflowInstanceId + " to NORM GEN DB: ", resultWrite)   
+    console.log("     UPSERT WFGenContextNormDB " + sWorkflowInstanceId + " to NORM GEN DB.")  // REMOVED output of resultWrite as it is displayed as array when deployed to BTP    
 
 }
 
@@ -2419,7 +2421,7 @@ module.exports = cds.service.impl(async function() {
 
     // ********************************************************************************************
     // ********************************************************************************************
-    // *** FOR TESTING HANA DB RAW TO HANA DB NORM mapping
+    // *** HANA DB RAW TO HANA DB NORM mapping
 
     // INITIAL LOAD - WF one by one with traversal through child objects
     this.on('initLoadRawLogsFromHanaDbToNormForDateRange', async(req) => {
