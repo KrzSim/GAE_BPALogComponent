@@ -81,22 +81,16 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
 
     // *****************************************************************************************
-    // *** NORMALIZED DATA MAPPING AND STORAGE Actions *** 
-
-    // TODO: Transfer Live BPA API -> NORM. API
-
-
-    // TODO: Transfer HANA DB Raw data -> NORM. API
-    action initLoadRawLogsFromHanaDbToNormForDateRange(   // MAIN method to be used externally
-        startDate: String, endDate: String, numberOfWorkflowLevels: Int16, maxRetryValue: Int16
-    ) returns String; 
-
     // *****************************************************************************************
-    // *****************************************************************************************
-    // *** EXTERNAL API's - RAW DATA MAIN LOAD Actions *** 
+    // *** EXTERNAL API's - RAW DATA and NORMALIZATION - MAIN LOAD Actions *** 
 
     // INITIAL LOAD: Transfer WF logs one by one through child objects
     action initLoadBPALogDataForDateRange(   // MAIN method to be used externally, same as transferMainWorkflowsForDateRange()
+        startDate: String, endDate: String, numberOfWorkflowLevels: Int16, maxRetryValue: Int16, showUpdatesInLog: Boolean
+    ) returns String; 
+
+    // Transfer HANA DB Raw data -> NORM. API
+    action initLoadRawLogsFromHanaDbToNormForDateRange(   // MAIN method to be used externally
         startDate: String, endDate: String, numberOfWorkflowLevels: Int16, maxRetryValue: Int16
     ) returns String; 
 

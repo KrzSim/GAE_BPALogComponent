@@ -343,17 +343,19 @@ const readTasksForWorkflow = async (sRootWorkflowId) => {
 }
 
 
-const updateTaskCommentInDB = async (oTask) => {
+const updateTaskCommentInDB = async (oTask,bShowUpdatesInLog) => {
 
     const { TSHeaderNormDB } = cds.entities('bpamon.db') 
     const result = await UPDATE (TSHeaderNormDB).where({ 
         id: oTask.id
     }).with({ taskComment: oTask.taskComment })
-    console.log("updated task TSHeaderNormDB " + " with a Comment - result: ", result)
+
+    if (bShowUpdatesInLog) { console.log("updated task TSHeaderNormDB " + " with a Comment - result: ", result) }  
+    //console.log("updated task TSHeaderNormDB " + " with a Comment - result: ", result)
 
 }
 
-const writeTaskCommentsToDB = async (aTasks, aTaskCommentListToUse) => {
+const writeTaskCommentsToDB = async (aTasks, aTaskCommentListToUse,bShowUpdatesInLog) => {
 
     for (let index = 0; index < aTasks.length; index++) {
         const oTask = aTasks[index];
@@ -364,12 +366,12 @@ const writeTaskCommentsToDB = async (aTasks, aTaskCommentListToUse) => {
 
         // write to DB
 //        console.log("writeTaskCommentsToDB - oTask: ", oTask)        
-        await updateTaskCommentInDB(oTask)
+        await updateTaskCommentInDB(oTask,bShowUpdatesInLog)
     }
 
 }
 
-const updateTaskComments = async (req,bpa_api,sRootWorkflowId,aFinalTaskCommentsList) => {
+const updateTaskComments = async (req,bpa_api,sRootWorkflowId,aFinalTaskCommentsList,bShowUpdatesInLog) => {
 
     // THIS CONTROLS COORDINATING OF THE WRITE OF TASK COMMENTS
 /*	1) Read all tasks from TSHeaderNormDB in HANA DB where ROOTWORKFLOWINSTANCEID = main WF
@@ -385,10 +387,10 @@ const updateTaskComments = async (req,bpa_api,sRootWorkflowId,aFinalTaskComments
     let aTasks = await readTasksForWorkflow(sRootWorkflowId)
     let aTaskCommentListToUse = aFinalTaskCommentsList
 
-    console.log("aTaskCommentListToUse - entries: " + aTaskCommentListToUse.length + " , aTasks to enrich - entries: " + aTasks.length)
+    //console.log("aTaskCommentListToUse - entries: " + aTaskCommentListToUse.length + " , aTasks to enrich - entries: " + aTasks.length)
 
     if ( (aTaskCommentListToUse.length !== 0) && (aTasks.length !== 0) ) {
-        await writeTaskCommentsToDB(aTasks,aTaskCommentListToUse)
+        await writeTaskCommentsToDB(aTasks,aTaskCommentListToUse,bShowUpdatesInLog)
     } 
 /*    else {
         if (aTasks.length === 0) {
