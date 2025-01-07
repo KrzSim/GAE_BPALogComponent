@@ -1630,11 +1630,12 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
 
         aWFGenContextArray = await iterateThrough(obj,false,null,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray,false,sWorkflowDefinitionId) // boolean bTask set to false
 
-        const { WFGenContextNormDB } = cds.entities('bpamon.db') 
-      
+/*        const { WFGenContextNormDB } = cds.entities('bpamon.db') 
         const resultContextGen = await UPSERT.into (WFGenContextNormDB).entries(aWFGenContextArray)
         console.log("     UPSERT WFGenContextNormDB " + sWorkflowInstanceId + " to NORM GEN DB: ") // too many result entries in resultContextGen  
-//    }
+*/
+        await deleteAndUpdateWFGenContextData(aWFGenContextArray,sWorkflowInstanceId)
+        //    }
 
 //    await removeSystemCommentEntries()
 
@@ -1648,6 +1649,27 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
 
     return 0
 }
+
+const deleteAndUpdateWFGenContextData = async (aWFGenContextInputArray,sWorkflowInstanceId) => {
+    const { WFGenContextNormDB } = cds.entities('bpamon.db') 
+
+/*    await cds.connect.to("customBpaMonitor")   
+    const { WFHeaderRawDB } = cds.entities('bpamon.db')     
+    let result = null
+    await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
+        result =  await SELECT.from(WFHeaderRawDB) .where ({ id: sWorkflowInstanceId })
+    })  */
+
+    // delete all old WFGENCONTEXTNORMDB entries for workflow
+    const resultDelete =  await DELETE.from(WFGenContextNormDB) .where ({ workflow_id: sWorkflowInstanceId })    
+    console.log("     NEW - DELETE WFGenContextNormDB " + sWorkflowInstanceId + " from NORM GEN DB: ", resultDelete) // too many result entries in resultContextGen  
+
+    // write new WFGENCONTEXTNORMDB entries for workflow
+    const resultWrite = await UPSERT.into (WFGenContextNormDB).entries(aWFGenContextInputArray)
+    console.log("     NEW - UPSERT WFGenContextNormDB " + sWorkflowInstanceId + " to NORM GEN DB: ", resultWrite) // too many result entries in resultContextGen  
+
+}
+
 
 const isStringsArray = arr => arr.every(i => typeof i === "string")
 
