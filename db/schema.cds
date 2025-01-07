@@ -212,6 +212,7 @@ entity TSHeaderNormDB {
   rootWorkflowInstanceId : String;
   workflowInstanceId  : String;
   workflowDefinitionId: String; 
+@assert.integrity: false
   workflow            : Association to WFHeaderNormDB; // on workflow.id = workflowInstanceId;
 //  TScontext           : Association to TSContextNormDB on TScontext.task = $self; 
   recipientUsersString  : String;

@@ -270,68 +270,78 @@ const transferTaskHeaderLiveToNormDB = async (req,bpa_api,sTaskInstanceId) => {
 
 const readTasksForWorkflow = async (sRootWorkflowId) => {
 
-    let result = null; 
+    let result = []; let resultSubmitTasks = null; 
+    let resultType1AllTasks = null; let resultType2Tasks = null; let resultType3Tasks = null
+
     const { TSHeaderNormDB } = cds.entities('bpamon.db') 
 
-    await cds.tx (async ()=>{       
+    // Read all tasks
+/*    await cds.tx (async ()=>{       
         result =  await SELECT.from(TSHeaderNormDB) .where ({       
-            rootWorkflowInstanceId: { '=': sRootWorkflowId }
+            rootWorkflowInstanceId: { '=': sRootWorkflowId }, 
+            and: { processor: { '!=': null } }
+        }).orderBy('createdAt asc')  
+    }) */
+// *********************************************************************
+
+    // Read submit to Approval tasks
+    await cds.tx (async ()=>{       
+        resultSubmitTasks =  await SELECT.from(TSHeaderNormDB) .where ({ rootWorkflowInstanceId: { '=': sRootWorkflowId }, and: { 
+                processor: { '!=': null },
+                and: { workflowDefinitionId: { '=': 'eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicSubmitToApproval' } }     
+            }       
         }).orderBy('createdAt asc')  
     })
+
+    // Read type 1 tasks
+    await cds.tx (async ()=>{       
+        resultType1AllTasks =  await SELECT.from(TSHeaderNormDB) .where ({ rootWorkflowInstanceId: { '=': sRootWorkflowId }, and: { 
+                processor: { '!=': null },
+                and: { workflowDefinitionId: { '=': 'eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicApproveType1' } }
+            }            
+        }).orderBy('createdAt desc')  // READ DESCENDING AS we only want the latest task
+    })
+
+    // Read type 2 tasks
+    await cds.tx (async ()=>{       
+        resultType2Tasks =  await SELECT.from(TSHeaderNormDB) .where ({ rootWorkflowInstanceId: { '=': sRootWorkflowId }, and: { 
+                processor: { '!=': null },
+                and: { workflowDefinitionId: { '=': 'eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicApproveType2' } }
+            }            
+        }).orderBy('createdAt asc')  
+    })
+
+    // Read type 3 tasks
+    await cds.tx (async ()=>{       
+        resultType3Tasks =  await SELECT.from(TSHeaderNormDB) .where ({ rootWorkflowInstanceId: { '=': sRootWorkflowId }, and: { 
+                processor: { '!=': null },
+                and: { workflowDefinitionId: { '=': 'eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicApproveType3' } }
+           }            
+        }).orderBy('createdAt asc')  
+    })
+    
+// EXAMPLE:
+/* SELECT.from('Foo') .where ({ name: {like:'%foo%'}, and: {
+    kind: { in: kinds },
+    or: { ratio: { between: min, and: max },
+      or: { stock: { '>=': stock } }
+     }
+ }}) */
+
+
+/*    console.log("resultSubmitTasks: ", resultSubmitTasks)
+    console.log("resultType1AllTasks: ", resultType1AllTasks)
+    console.log("resultType2Tasks: ", resultType2Tasks)
+    console.log("resultType3Tasks: ", resultType3Tasks) */
+
+    if (resultSubmitTasks.length > 0)  { result.push(...resultSubmitTasks) }
+    if (resultType1AllTasks.length > 0) { result.push(...[resultType1AllTasks[0]]) }   // only the latest task of type 1 is relevant 
+    if (resultType2Tasks.length > 0) { result.push(...resultType2Tasks) }  
+    if (resultType3Tasks.length > 0) { result.push(...resultType3Tasks) }  
 
     return result
 }
 
-// TODO: DELETE???
-const fetchWFContextFromDB = async (sRootWorkflowId,sWFDefinitionId) => {
-    // TODO: 
-    // a. find type3 context
-    // read WFContextRAWDB????
-
-    // Need to find WF id for specific workflow to read context
-
-    let result = null
-    const { WFHeaderRawDB, WFContextRawDB } = cds.entities('bpamon.db') 
-
-    /*    await cds.tx (async ()=>{       
-        result =  await SELECT.from(WFHeaderRawDB) .where ({       
-    definitionId: { '=': "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicSubmitApprovalToSAPERP"}, 
-            and: { 
-                rootInstanceId: { '=': sRootWorkflowId }
-            }
-        })  
-    })   
-    if (result.length > 0) {
-    }        */
-
-/*    let query = SELECT.from(`${WFContextRawDB.orgRawResponse} as B`)
-        .join(`${WFHeaderRawDB.id} as A`)
-        .on('B.WORKFLOW_ID','=','A.ID')
-
-        console.log("query: ", query)
-
-    let resultsNew = await cds.run(query)
-    console.log("fetchWFContextFromDB: resultsNew", resultsNew)  */
-
-    
-}
-        
-const determineTaskCommentFromContext = async (req,bpa_api,sTaskInstanceId) => {
-    let sTaskComment = "text from determineTaskComment..."
-    
-    return sTaskComment
-} 
-
-const determineTaskCommentsType3 = async (sRootWorkflowId) => {
-// TODO: 
-    // a. find type3 context
-//    let sWFDefinitionId = "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicApproveType3"
-//    let oContext = await fetchWFContextFromDB(sRootWorkflowId,sWFDefinitionId)
-
-    // b. Traverse context for comments
-    let aTaskComments = await determineTaskCommentFromContext(oContext)
-
-}
 
 const updateTaskCommentInDB = async (oTask) => {
 
@@ -345,8 +355,6 @@ const updateTaskCommentInDB = async (oTask) => {
 
 const writeTaskCommentsToDB = async (aTasks, aTaskCommentListToUse) => {
 
-    console.log("aTaskCommentListToUse: ", aTaskCommentListToUse)
-
     for (let index = 0; index < aTasks.length; index++) {
         const oTask = aTasks[index];
 
@@ -355,14 +363,13 @@ const writeTaskCommentsToDB = async (aTasks, aTaskCommentListToUse) => {
         oTask.taskComment = sTaskComment
 
         // write to DB
-        console.log("writeTaskCommentsToDB - oTask: ", oTask)        
+//        console.log("writeTaskCommentsToDB - oTask: ", oTask)        
         await updateTaskCommentInDB(oTask)
     }
 
 }
 
-const updateTaskComments = async (req,bpa_api,sRootWorkflowId,aFinalTaskCommentsList,nHighestContextTypeNr) => {
-    console.log("..entered updateTaskComments... with Root WF ID:", sRootWorkflowId)
+const updateTaskComments = async (req,bpa_api,sRootWorkflowId,aFinalTaskCommentsList) => {
 
     // THIS CONTROLS COORDINATING OF THE WRITE OF TASK COMMENTS
 /*	1) Read all tasks from TSHeaderNormDB in HANA DB where ROOTWORKFLOWINSTANCEID = main WF
@@ -376,46 +383,21 @@ const updateTaskComments = async (req,bpa_api,sRootWorkflowId,aFinalTaskComments
 
     // 1. Read all tasks
     let aTasks = await readTasksForWorkflow(sRootWorkflowId)
-    console.log("updateTaskComments - aTasks: ", aTasks)
+    let aTaskCommentListToUse = aFinalTaskCommentsList
 
-    // TODO: !!! Note the latest type X available as all the comments 
-    // - might need to store comments array for all 3 types and then choose the relevant one
-    let aTaskCommentListToUse = []
-    switch (nHighestContextTypeNr) {
-        case 3:
-            console.log("nHighestContextTypeNr. 3", nHighestContextTypeNr)
-            aTaskCommentListToUse = aFinalTaskCommentsList
-            break;
-        case 2:
-            console.log("nHighestContextTypeNr. 2", nHighestContextTypeNr)
-            // TODO:
-            break;
-        case 1:
-            console.log("nHighestContextTypeNr. 1", nHighestContextTypeNr)
-            // TODO: 
-            break;
-        default:
-            console.log("nHighestContextTypeNr. DEFAULT: ", nHighestContextTypeNr)
-            break;
-    }
+    console.log("aTaskCommentListToUse - entries: " + aTaskCommentListToUse.length + " , aTasks to enrich - entries: " + aTasks.length)
 
-    console.log("updateTaskComments - aTaskCommentListToUse: ", aTaskCommentListToUse)
-    await writeTaskCommentsToDB(aTasks,aTaskCommentListToUse)
-
-    // 2. Read WF contexts
-//    let aType1WFContext = await determineTaskContext()
-
-//  TODO: note type 2 , there can be several group approvers
-//  let aType2WFContext = await determineTaskContext()
-
-// TODO: type 3 - can be infinite approvers
-//    let aTasksCommentsType3 = await determineTaskCommentsType3(sRootWorkflowId)
-//    console.log("aTasksCommentsType3: ", aTasksCommentsType3)
-
-    // 3. Process contexts and assign comments to task
-
-    // 
-
+    if ( (aTaskCommentListToUse.length !== 0) && (aTasks.length !== 0) ) {
+        await writeTaskCommentsToDB(aTasks,aTaskCommentListToUse)
+    } 
+/*    else {
+        if (aTasks.length === 0) {
+            console.log("No processed tasks, skipping Task comment write")
+        }
+        if (aTaskCommentListToUse.length === 0) {
+            console.log("No task comments available to assign, skipping Task comment write")
+        }
+    } */
 
 
 //*********************************************************************************
@@ -428,6 +410,6 @@ const updateTaskComments = async (req,bpa_api,sRootWorkflowId,aFinalTaskComments
 module.exports = {
     loadAllTaskHeaderHANADBJsonData,loadWorkflowAllExeLogsHANADBJsonData,loadWorkflowAllContextHANADBJsonData,loadWorkflowHeaderHANADBJsonData, 
     transferSingleWfHanaDbRawToNorm, transferWorkflowHeaderLiveToNormDB, transferWorkflowAttributesLiveToNormDB, transferWorkflowExecutionLogsLiveToNormDB, transferTaskHeaderLiveToNormDB,
-    updateTaskComments, fetchWFContextFromDB
+    updateTaskComments
 }
 

@@ -16,7 +16,7 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowGenContextNormDB?$c
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogNormDB?$count=true
 
 ### Get locally stored DB NORM Task Headers - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskHeaderNormDB?$count=true
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskHeaderNormDB?$count=true&$orderby=createdAt
 
 ### Get locally stored DB NORM Task Context - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskContextNormDB?$count=true

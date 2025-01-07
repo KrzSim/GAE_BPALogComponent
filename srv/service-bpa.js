@@ -17,6 +17,10 @@ let nWFHeaderCount = 0
 let nWFHeaderMassTotalCount = 0
 let nWFExecutionLogCount = 0
 let nTaskCount = 0
+let aTaskCommentsListSubmitToApproval = []
+let aTaskCommentsListType1 = []
+let aTaskCommentsListType2 = []
+let aTaskCommentsListType3 = []
 let aFinalTaskCommentsList = []
 let nHighestContextTypeNr = 0
 
@@ -896,16 +900,13 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
     let sRootWorkflowId = sWorkflowInstanceId // Main workflow id = root
 
     let nCurrentWorkflowLevel = 1   // in this method we are on root workflow level, which is WF level 1 in the hierarchy
-    await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nCurrentWorkflowLevel,bLoadRawFromHanaDb) // WF Attributes are also in this method
-    await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bComparisonTest,nCurrentWorkflowLevel,bLoadRawFromHanaDb)
+    let sWorkflowDefinitionId = await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nCurrentWorkflowLevel,bLoadRawFromHanaDb) // WF Attributes are also in this method
+    await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bComparisonTest,nCurrentWorkflowLevel,bLoadRawFromHanaDb,sWorkflowDefinitionId)
     await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bDetailedLog,bComparisonTest,nCurrentWorkflowLevel,bLoadRawFromHanaDb)  
 
     // *** Transfer all Tasks related for Main WF instance ***
     await transferTasksForWorklowInstance(req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,bDetailedLog,nNumSpaces,bComparisonTest,nCurrentWorkflowLevel,bLoadRawFromHanaDb)
 
-
-// TODO: REMOVE
-//    await fetchWFContextFromDB(sRootWorkflowId,"testdefid")
 
     // *** Find sub WF's and for each WF transfer: Header, Context,Attributes,Execution logs, Tasks
     let nTotalWFLevelsToInclude = nIncludeWFlevels
@@ -915,9 +916,14 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
     // *** Update all task status -> approved/rejected based on Normalized data in DB
     await updateTasksResultStatus(sRootWorkflowId)
 
-    // TODO: UPDATE TASK comments from WF contexts using only HANA DB
-    await updateTaskComments(req,bpa_api,sRootWorkflowId,aFinalTaskCommentsList,nHighestContextTypeNr)
+    // *** UPDATE TASK comments from WF contexts using only HANA DB
+    await setTaskCommentListToUseBasedOnHighestContextType()
+    await removeSystemCommentEntries()
+    await updateTaskComments(req,bpa_api,sRootWorkflowId,aFinalTaskCommentsList)
 
+    // TODO: Clear all temp arrays
+    aTaskCommentsListSubmitToApproval = []; aTaskCommentsListType1 = []; aTaskCommentsListType2 = []; aTaskCommentsListType3 = []; aFinalTaskCommentsList = []
+    nHighestContextTypeNr = 0
 
     const timestampEnd = Date.now()
 //    console.log(" -> TIME USED: " + (timestampEnd-timestampStart) + " ms - WF's stored: " + nWFHeaderCount + " for ROOT WF: " + sWorkflowInstanceId + ", Tasks: " + nTaskCount + ", Exe.Logs: ", nWFExecutionLogCount)
@@ -963,8 +969,9 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
         if (bDetailedLog) { process.stdout.write(stringWithSpaces + "LOOP i: " + i + " , childWF id: " + sChildWorkflowId + " - subject: '" + childrenResponse[i].subject + "'") }
 
         // *** Transfer all WF related for WF instance ***
-        let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb)
-        response =      await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sChildWorkflowId,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb)
+//        let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb)
+        let sWorkflowDefinitionId = await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb)
+        response =      await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sChildWorkflowId,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb,sWorkflowDefinitionId)
         response =      await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sChildWorkflowId,bDetailedLog,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb)  
 
         // *** Transfer all Task related for WF instance ***
@@ -1022,7 +1029,6 @@ const determineApproveReject = async (sRootWorkflowId) => {
     let result = null; 
     
     const { WFHeaderNormDB } = cds.entities('bpamon.db') 
-//    const { WFHeaderRawDB } = cds.entities('bpamon.db') 
     await cds.tx (async ()=>{       
         result =  await SELECT.from(WFHeaderNormDB) .where ({       
     definitionId: { '=': "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicSubmitApprovalToSAPERP"}, 
@@ -1075,7 +1081,6 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
 
         // *** For each Task: transfer header, Context, attributes
         let sTaskInstanceId = responseTasks[i].id
-        console.log("sTaskInstanceId: ", sTaskInstanceId)
 
         // *** TASK HEADER - RAW
         let wrappedJson = {
@@ -1113,7 +1118,6 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
         for (let index = 0; index < responseTasks[i].recipientGroups.length; index++) {
             const element = responseTasks[i].recipientGroups[index];
             if (element !== "SCP_AE_FIREFIGHTER") {
-//                if (index > 0) sRecipientGroupsString = sRecipientGroupsString + ","
                 if (sRecipientGroupsString.length !== 0) sRecipientGroupsString = sRecipientGroupsString + ","
                 sRecipientGroupsString = sRecipientGroupsString + " " + element;    
             } 
@@ -1168,7 +1172,6 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
 
         if (Object.keys(responseContext).length === 0) {  // NO TASK CONTEXT skip all context related processing
             console.log("  NO TASK CONTEXT FOUND for Task: " + sTaskInstanceId)
-            break   //            return 
         } else {
 
             // *** TASK CONTEXT - RAW
@@ -1223,7 +1226,6 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
             aTSGenContextArray = await iterateThrough(objContext,false,null,nIterationLevel,sTaskInstanceId,aTSGenContextArray,true) // boolean bTask set to true
 
             const { TSGenContextNormDB } = cds.entities('bpamon.db') 
-
             const resultContextGen = await UPSERT.into (TSGenContextNormDB).entries(aTSGenContextArray)
             console.log("     UPSERT TSGenContextNormDB - task id: " + sTaskInstanceId + " to NORM GEN DB: ") // too many result entries in resultContextGen  
 
@@ -1235,7 +1237,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
         let responseAttributes = await callGetBpaApi(req,bpa_api,sPath)
         if (bDetailedLog === true) { console.log(" task attributes response: ", responseAttributes) }
         if (Object.keys(responseAttributes).length === 0) {  // end condition
-            console.log("  NO TASK ATTRIBUTES FOUND for Task: " + sTaskInstanceId)
+//            console.log("  NO TASK ATTRIBUTES FOUND for Task: " + sTaskInstanceId)
         } else {
             wrappedJson = {
                 id: sTaskInstanceId,
@@ -1286,6 +1288,16 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
     const sWorkflowHeaderSubject = response.subject
     let sCreatedInDbAt = null
     let sUpdatedInDbAt = null
+
+    // Register which Approval type workflows are used in this flow. Used for Task comment processing.
+    if (sWorkflowDefinitionId === "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicApproveType3") { // 3 is highest, always set this without check
+        nHighestContextTypeNr = 3;
+    } else if ((sWorkflowDefinitionId === "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicApproveType2") && ( nHighestContextTypeNr < 2 ) ) {
+        nHighestContextTypeNr = 2;
+    } else if ((sWorkflowDefinitionId === "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicApproveType1") && ( nHighestContextTypeNr < 1 ) ) {
+        nHighestContextTypeNr = 1;
+    }
+//    console.log("sWorkflowDefinitionId: " + sWorkflowDefinitionId + " - nHighestContextTypeNr now: " + nHighestContextTypeNr)
 
     // ------------------------
     // Storage of WF Header
@@ -1401,7 +1413,7 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
     // Storage of WF attributes
     // ------------------------
     if (Object.keys(sWFAttributes).length === 0) {  // end condition, No WF attributes found
-        return 
+        return sWorkflowDefinitionId
     } 
 
     const { WFAttributesRawDB, WFAttributesNormDB } = cds.entities('bpamon.db') 
@@ -1451,10 +1463,12 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
     jsonArray[0].updatedInDbAt = sUpdatedInDbAt
     console.log("     UPSERT WFAttributesNormDB " + sWorkflowInstanceId + " to Raw DB: ", await UPSERT.into (WFAttributesNormDB, jsonArray) )
 
-    return 0
+//    return 0
+    return sWorkflowDefinitionId
+
 } 
 
-const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,bComparisonTest,nCurrentWFLevel,bLoadRawFromHanaDb) => {
+const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,bComparisonTest,nCurrentWFLevel,bLoadRawFromHanaDb,sWorkflowDefinitionId) => {
 
     const { WFContextRawDB, WFContextNormDB } = cds.entities('bpamon.db') 
 
@@ -1613,7 +1627,8 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
 //    if (sWorkflowInstanceId === "9fd9de32-5b0e-11ef-8982-eeee0a823e9c") {  // FOR TESTING
 //    if (sWorkflowInstanceId === "3b690d27-60a7-11ef-8db5-eeee0a81b90b") {   // FOR TESTING
         let nIterationLevel = 0
-        aWFGenContextArray = await iterateThrough(obj,false,null,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray,false) // boolean bTask set to false
+
+        aWFGenContextArray = await iterateThrough(obj,false,null,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray,false,sWorkflowDefinitionId) // boolean bTask set to false
 
         const { WFGenContextNormDB } = cds.entities('bpamon.db') 
       
@@ -1621,7 +1636,7 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
         console.log("     UPSERT WFGenContextNormDB " + sWorkflowInstanceId + " to NORM GEN DB: ") // too many result entries in resultContextGen  
 //    }
 
-    await removeSystemCommentEntries()
+//    await removeSystemCommentEntries()
 
 // TROUBLESHOOTING CODE - BEGIN:
 /* for (let index = 0; index < aWFGenContextArray.length; index++) {
@@ -1636,7 +1651,7 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
 
 const isStringsArray = arr => arr.every(i => typeof i === "string")
 
-const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray,bTask) => {
+const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray,bTask,sWorkflowDefinitionId) => {
 
     nIterationLevel++
 
@@ -1671,7 +1686,7 @@ const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkfl
 //                console.log("NODE key: " + key + " obj[key]: " + obj[key]  + " - isArray?: " + bCurrentObjectisArray)
 
                 // *** Extract Task comments logic
-                extractTaskCommentsFromWFContext(sWorkflowInstanceId,key,obj)
+                extractTaskCommentsFromWFContext(sWorkflowDefinitionId,key,obj)
 
                 oWFGenContextRow.entryType = "NODE"
                 oWFGenContextRow.name = key
@@ -1714,7 +1729,7 @@ const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkfl
 //                        aWFGenContextArray = iterateThrough(obj[key],bCurrentObjectisArray,oWFGenContextRow.ID,sWorkflowInstanceId,aWFGenContextArray,bTask)    
 //                    }
                 } else {
-                    aWFGenContextArray = iterateThrough(obj[key],bCurrentObjectisArray,oWFGenContextRow.ID,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray,bTask)    
+                    aWFGenContextArray = iterateThrough(obj[key],bCurrentObjectisArray,oWFGenContextRow.ID,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray,bTask,sWorkflowDefinitionId)    
                 }
 
             } else {  // NOT object. STOP navigating
@@ -1737,27 +1752,78 @@ const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkfl
     return aWFGenContextArray
 }
 
-const extractTaskCommentsFromWFContext = async (sWorkflowInstanceId,key,obj) => {
-
-    // TODO: need to change check to be on WF definition id instead
-    //   AND set the type context nr in this variable:
-
-    if (sWorkflowInstanceId === "fe42d9da-b3ae-11ef-a816-eeee0a863410") {  // change to WF definition id check
-        nHighestContextTypeNr = 3
-        //  console.log("obj[key]: ", obj[key]); console.log("JSON.stringify(obj[key]): ", JSON.stringify(obj[key]))
+const extractTaskCommentsFromWFContext = async (sWorkflowDefinitionId,key,obj) => {
     
-        if (key.startsWith("process_processUtilAppendComment_")) {
-            console.log("AppendComment... NODE key: " + key + " obj[key]: " + obj[key])
-            let aCommentList = obj[key].commentlist
+    if (key.startsWith("process_processUtilAppendComment_")) {
+/*            console.log("AppendComment... NODE key: " + key + " obj[key]: " + obj[key])
+        console.log("extractTaskCommentsFromWFContext - sWorkflowDefinitionId: ", sWorkflowDefinitionId) */
+        let aCommentList = obj[key].commentlist
 
+        if (sWorkflowDefinitionId === "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicApproveType3") {  // change to WF definition id check
             // store new comments array if it has more entries than previous
-            if (aCommentList.length > aFinalTaskCommentsList) {
-                aFinalTaskCommentsList = aCommentList.slice()
-            }
-        }    
-    }
+            if (aCommentList.length > aTaskCommentsListType3.length) {
+                aTaskCommentsListType3 = aCommentList.slice()
+            } 
+        }
 
+        if (sWorkflowDefinitionId === "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicApproveType2") {  // change to WF definition id check
+            // store new comments array if it has more entries than previous
+            if (aCommentList.length > aTaskCommentsListType2.length) {
+                aTaskCommentsListType2 = aCommentList.slice()
+            } 
+        }
+
+        if (sWorkflowDefinitionId === "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicApproveType1") {  // change to WF definition id check
+            // store new comments array if it has more entries than previous
+            if (aCommentList.length > aTaskCommentsListType1.length) {
+                aTaskCommentsListType1 = aCommentList.slice()
+            } 
+        }
+
+        if (sWorkflowDefinitionId === "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicSubmitToApproval") {  // change to WF definition id check
+            // store new comments array if it has more entries than previous
+            if (aCommentList.length > aTaskCommentsListSubmitToApproval.length) {
+                aTaskCommentsListSubmitToApproval = aCommentList.slice()
+            } 
+        }
+
+    }    
 }
+
+const setTaskCommentListToUseBasedOnHighestContextType = async() => {
+/*    console.log("setTaskCommentList... aTaskCommentsListType3: ", aTaskCommentsListType3)
+    console.log("setTaskCommentList... aTaskCommentsListType2: ", aTaskCommentsListType2)
+    console.log("setTaskCommentList... aTaskCommentsListType1: ", aTaskCommentsListType1)  
+    console.log("setTaskCommentList... aTaskCommentsListSubmitToApproval: ", aTaskCommentsListSubmitToApproval)  */
+    
+    switch (nHighestContextTypeNr) {
+        case 3:
+            // TODO: If context type 3 is empty then take nr. 2
+            if (aTaskCommentsListType3.length > 0)  aFinalTaskCommentsList = aTaskCommentsListType3
+            else    aFinalTaskCommentsList = aTaskCommentsListType2
+            break;
+        case 2:
+            if (aTaskCommentsListType2.length > 0)  aFinalTaskCommentsList = aTaskCommentsListType2
+            else    aFinalTaskCommentsList = aTaskCommentsListType1
+            break;
+        case 1:
+            if (aTaskCommentsListType1.length > 0)  aFinalTaskCommentsList = aTaskCommentsListType1
+            else    aFinalTaskCommentsList = aTaskCommentsListSubmitToApproval            
+            break;
+        default:
+            // Will reach here if there are no type X approval tasks processed yet, but there could be applicant pre-approval tasks
+            if (aTaskCommentsListSubmitToApproval.length > 0) {
+//                console.log("nHighestContextTypeNr. 0 -> Nr. applicant tasks completed: ", aTaskCommentsListSubmitToApproval.length)
+                aFinalTaskCommentsList = aTaskCommentsListSubmitToApproval
+            } else {
+//                console.log("nHighestContextTypeNr. 0 -> NO completed tasks in the flow.")
+            }
+            break;
+    }    
+//    console.log("nHighestContextTypeNr.:", nHighestContextTypeNr)
+//    console.log("aFinalTaskCommentsList: ", aFinalTaskCommentsList)
+}
+
 
 const removeSystemCommentEntries = async() => {
     // TODO: parse through array and check Comment prefix
@@ -1766,7 +1832,6 @@ const removeSystemCommentEntries = async() => {
             aFinalTaskCommentsList.splice(i, 1);
         }
     }   
-
 }
 
 

@@ -17,7 +17,7 @@ Content-Type: application/json
   "subWorkflowId": "572464b4-660f-11ef-93eb-eeee0a957cbf"
 }
 
-### DELTA SINGLE WF - UNIT TEST NORMALIZATION (dec 2024) - from API to Raw DB storage 
+### DELTA SINGLE WF - UNIT TEST NORMALIZATION (dec 2024) - NO COMPLETED TASKS - from API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
 Content-Type: application/json
 
@@ -43,6 +43,44 @@ Content-Type: application/json
   "subWorkflowId": "d87c4a1f-b3ae-11ef-91a7-eeee0a9bfd6b",
   "maxRetryValue": 3
 }
+
+### TEST: ONLY SubmitToApproval context and tasks available - TASK COMMENTS - DELTA SINGLE WF - UNIT TEST NORMALIZATION with comments! (dec 2024) - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId": "6f73b671-a267-11ef-b818-eeee0a90e7bc",
+  "maxRetryValue": 3
+}
+
+### TEST ERROR flow: ONLY TYPE 3 tasks available - TASK COMMENTS - DELTA SINGLE WF - UNIT TEST NORMALIZATION with comments! (dec 2024) - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId": "8d5b4f6b-ac05-11ef-8a08-eeee0a91c17e",
+  "maxRetryValue": 3
+}
+
+### TEST ERROR missing comment: ONLY SubmitToApproval context and tasks available - TASK COMMENTS - DELTA SINGLE WF - UNIT TEST NORMALIZATION with comments! (dec 2024) - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId": "f0d3b365-a26f-11ef-9aa6-eeee0a8164f3",
+  "maxRetryValue": 3
+}
+
+### TEST ERROR 5 dec 2024: 1 submit to appr. + several type1 TASK COMMENTS - DELTA SINGLE WF - UNIT TEST NORMALIZATION with comments! (dec 2024) - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId": "f49b0012-b302-11ef-91a7-eeee0a9bfd6b",
+  "maxRetryValue": 3
+}
+
+
 
 ### Type 2 - Get locally stored DB NORM Workflow GENERIC Context - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/ViewContextType2?$count=true
