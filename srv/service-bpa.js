@@ -1068,10 +1068,10 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
     const timestampEnd = Date.now()
 //    console.log(" -> TIME USED: " + (timestampEnd-timestampStart) + " ms - WF's stored: " + nWFHeaderCount + " for ROOT WF: " + sWorkflowInstanceId + ", Tasks: " + nTaskCount + ", Exe.Logs: ", nWFExecutionLogCount)
     let sDisplayRootStatus = "" 
-    if (typeof sRootStatus === "undefined") { sDisplayRootStatus = "" } else { sDisplayRootStatus = sRootStatus }
+    if ((typeof sRootStatus === "undefined") || (sRootStatus === "")) { sDisplayRootStatus = "" } else { sDisplayRootStatus = ", ROOT status: " + sRootStatus }
 
     if (typeof sLogPrefix === "undefined") { sLogPrefix = "" }
-    console.log(sLogPrefix + " -> TIME USED: " + (timestampEnd-timestampStart) + " ms - WF's stored: " + nWFHeaderCount + " for ROOT WF: " + sWorkflowInstanceId + ", ROOT status: " + sDisplayRootStatus + ", Tasks: " + nTaskCount + ", Exe.Logs: ", nWFExecutionLogCount)
+    console.log(sLogPrefix + " -> TIME USED: " + (timestampEnd-timestampStart) + " ms - WF's stored: " + nWFHeaderCount + " for ROOT WF: " + sWorkflowInstanceId + sDisplayRootStatus + ", Tasks: " + nTaskCount + ", Exe.Logs: ", nWFExecutionLogCount)
 
     return 0
 }
