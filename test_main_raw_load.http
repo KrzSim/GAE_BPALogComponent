@@ -22,7 +22,7 @@ Content-Type: application/json
   "startDate" : "20240430051000",
   "endDate"   : "20240430051559",
   "numberOfWorkflowLevels": 3,
-  "showUpdatesInLog" : true
+  "showUpdatesInLog" : false
 }
 
 # test intervals : "startDate" : "20240510000000" -> "20240511070000"

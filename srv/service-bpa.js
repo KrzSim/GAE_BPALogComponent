@@ -622,17 +622,14 @@ const storeWorkflowHeaderRawAndNormDataInDb = async (req,oWorkflowHeader) => {
     const sWorkflowInstanceId = oWorkflowHeader.id
     const sWorkflowStatus = oWorkflowHeader.status
     const sWorkflowDefinitionId = oWorkflowHeader.definitionId
-    let sCreatedInDbAt = null
-    let sUpdatedInDbAt = null
+    let sCreatedInDbAt = null; let sUpdatedInDbAt = null;
+    const { WFHeaderRawDB, WFHeaderNormDB } = cds.entities('bpamon.db') 
 
-    // ------ WRITE TO DB ------ 
-    const { WFHeaderRawDB } = cds.entities('bpamon.db') 
-    let wrappedJson = {}
-    let resultUpdate = null
-    let resultExistsCheck = []
-    let bEntryAlreadyExists = false
+    // ------ WRITE TO RAW HEADER DB TABLE ------ 
+    let wrappedJson = {}; let resultUpdate = null; let resultExistsCheck = []; let bEntryAlreadyExists = false
+    let wrappedJsonNormalized = {}; 
 
-    // TODO: Check if entry already in HANA DB then do UPDATE, otherwise CREATE (but there should always an entry already)    
+    // Check if entry already in HANA DB then do UPDATE, otherwise CREATE (but there should always an entry already)    
     resultExistsCheck =  await SELECT.from(WFHeaderRawDB) .where ({ id: sWorkflowInstanceId })
     if (resultExistsCheck.length > 0) bEntryAlreadyExists = true
 
@@ -669,7 +666,148 @@ const storeWorkflowHeaderRawAndNormDataInDb = async (req,oWorkflowHeader) => {
     }
     // --------------------------------------------------
 
+    // WRITE TO NORM HEADER DB TABLE 
+    wrappedJson = {}; resultUpdate = null; resultExistsCheck = []; bEntryAlreadyExists = false
+    
+    resultExistsCheck =  await SELECT.from(WFHeaderNormDB) .where ({ id: sWorkflowInstanceId })
+    if (resultExistsCheck.length > 0) bEntryAlreadyExists = true
+console.log("storeWorkflowHeaderRawAndNormDataInDb - NORM DB entry alread exists: ", bEntryAlreadyExists)
+
+    // --------------------------------------------------
+    if (bEntryAlreadyExists) {  // UPDATE scenario
+        sUpdatedInDbAt = req.timestamp  
+
+        wrappedJsonNormalized = {
+            id                  : sWorkflowInstanceId,
+            definitionId        : sWorkflowDefinitionId,
+            definitionVersion   : oWorkflowHeader.definitionVersion,
+            subject             : oWorkflowHeader.subject,
+            status              : sWorkflowStatus,
+            businessKey         : oWorkflowHeader.businessKey,
+            parentInstanceId    : oWorkflowHeader.parentInstanceId,
+            rootInstanceId      : oWorkflowHeader.rootInstanceId,
+            applicationScope    : oWorkflowHeader.applicationScope,
+            projectId           : oWorkflowHeader.projectId, // "eu10.tse-dev-eu10.davidformlinks",
+            projectVersion      : oWorkflowHeader.projectVersion, // "1.0.1",
+            startedBy           : oWorkflowHeader.startedBy, 
+            completedAt         : oWorkflowHeader.completedAt, // null or timestamp "2024-04-15T08:29:29.386Z" 
+            startedAt           : oWorkflowHeader.startedAt, // "2024-04-15T08:29:29.386Z"
+//            createdInDbAt       : sCreatedInDbAt,
+            updatedInDbAt       : sUpdatedInDbAt,
+            environmentId       : oWorkflowHeader.environmentId
+        }
+
+        //jsonArray.push(wrappedJsonNormalized); 
+        //let resultUpdateHeader = await UPSERT.into (WFHeaderNormDB, jsonArray)        
+
+/*        wrappedJson = {
+            id              : sWorkflowInstanceId,
+            definitionId    : sWorkflowDefinitionId,
+            status          : sWorkflowStatus,
+            updatedInDbAt   : sUpdatedInDbAt,
+            orgRawResponse  : JSON.stringify(oWorkflowHeader)
+        }    */
+
+        resultUpdate =  await UPDATE (WFHeaderNormDB,sWorkflowInstanceId) .with(wrappedJsonNormalized) 
+        console.log("UPDATE with WFHeaderNormDB " + sWorkflowInstanceId + " to NORM DB: ", resultUpdate)
+    } else {  // CREATE scenario
+        sCreatedInDbAt = req.timestamp
+        sUpdatedInDbAt = null    
+/*        wrappedJson = {
+            id              : sWorkflowInstanceId,
+            definitionId    : sWorkflowDefinitionId,
+            status          : sWorkflowStatus,
+            parentWorkflowId: null,
+            startedAt       : oWorkflowHeader.startedAt,
+            createdInDbAt   : sCreatedInDbAt,
+            updatedInDbAt   : sUpdatedInDbAt,
+            rootWorkflowId  : sWorkflowInstanceId,          
+            orgRawResponse: JSON.stringify(oWorkflowHeader)
+        } */
+
+        wrappedJsonNormalized = {
+            id                  : sWorkflowInstanceId,
+            definitionId        : sWorkflowDefinitionId,
+            definitionVersion   : oWorkflowHeader.definitionVersion,
+            subject             : oWorkflowHeader.subject,
+            status              : sWorkflowStatus,
+            businessKey         : oWorkflowHeader.businessKey,
+            parentInstanceId    : oWorkflowHeader.parentInstanceId,
+            rootInstanceId      : oWorkflowHeader.rootInstanceId,
+            applicationScope    : oWorkflowHeader.applicationScope,
+            projectId           : oWorkflowHeader.projectId, // "eu10.tse-dev-eu10.davidformlinks",
+            projectVersion      : oWorkflowHeader.projectVersion, // "1.0.1",
+            startedBy           : oWorkflowHeader.startedBy, 
+            completedAt         : oWorkflowHeader.completedAt, // null or timestamp "2024-04-15T08:29:29.386Z" 
+            startedAt           : oWorkflowHeader.startedAt, // "2024-04-15T08:29:29.386Z"
+            createdInDbAt       : sCreatedInDbAt,
+            updatedInDbAt       : sUpdatedInDbAt,
+            environmentId       : oWorkflowHeader.environmentId
+        }
+        resultUpdate = await UPSERT.into (WFHeaderNormDB, [wrappedJsonNormalized]) 
+        console.log("UPSERT with WFHeaderNormDB " + sWorkflowInstanceId + " to NORM DB: ", resultUpdate)
+
+    }
+
+
+// ***** UPDATE
+        // Need to map fields individually to control no new fields are suddenly passed from BPA
+/*        let wrappedJsonNormalized = {
+            id                  : sWorkflowInstanceId,
+            definitionId        : sWorkflowDefinitionId,
+            definitionVersion   : response.definitionVersion,
+            subject             : response.subject,
+            status              : response.status,
+            businessKey         : response.businessKey,
+            parentInstanceId    : response.parentInstanceId,
+            rootInstanceId      : response.rootInstanceId,
+            applicationScope    : response.applicationScope,
+            projectId           : response.projectId, // "eu10.tse-dev-eu10.davidformlinks",
+            projectVersion      : response.projectVersion, // "1.0.1",
+            startedBy           : response.startedBy, 
+            completedAt         : response.completedAt, // null or timestamp "2024-04-15T08:29:29.386Z" 
+            startedAt           : response.startedAt, // "2024-04-15T08:29:29.386Z"
+//            createdInDbAt       : sCreatedInDbAt,
+            updatedInDbAt       : sUpdatedInDbAt,
+            environmentId       : response.environmentId
+        }
+
+        jsonArray.push(wrappedJsonNormalized); 
+        let resultUpdateHeader = await UPSERT.into (WFHeaderNormDB, jsonArray)
+        if (bShowUpdatesInLog) { console.log("     UPSERT WFHeaderNormDB " + sWorkflowInstanceId + " to NORM DB: ", resultUpdateHeader) }
+*/
+// ******** CREATE 
+        // Need to map fields individually to control no new fields are suddenly passed from BPA
+/*        
+let wrappedJsonNormalized = {
+            id                  : sWorkflowInstanceId,
+            definitionId        : sWorkflowDefinitionId,
+            definitionVersion   : response.definitionVersion,
+            subject             : response.subject,
+            status              : response.status,
+            businessKey         : response.businessKey,
+            parentInstanceId    : response.parentInstanceId,
+            rootInstanceId      : response.rootInstanceId,
+            applicationScope    : response.applicationScope,
+            projectId           : response.projectId, // "eu10.tse-dev-eu10.davidformlinks",
+            projectVersion      : response.projectVersion, // "1.0.1",
+            startedBy           : response.startedBy, 
+            completedAt         : response.completedAt, // null or timestamp "2024-04-15T08:29:29.386Z" 
+            startedAt           : response.startedAt, // "2024-04-15T08:29:29.386Z"
+            createdInDbAt       : sCreatedInDbAt,
+            updatedInDbAt       : sUpdatedInDbAt,
+            environmentId       : response.environmentId
+        }
+
+        jsonArray.push(wrappedJsonNormalized); 
+        let resultCreateHeader = await UPSERT.into (WFHeaderNormDB, jsonArray)
+        if (bShowUpdatesInLog) { console.log("     UPSERT WFHeaderNormDB " + sWorkflowInstanceId + " to NORM DB: ", resultCreateHeader) }
+*/
+
+
+
 }
+
 
 
 const retrieveRootWorkflowIdFromBpa = async (req,bpa_api,sSubWorkflowId) => {
@@ -686,7 +824,7 @@ const retrieveRootWorkflowIdFromBpa = async (req,bpa_api,sSubWorkflowId) => {
 
 
 // To be used for delta load single workflow hierarchy when changes occur in BPA flow
-const deltaLoadSingleWorkflow = async (req,bpa_api,sSubWorkflowId,nIncludeWFlevels) => {
+const deltaLoadSingleWorkflow = async (req,bpa_api,sSubWorkflowId,nIncludeWFlevels,bShowUpdatesInLog) => {
 
     const timestampStart = Date.now()
 
@@ -711,8 +849,8 @@ const deltaLoadSingleWorkflow = async (req,bpa_api,sSubWorkflowId,nIncludeWFleve
     const bComparisonTest = false
     const bRestrictWorkflowLevel = true
     const bDetailedLog = false
-
-    await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,"",bLoadRawFromHanaDb)
+    const sLogPrefix = "deltaLoadSingleWorkflow"
+    await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,"",bLoadRawFromHanaDb,bShowUpdatesInLog,sLogPrefix)
 
     const [nNumberHttpCallErrors, nMaxRetriesPerformed] = await getNrHttpErrors()
     const timestampEnd  = Date.now()
@@ -853,8 +991,8 @@ const transferMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate
     if (bRestrictWorkflowLevel) {  sWfLevelText = "WF Levels included: " + nIncludeWFlevels;    } 
     if (bLoadRawFromHanaDb) { sLoadRawFromHanaDb = "- LOADING FROM HANA DB RAW DATA " } 
 
-    console.log("*** INITIAL LOAD WF LOG STARTED " + sLoadRawFromHanaDb + "- nr of MAIN WF's: " + response.length + " - " + sWfLevelText)
-    console.log("*** with main call, for header info retrieval only: ", sFullPath)
+    console.log("*** INITIAL LOAD WF LOG STARTED " + sLoadRawFromHanaDb + "- nr of ROOT/MAIN WF's: " + response.length + " - " + sWfLevelText)
+    console.log("*** Initial load with main call, for header info retrieval only: ", sFullPath)
 
     // loop through all found main workflows and transfer everything for each
     if (bTransferToDB) {
@@ -864,9 +1002,10 @@ const transferMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate
 //            sGlobalLogId = new Date().valueOf().toString();
 //            let sPrefix = sGlobalLogId.substring(6)
             let sMainWorkflowId = response[i].id
-//            console.log(sPrefix + " - INITIAL LOAD - ROOT workflow i: " + (i+1) + "/" + response.length + " , WF id: " + sMainWorkflowId + " - subject: '" + response[i].subject + "'" + " - " + response[i].status)
-            console.log("    INITIAL LOAD - ROOT workflow i: " + (i+1) + "/" + response.length + " , WF id: " + sMainWorkflowId + " - subject: '" + response[i].subject + "'" + " - " + response[i].status)
-            await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,response[i].status,bLoadRawFromHanaDb,bShowUpdatesInLog)
+            let sLogPrefix = "  Initial load END   for ROOT workflow i: " + (i+1) + "/" + response.length
+            console.log("  Initial load START for ROOT workflow i: " + (i+1) + "/" + response.length + " , ROOT WF: " + sMainWorkflowId + " - subject: '" + response[i].subject + "'" + " - " + response[i].status)
+//            console.log("    INITIAL LOAD - ROOT workflow i: " + (i+1) + "/" + response.length + " , WF id: " + sMainWorkflowId + " - subject: '" + response[i].subject + "'" + " - " + response[i].status)
+            await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,response[i].status,bLoadRawFromHanaDb,bShowUpdatesInLog,sLogPrefix)
             i++
         }
     }
@@ -877,7 +1016,7 @@ const transferMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate
 
     console.log("*** INITIAL LOAD WF LOG COMPLETED - TOTAL TIME: " + nExecutionTimeUsed + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + response.length + " - Total WFs: " + nWFHeaderMassTotalCount  + " - " + sWfLevelText + " ***")
     console.log("*** Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed + " , excludeCompletedCancelled: " + bExcludeCompletedCancelled + " , bTransferToDB: " + bTransferToDB)
-    console.log("*** Initial main call was, for header info retrieval only: ", sFullPath)
+    console.log("*** Initial main call was, for header info retrieval: ", sFullPath)
     console.log(" ")
 
     // Storing End of Initial load date in HANA DB log table, so it can be used in next run
@@ -886,15 +1025,10 @@ const transferMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate
 
 }
 
-const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanceId,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,sRootStatus,bLoadRawFromHanaDb,bShowUpdatesInLog) => {
+const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanceId,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,sRootStatus,bLoadRawFromHanaDb,bShowUpdatesInLog,sLogPrefix) => {
     // TODO: traverse all children for one WF instance
 //    console.log("------------------------------------------------------------------------------------------------------------------------")
     const timestampStart = Date.now()
-
-//    const mainFlowResponse = await getWorkflowSingleInstanceRawLive(req,bpa_api,sWorkflowInstanceId)
-//    console.log("*** MAIN workflow id: " + mainFlowResponse.id + " , subject: " + mainFlowResponse.subject);
-//    console.log("*** transferWorkflowInstanceAllArtifacts() -> MAIN workflow id: " + sWorkflowInstanceId);
-//    console.log("*** bRestrictWorkflowLevel: ", bRestrictWFLevel) 
 
     nWFHeaderCount = 0
     nTaskCount = 0
@@ -935,7 +1069,9 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
 //    console.log(" -> TIME USED: " + (timestampEnd-timestampStart) + " ms - WF's stored: " + nWFHeaderCount + " for ROOT WF: " + sWorkflowInstanceId + ", Tasks: " + nTaskCount + ", Exe.Logs: ", nWFExecutionLogCount)
     let sDisplayRootStatus = "" 
     if (typeof sRootStatus === "undefined") { sDisplayRootStatus = "" } else { sDisplayRootStatus = sRootStatus }
-    console.log(" -> TIME USED: " + (timestampEnd-timestampStart) + " ms - WF's stored: " + nWFHeaderCount + " for ROOT WF: " + sWorkflowInstanceId + ", ROOT status: " + sDisplayRootStatus + ", Tasks: " + nTaskCount + ", Exe.Logs: ", nWFExecutionLogCount)
+
+    if (typeof sLogPrefix === "undefined") { sLogPrefix = "" }
+    console.log(sLogPrefix + " -> TIME USED: " + (timestampEnd-timestampStart) + " ms - WF's stored: " + nWFHeaderCount + " for ROOT WF: " + sWorkflowInstanceId + ", ROOT status: " + sDisplayRootStatus + ", Tasks: " + nTaskCount + ", Exe.Logs: ", nWFExecutionLogCount)
 
     return 0
 }
@@ -1249,7 +1385,8 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
                 orgRawResponse: JSON.stringify(responseAttributes)
             }
             result = await UPSERT.into (TSAttributesRawDB, [wrappedJson])
-            console.log("     UPSERT TSAttributesRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)    
+            if (bShowUpdatesInLog) { console.log("     UPSERT TSAttributesRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result) }     
+            //console.log("     UPSERT TSAttributesRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)    
         }
 
         i++;
@@ -2400,6 +2537,9 @@ module.exports = cds.service.impl(async function() {
     });
 
     this.on('deltaLoadSingleWorkflow', async(req) => {
+        let bShowUpdatesInLog = false
+        if (req.data.showUpdatesInLog) { bShowUpdatesInLog = true }
+
         let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
         let sWFLevelLimitText = ""; let sMaxRetryValue = "";
 
@@ -2428,7 +2568,7 @@ module.exports = cds.service.impl(async function() {
 //        const result = await deltaLoadSingleWorkflow(req,bpa_api,sSubWorkflowId,nIncludeWFlevels)
 //        console.log(result)
 //        return result
-        deltaLoadSingleWorkflow(req,bpa_api,sSubWorkflowId,nIncludeWFlevels)                
+        deltaLoadSingleWorkflow(req,bpa_api,sSubWorkflowId,nIncludeWFlevels,bShowUpdatesInLog)                
         return "Delta process for single workflow started. Input sub WF: " + sSubWorkflowId + ". API: deltaLoadSingleWorkflow"
 //        return "deltaLoadSingleWorkflow - Success! Root WF " + sMainWorkflowId + " hierarchy transferred for input WF: " + sSubWorkflowId
 

@@ -22,7 +22,8 @@ POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
 Content-Type: application/json
 
 {
-  "subWorkflowId": "33106a61-9072-11ef-9180-eeee0a89f957"
+  "subWorkflowId": "33106a61-9072-11ef-9180-eeee0a89f957",
+  "showUpdatesInLog": false
 }
 
 ### TYPE 2 - TEST TASK COMMENTS - DELTA SINGLE WF - UNIT TEST NORMALIZATION with comments! (dec 2024) - from API to Raw DB storage 
