@@ -1,0 +1,46 @@
+{
+    "authenticationMethod": "route",
+    "logout": {
+        "logoutEndpoint": "/app-logout",
+        "logoutPage": "/"
+    },
+    "routes": [
+        {
+            "source": "^/odata/(.*)$",
+            "target": "/odata/$1",
+            "destination": "bpamon-cap-srv-api",
+            "authenticationType": "xsuaa",
+            "csrfProtection": false
+        },        
+        {
+            "source": "^/app/(.*)$",
+            "target": "$1",
+            "localDir": ".",
+            "cacheControl": "no-cache, no-store, must-revalidate",
+            "authenticationType": "xsuaa"
+        },
+        {
+            "source": "^/appconfig/",
+            "localDir": ".",
+            "cacheControl": "no-cache, no-store, must-revalidate"
+        },
+        {
+            "source": "^/user-api(.*)",
+            "target": "$1",
+            "service": "sap-approuter-userapi"
+        },
+        {
+            "source": "^/logrep(.*)$",
+            "target": "$1",
+            "authenticationType": "xsuaa",
+            "localDir": "../bpamon-fiori01/webapp"
+        },
+        {
+            "source": "^/(.*)$",
+            "target": "$1",
+            "destination": "bpamon-cap-srv-api",
+            "csrfProtection": false,
+            "authenticationType": "xsuaa"
+        }                  
+    ]
+}

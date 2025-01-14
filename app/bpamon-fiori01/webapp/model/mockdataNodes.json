@@ -1,0 +1,38 @@
+[
+	{
+		"NodeID": 1,
+		"HierarchyLevel": 0,
+		"Description": "1",
+		"ParentNodeID": null,
+		"DrillState": "expanded"
+	},
+	{
+		"NodeID": 2,
+		"HierarchyLevel": 0,
+		"Description": "2",
+		"ParentNodeID": null,
+		"DrillState": "expanded"
+	},
+	{
+		"NodeID": 3,
+		"HierarchyLevel": 0,
+		"Description": "3",
+		"ParentNodeID": null,
+		"DrillState": "expanded"
+	},
+	{
+		"NodeID": 4,
+		"HierarchyLevel": 1,
+		"Description": "1.1",
+		"ParentNodeID": 1,
+		"DrillState": "leaf"
+	},
+	{
+		"NodeID": 5,
+		"HierarchyLevel": 1,
+		"Description": "1.2",
+		"ParentNodeID": 1,
+		"DrillState": "expanded"
+	}
+]
+

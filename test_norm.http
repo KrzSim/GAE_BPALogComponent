@@ -1,0 +1,72 @@
+### Get locally stored DB NORM Workflow Headers - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowHeaderNormDB?$count=true
+
+### Get locally stored DB NORM Workflow Attributes - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesNormDB?$count=true
+
+### Get locally stored DB NORM Workflow Context - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowContextNormDB?$count=true
+
+
+### Get locally stored DB NORM Workflow GENERIC Context - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowGenContextNormDB?$count=true
+
+
+### Get locally stored DB NORM Workflow Execution logs - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogNormDB?$count=true
+
+### Get locally stored DB NORM Task Headers - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskHeaderNormDB?$count=true&$orderby=createdAt
+
+### Get locally stored DB NORM Task Context - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskContextNormDB?$count=true
+
+### Get locally stored DB NORM Task Context - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskGenContextNormDB?$count=true
+
+
+### Get VIRTUAL DB NORM Task Headers - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskHeaderVirtualNorm
+
+### Get VIRTUAL DB NORM Task Headers - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskHeaderVirtualNorm2
+
+### Get VIRTUAL DB NORM Task Headers - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/testApplicant
+
+
+
+# ******************************************************
+# ***************   NORMALIZATION TESTS   **************
+
+### Transfer Raw to Norm - WF Header logs
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowHeaderLiveToNormDB
+Content-Type: application/json
+
+{
+  "mainWorkflowId": "9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6"
+}
+
+### Transfer Raw to Norm - WF Attributes logs
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowAttributesLiveToNormDB
+Content-Type: application/json
+
+{
+  "mainWorkflowId": "9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6"
+}
+
+### Transfer Raw to Norm - WF exe.logs
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowExecutionLogsLiveToNormDB
+Content-Type: application/json
+
+{
+  "mainWorkflowId": "9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6"
+}
+
+### Transfer Raw to Norm - Task Header logs
+POST http://localhost:4004/odata/bpa/customBpaMonitor/transferTaskHeaderLiveToNormDB
+Content-Type: application/json
+
+{
+  "taskInstanceId": "ed6ac5f5-f25a-11ee-b378-eeee0a979ac3"
+}

@@ -8,6 +8,11 @@ const callGetBpaApi = async (req,bpa_api,sPath) => {
 
     const nWaitUntilRetry = 3000 // wait 3 sec. until next retry
 
+//    if (req.headers.authorization) {
+//    console.log("BEFORE call req.headers.authorization: ", req.headers.authorization);
+//    console.log("JWT - req.attr.token: " + req.attr.token)
+//    }
+
     let response = await callGetBpaApiInner(req,bpa_api,sPath)
 
     if (response === 0) {  // -> ERROR?

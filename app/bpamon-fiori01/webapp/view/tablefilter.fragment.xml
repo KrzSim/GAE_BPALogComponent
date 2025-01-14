@@ -1,0 +1,147 @@
+<core:FragmentDefinition 
+                    xmlns:core="sap.ui.core"
+                    xmlns="sap.m"
+                    height="100%"
+                    xmlns:mvc="sap.ui.core.mvc"
+                    xmlns:f="sap.f"
+                    xmlns:fb="sap.ui.comp.filterbar">
+
+		<f:DynamicPage headerExpanded="true">
+			<f:title>
+				<f:DynamicPageTitle>
+				</f:DynamicPageTitle>
+			</f:title>
+			<f:header>
+				<f:DynamicPageHeader>
+					<f:content>
+						<Label text="Document Nr: " id="idDocumentNrSearch" />
+						<!-- OverflowToolbar -->
+							<SearchField liveChange=".onSearch" width="80%" />
+
+						<!-- /OverflowToolbar -->
+						<fb:FilterBar id="filterbar" persistencyKey="myPersKey" useToolbar="false" search=".onSearch" filterChange=".onFilterChange" afterVariantLoad=".onAfterVariantLoad">
+							<fb:filterGroupItems>
+
+
+								<fb:FilterGroupItem name="businessArea" label="Business Area" groupName="Group3" visibleInFilterBar="true">
+									<fb:control>
+										<MultiComboBox
+											name="Name"
+											selectionChange=".onSelectionChange"
+											items="{
+												path: '/BusinessArea',
+												templateShareable: true
+											}"
+										>
+											<core:Item key="{key}" text="{name}"/>
+										</MultiComboBox>
+									</fb:control>
+								</fb:FilterGroupItem>
+
+								<fb:FilterGroupItem name="taskResultText" label="User status" groupName="Group1" visibleInFilterBar="true">
+									<fb:control>
+										<MultiComboBox
+											name="Name"
+											selectionChange=".onSelectionChange"
+											items="{
+												path: '/TaskUserStatus',
+												templateShareable: true
+											}"
+										>
+											<core:Item key="{key}" text="{name}"/>
+										</MultiComboBox>
+									</fb:control>
+								</fb:FilterGroupItem>
+
+								<fb:FilterGroupItem name="taskStatus" label="System status" groupName="Group2" visibleInFilterBar="true">
+									<fb:control>
+										<MultiComboBox
+											name="Name"
+											selectionChange=".onSelectionChange"
+											items="{
+												path: '/TaskSystemStatus',
+												templateShareable: true
+											}"
+										>
+											<core:Item key="{key}" text="{name}"/>
+										</MultiComboBox>
+									</fb:control>
+								</fb:FilterGroupItem>
+
+							</fb:filterGroupItems>
+						</fb:FilterBar>
+					</f:content>
+				</f:DynamicPageHeader>
+			</f:header>
+			<f:content>
+				<Table
+					id="idTaskTable"
+					inset="false"
+					items="{
+						path: 'srvModel>/TaskHeaderVirtualNorm2'
+					}"
+				>
+					<columns>
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Task"/>
+						</Column>
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Business Area"/>
+						</Column>
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Document no"/>
+						</Column>
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Applicant"/>
+						</Column>
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Approver User"/>
+						</Column>
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Approver Group"/>
+						</Column>
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Task result"/>
+						</Column>                        
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Processor"/>
+						</Column>               
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Task created at"/>
+						</Column>     
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Due date"/>
+						</Column>     
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="Approval type"/>
+						</Column>                                                        
+						<Column minScreenWidth="Tablet" demandPopin="true">
+							<Text text="System status"/>
+						</Column>
+					</columns>
+
+					<items>
+						<ColumnListItem vAlign="Middle">
+							<cells>
+								<ObjectIdentifier title="{srvModel>taskSubject}" text="{srvModel>id}" />
+								<Text text="{srvModel>businessArea}" />
+								<Text text="{srvModel>documentNr}" />
+								<Text text="{srvModel>workflowStartedBy}" />
+								<Text text="{srvModel>user}" />
+								<Text text="{srvModel>taskRecipientGroupsString}" />
+                                <Text text="{srvModel>taskResultText}" />
+                                <Text text="{srvModel>taskProcessor}" />                                
+                                <Text text="{srvModel>taskCreatedAt}" />                                
+                                <Text text="{srvModel>taskDueDate}" />          
+                                <Text text="{srvModel>workflowSubject}" />
+								<Text text="{srvModel>taskStatus}" />
+							</cells>
+						</ColumnListItem>
+					</items>
+				</Table>
+			</f:content>
+		</f:DynamicPage>
+
+
+
+</core:FragmentDefinition>

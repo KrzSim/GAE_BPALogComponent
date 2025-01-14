@@ -1,3 +1,5 @@
+# ******************************************************
+
 ### Get locally stored DB Raw Workflow instances - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$count=true
 
@@ -15,12 +17,104 @@ Content-Type: application/json
   "subWorkflowId": "572464b4-660f-11ef-93eb-eeee0a957cbf"
 }
 
+### DELTA SINGLE WF - UNIT TEST NORMALIZATION (dec 2024) - NO COMPLETED TASKS - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId": "33106a61-9072-11ef-9180-eeee0a89f957",
+  "showUpdatesInLog": false
+}
+
+### TYPE 2 - TEST TASK COMMENTS - DELTA SINGLE WF - UNIT TEST NORMALIZATION with comments! (dec 2024) - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId": "409b18b9-b301-11ef-b0f4-eeee0a8837e3",
+  "maxRetryValue": 3
+}
+
+
+### TYPE 3 - TEST TASK COMMENTS - DELTA SINGLE WF - UNIT TEST NORMALIZATION with comments! (dec 2024) - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId": "d87c4a1f-b3ae-11ef-91a7-eeee0a9bfd6b",
+  "maxRetryValue": 3
+}
+
+### TEST: ONLY SubmitToApproval context and tasks available - TASK COMMENTS - DELTA SINGLE WF - UNIT TEST NORMALIZATION with comments! (dec 2024) - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId": "6f73b671-a267-11ef-b818-eeee0a90e7bc",
+  "maxRetryValue": 3
+}
+
+### TEST ERROR flow: ONLY TYPE 3 tasks available - TASK COMMENTS - DELTA SINGLE WF - UNIT TEST NORMALIZATION with comments! (dec 2024) - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId": "8d5b4f6b-ac05-11ef-8a08-eeee0a91c17e",
+  "maxRetryValue": 3
+}
+
+### TEST ERROR missing comment: ONLY SubmitToApproval context and tasks available - TASK COMMENTS - DELTA SINGLE WF - UNIT TEST NORMALIZATION with comments! (dec 2024) - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId": "f0d3b365-a26f-11ef-9aa6-eeee0a8164f3",
+  "maxRetryValue": 3
+}
+
+### TEST ERROR 5 dec 2024: 1 submit to appr. + several type1 TASK COMMENTS - DELTA SINGLE WF - UNIT TEST NORMALIZATION with comments! (dec 2024) - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId": "f49b0012-b302-11ef-91a7-eeee0a9bfd6b",
+  "maxRetryValue": 3
+}
+
+
+
+### Type 2 - Get locally stored DB NORM Workflow GENERIC Context - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/ViewContextType2?$count=true
+
+### Type 3 - Get locally stored DB NORM Workflow GENERIC Context - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/ViewContextType3?$count=true
+
 ### PREP UNIT TEST CASE 0 - HIERARCHY TEST SINGLE WORKFLOW - from API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataSingleMainWorkflowTest
 Content-Type: application/json
 
 {
   "mainWorkflowId": "4f6b88bc-660d-11ef-a38e-eeee0a8ad714",
+  "numberOfWorkflowLevels": 3  
+}
+
+# 9fd9de32-5b0e-11ef-8982-eeee0a823e9c
+# 585ca693-5ad7-11ef-bfbb-eeee0a99ca95
+### ERROR TEST WF EXE.LOG field CHANGES_UPDATE - HIERARCHY TEST SINGLE WORKFLOW - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataSingleMainWorkflowTest
+Content-Type: application/json
+
+{
+  "mainWorkflowId": "9fd9de32-5b0e-11ef-8982-eeee0a823e9c",
+  "numberOfWorkflowLevels": 3  
+}
+
+### Test Reject task - HIERARCHY TEST SINGLE WORKFLOW - from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataSingleMainWorkflowTest
+Content-Type: application/json
+
+{
+  "mainWorkflowId": "efe8aad7-2e18-11ef-911c-eeee0a9322c6",
   "numberOfWorkflowLevels": 3  
 }
 
@@ -92,8 +186,8 @@ POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateR
 Content-Type: application/json
 
 {
-  "startDate" : "20240806020000",
-  "endDate"   : "20240802051959"
+  "startDate" : "20240802020000",
+  "endDate"   : "20240806051959"
 }
 
 ### UNIT TEST CASE 4 - DELTA LOAD (Update open WF + transfer New workflows) - from API to Raw DB storage
@@ -114,8 +208,6 @@ Content-Type: application/json
 
 # *********************************************
 
-
-# ******
 
 ### EXTRA UNIT TEST CASE 2B - LARGE WF CONTEXT - HIERARCHY TEST SINGLE WORKFLOW - from API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataSingleMainWorkflowTest
@@ -344,8 +436,10 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$coun
 
 
 ### Get SINGLE stored DB Raw Workflow instance - (GETDETAIL)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB('eb47d866-0ead-11ef-9664-eeee0a86b688')
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB/98593aa8-06b0-11ef-bce9-eeee0a809977/id
 
+
+# eb47d866-0ead-11ef-9664-eeee0a86b688 , 98593aa8-06b0-11ef-bce9-eeee0a809977
 
 ### Get stored DB Raw Workflow Context - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowContextRawDB?$count=true
@@ -363,6 +457,10 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesRawDB?$fi
 
 ### Get stored DB Raw Workflow Execution Logs - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogRawDB?$filter=workflow_id eq 'eb47d866-0ead-11ef-9664-eeee0a86b688'
+
+### Get stored DB Raw Workflow Execution Logs - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogRawDB?$count=true
+
 
 
 
@@ -420,11 +518,12 @@ Content-Type: application/json
 {
 }
 
-### Transfer - WF instance Context - from Raw Live API to Raw DB storage 
+### USE FOR TASK COMMENTS TEST! - Transfer - WF instance Context - from Raw Live API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/transferWorkflowInstanceContextLiveToRawDB
 Content-Type: application/json
 
 {
+  "subWorkflowId": "fe42d9da-b3ae-11ef-a816-eeee0a863410"
 }
 
 ### Transfer - WF instance Attributes - from Raw Live API to Raw DB storage 
@@ -466,10 +565,10 @@ Content-Type: application/json
 # ******************** GET FROM NORMALIZED DB **************************
 
 ### TODO: Use this for NORM entities instead - Get stored DB Workflow Attributes expand - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$expand=attributes
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowHeaderNormDB?$expand=attributes
 
 ### TODO: Use this for NORM entities instead - Get stored DB Raw Workflow Context expand - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$expand=WFcontext
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowHeaderNormDB?$expand=WFcontext
 
 
 
@@ -483,14 +582,37 @@ Content-Type: application/json
 }
 
 
-******
+# ******
 
 ### Get stored DB Raw Task instances - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawDB
 
+### Get stored DB Raw Task instances - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskContextRawDB
+
+
 ### Get stored DB Raw Task instances and referenced workflow instance - (GETLIST+EXPAND)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskInstanceRawDB?$expand=workflow
 
+
+### Get stored DB NORM Task instance 
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskHeaderNormDB/a0d77472-06b0-11ef-bff6-eeee0a856c2f/id
+
+
+
+# **** EXPAND TESTS
+
+### Get stored DB WF norm instances and referenced context instance - (GETLIST+EXPAND)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowHeaderNormDB?$expand=attributes
+
+
+
+### Get stored DB Raw WF Attributes and referenced workflow instance - (GETLIST+EXPAND)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowAttributesRawDB?$expand=workflow
+
+
+### Get stored DB Raw Task instances and referenced workflow instance - (GETLIST+EXPAND)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskHeaderNormDB?$expand=workflow
 
 
 
@@ -523,6 +645,17 @@ Content-Type: application/json
 
 {
 }
+
+#*******************************************
+
+### USER AUTH TESTS via function
+GET http://localhost:4004/odata/bpa/customBpaMonitor/userInfo()
+Content-Type: application/json
+
+
+### Get USER INFO - via ENTITY
+GET http://localhost:4004/odata/bpa/customBpaMonitor/CustomUserInfo
+
 
 
 #********************* OLD TESTS ********************

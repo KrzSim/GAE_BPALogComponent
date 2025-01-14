@@ -1,0 +1,38 @@
+{
+    "TaskSystemStatus" : [{
+        "key" : "READY",
+        "name" : "READY"
+    }, {
+        "key" : "RESERVED",
+        "name" : "RESERVED"
+    }, {
+        "key" : "CANCELED",
+        "name" : "CANCELED"
+    }, {
+        "key" : "COMPLETED",
+        "name" : "COMPLETED"
+    }],
+    "TaskUserStatus": [{
+        "key" : "Approved",
+        "name" : "Approved"
+    }, {
+        "key" : "Rejected",
+        "name" : "Rejected"
+    }, {
+        "key" : "Pending",
+        "name" : "Pending"
+    },{
+        "key" : "Canceled",
+        "name" : "Canceled"        
+    }],
+    "BusinessArea": [{
+        "key" : "SD",
+        "name" : "SD"
+    }, {
+        "key" : "FI",
+        "name" : "FI"
+    }, {
+        "key" : "MM",
+        "name" : "MM"
+    }]
+}

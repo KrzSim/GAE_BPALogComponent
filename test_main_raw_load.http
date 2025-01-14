@@ -1,0 +1,83 @@
+
+# ******************************************************
+# ************   MAIN LOAD TESTS   ***********
+# ******************************************************
+# ** INITIAL LOAD - ONE TIME: Use 
+# ** DELTA LOAD - RECURRING:  Use deltaLoadBPALogData
+
+
+### DELTA LOAD - USE THIS!!! - EXTERNAL - TIME RANGE CALCULATED INTERNALLY - FIND HANA DB OPEN WFs + TRANSFER
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadBPALogData
+Content-Type: application/json
+
+{
+}
+
+
+### INITIAL LOAD - PRELOAD FOR DELTA TEST - EXTERNAL - TESTCASE ?? - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240430051000",
+  "endDate"   : "20240430051559",
+  "numberOfWorkflowLevels": 3,
+  "showUpdatesInLog" : false
+}
+
+# test intervals : "startDate" : "20240510000000" -> "20240511070000"
+### INITIAL LOAD - PRELOAD FOR DELTA TEST - EXTERNAL - TESTCASE ?? - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240802020000",
+  "endDate"   : "20240805151959"
+}
+
+### NORM GEN CONTEXT test  - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240815135900",
+  "endDate"   : "20240815140100"
+}
+
+###  - NORM GEN CONTEXT test  - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240822165400",
+  "endDate"   : "20240822170100"
+}
+
+
+### NORM exelog structure test - EXTERNAL - TESTCASE ?? - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240815071000",
+  "endDate"   : "20240815071100"
+}
+
+### GOOD TEST FOR FE !!! - NORM Approve/Reject task test - EXTERNAL - TESTCASE ?? - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240619015000",
+  "endDate"   : "20240619090000"
+}
+
+
+
+
+
+### Get stored LOAD LOGGING entries from DB - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/LoadLogging
+
+
+

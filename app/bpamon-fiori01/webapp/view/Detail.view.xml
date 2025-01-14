@@ -1,0 +1,28 @@
+<mvc:View 
+    controllerName="bpamonfiori01.controller.Detail"
+    xmlns="sap.m"
+	xmlns:mvc="sap.ui.core.mvc">
+	<Page
+		title="{i18n>detailPageTitle}">
+
+<!-- binding="{srvModel>/TaskHeaderNormDB('a0d77472-06b0-11ef-bff6-eeee0a856c2f')}" -->
+
+<!--  binding="{srvModel>/TaskContextRawDB('a0d77472-06b0-11ef-bff6-eeee0a856c2f')}" -->
+
+		<ObjectHeader id="idObjectHeader"
+            
+            intro="intro tekst"
+            title="Detail view" >
+        
+            <!--ObjectAttribute text="{ path: 'srvModel>id', targetType: 'any' }" /-->
+            <!--ObjectAttribute text="{ path: 'srvModel>status', targetType: 'any' }" /-->
+            <!--ObjectAttribute text="{ path: 'srvModel>subject', targetType: 'any' }" /-->
+
+            <ObjectAttribute text="{ path: 'srvModel>id', targetType: 'any' }" />
+            <ObjectAttribute text="{ path: 'srvModel>orgRawResponse', targetType: 'any' }" />
+
+
+        </ObjectHeader>
+
+	</Page>
+</mvc:View>

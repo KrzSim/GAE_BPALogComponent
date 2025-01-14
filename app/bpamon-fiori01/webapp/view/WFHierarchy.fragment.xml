@@ -1,0 +1,153 @@
+<core:FragmentDefinition xmlns:core="sap.ui.core"
+                         xmlns:m="sap.m"
+                         xmlns="sap.ui.table">
+
+    <m:Text text="Workflow Hierarchy fragment view"/>
+
+
+    <m:List growing="true" growingThreshold="10" growingScrollToLoad="false"
+        id="wfTestList"
+        headerText="Workflow list"
+        class="sapUiResponsiveMargin"
+        width="auto"
+        items="{
+            path : 'srvModel>/WorkflowHeaderNormDB'
+        }">     
+        <m:items>
+            <m:StandardListItem
+                title="{srvModel>subject} - WF id: {srvModel>id} - Def.id: {srvModel>definitionId}"
+                info="Started at: {srvModel>startedAt}"
+        type="Navigation"
+        press=".onPressWorkflow" 
+            >
+            </m:StandardListItem>
+        </m:items>
+    </m:List> 
+
+    <TreeTable rowMode="Interactive" 
+        id="idTreeTableToUse"
+        selectionMode="Single"
+        enableColumnReordering="false"
+        rows="{
+            path : 'BPALogNodesModel>/nodeRoot',
+            parameters : {      
+                countMode: 'Inline',
+                numberOfExpandedLevels: 2,
+                arrayNames:['children']
+            }            
+        }">
+        <columns>
+            <!-- Column>
+                <m:Label text="Workflow"/>
+                <template>
+                    <m:Text text="{srvModel>workflow}" wrapping="false" />
+                </template>
+            </Column -->
+
+            <Column>
+                <m:Label text="NodeID"/>
+                <template>
+                    <m:Text text="{BPALogNodesModel>ID}" wrapping="false" />
+                </template>
+            </Column>
+
+            <Column>
+                <m:Label text="Entry type"/>
+                <template>
+                    <m:Text text="{BPALogNodesModel>entryType}" wrapping="false" />
+                </template>
+            </Column>
+
+            <Column>
+                <m:Label text="hierarchyLevel"/>
+                <template>
+                    <m:Text text="{BPALogNodesModel>hierarchyLevel}" wrapping="false" />
+                </template>
+            </Column>
+
+            <Column>
+                <m:Label text="name"/>
+                <template>
+                    <m:Text text="{BPALogNodesModel>name}" wrapping="false" />
+                </template>
+            </Column>
+
+            <Column>
+                <m:Label text="value"/>
+                <template>
+                    <m:Text text="{BPALogNodesModel>value}" wrapping="false" />
+                </template>
+            </Column>
+
+        </columns>
+
+    </TreeTable>
+
+
+    <!-- TreeTable
+        id="treeTable"
+        selectionMode="Single"
+        enableColumnReordering="false"
+        rows="{
+            path : 'logNodesModel>/nodeRoot',
+            parameters : {      
+                countMode: 'Inline',
+                numberOfExpandedLevels: 1,
+                arrayNames:['children']
+            }            
+        }">
+        <columns>
+
+            <Column>
+                <m:Label text="Description"/>
+                <template>
+                    <m:Text text="{logNodesModel>Description}" wrapping="false" />
+                </template>
+            </Column>
+
+            <Column>
+                <m:Label text="HierarchyLevel"/>
+                <template>
+                    <m:Text text="{logNodesModel>HierarchyLevel}" wrapping="false" />
+                </template>
+            </Column>
+
+            <Column>
+                <m:Label text="NodeID"/>
+                <template>
+                    <m:Text text="{logNodesModel>NodeID}" wrapping="false" />
+                </template>
+            </Column>
+
+            <Column>
+                <m:Label text="ParentNodeID"/>
+                <template>
+                    <m:Text text="{logNodesModel>ParentNodeID}" wrapping="false" />
+                </template>
+            </Column>
+
+        </columns>
+
+    </TreeTable -->
+
+
+    <!-- TreeTable
+        id="treeTable"
+        selectionMode="Single"
+        enableColumnReordering="false"
+        rows="{
+            path : 'srvModel>/WorkflowGenContextNormDB',
+            parameters : {
+                countMode: 'Inline',
+                numberOfExpandedLevels: 1,
+                treeAnnotationProperties : {
+                    hierarchyLevelFor : 'HierarchyLevel',
+                    hierarchyNodeFor : 'ID',
+                    hierarchyParentNodeFor : 'parent',
+                    hierarchyDrillStateFor : 'DrillState'
+                }
+            }            
+        }" -->
+
+
+</core:FragmentDefinition>

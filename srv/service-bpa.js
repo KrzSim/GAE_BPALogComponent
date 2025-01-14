@@ -1,31 +1,34 @@
 const cds = require("@sap/cds");
 const { callGetBpaApi, getNrHttpErrors, resetErrorAndRetryCounters, setMaxRetryValue } = require('./helper');
 const { calcChecksum, compareChecksums, getChecksumStats, calcChecksumNoJson, initChecksumCounters } = require('./checksumCalc');
+const { loadAllTaskHeaderHANADBJsonData,loadWorkflowAllExeLogsHANADBJsonData,loadWorkflowAllContextHANADBJsonData,loadWorkflowHeaderHANADBJsonData,
+        transferSingleWfHanaDbRawToNorm, transferWorkflowHeaderLiveToNormDB, transferWorkflowAttributesLiveToNormDB, transferWorkflowExecutionLogsLiveToNormDB, transferTaskHeaderLiveToNormDB,
+        updateTaskComments, fetchWFContextFromDB } = require('./normalizationMappings');
+const { getTaskHeaderVirtualNorm } = require('./getSingleEntities')
 
 const dotenv = require('dotenv');  
 const req = require("express/lib/request");
 const res = require("express/lib/response");
+const { update } = require("@sap/cds/libx/_runtime/hana/execute");
 dotenv.config();
 //const uri = process.env.BPA_CONNECTION_STRING;  // TODO: should we use this instead?
+
+const LOG = cds.log('bpamoncap') // use custom logger
 
 let nWFHeaderCount = 0
 let nWFHeaderMassTotalCount = 0
 let nWFExecutionLogCount = 0
 let nTaskCount = 0
+let aTaskCommentsListSubmitToApproval = []
+let aTaskCommentsListType1 = []
+let aTaskCommentsListType2 = []
+let aTaskCommentsListType3 = []
+let aFinalTaskCommentsList = []
+let nHighestContextTypeNr = 0
+//let sGlobalLogId = "0"
 
 // *****************************************************************************
 // *** UNIT TESTS ***
-
-// TODO: delete?
-/*const loadWorkflowHeaderAPIData = async (req,bpa_api,sWorkflowInstanceId) => {
-    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId
-    const response = await callGetBpaApi(req,bpa_api,sPath)       
-
-//    let keysA = Object.keys(response).sort()
-//    console.log("keysA: ", keysA)
-
-    return response
-}*/
 
 const loadTaskHeaderHANADBJsonData = async (req,bpa_api,sTaskInstanceId) => {
         await cds.connect.to("customBpaMonitor")   
@@ -61,6 +64,7 @@ const loadTaskContextHANADBJsonData = async (req,bpa_api,sTaskInstanceId) => {
     return aJsonStruc
 }
 
+/*
 const loadWorkflowHeaderHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId) => {
     await cds.connect.to("customBpaMonitor")   
     const { WFHeaderRawDB } = cds.entities('bpamon.db') 
@@ -86,6 +90,7 @@ const loadWorkflowHeaderHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId)
 
     return aJsonStruc
 }
+*/
 
 const loadWorkflowAttrHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId) => {
     await cds.connect.to("customBpaMonitor")   
@@ -95,6 +100,10 @@ const loadWorkflowAttrHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId) =
     await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
         result =  await SELECT.from(WFAttributesRawDB) .where ({ workflow_id: sWorkflowInstanceId })
     })
+
+    if (result.length === 0) {
+        return []       
+    } 
 
     let sTemp = JSON.stringify(result[0].orgRawResponse)
     sTemp = sTemp.replace(/\\"/g, '"');
@@ -160,52 +169,22 @@ const loadWorkflowExeLogHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId,
         oJsonOutput = JSON.parse(sOutput)        
 
     } catch (error) {
-        console.log(" ")
-        console.log("  * BEFORE JSON.parse: ")
-        console.log(sOutput)
-        console.log(" ")
+        LOG.info(" ")
+        LOG.info("  * BEFORE JSON.parse: ")
+        LOG.info(sOutput)
 
-        console.log("  * ERROR creating JSON object for EXECUTION LOG checksum test in loadWorkflowExeLogHANADBJsonData() !!! ")
-        console.log("  * FOR Workflow id: " + sWorkflowInstanceId + " , Execution log id: " + sWFExecutionLogId)
-        console.log("  * system error dump: ", error)
-        console.log("  * -> Setting oJsonOutput to null and SKIPPING this single execution log check");
-        console.log("  * CONTINUING PROCESS...")
-        console.log("-------------------------------------------------------------------------")
+        LOG.info("  * ERROR creating JSON object for EXECUTION LOG checksum test in loadWorkflowExeLogHANADBJsonData() !!! ")
+        LOG.info("  * FOR Workflow id: " + sWorkflowInstanceId + " , Execution log id: " + sWFExecutionLogId)
+        LOG.info("  * system error dump: ", error)
+        LOG.info("  * -> Setting oJsonOutput to null and SKIPPING this single execution log check");
+        LOG.info("  * CONTINUING PROCESS...")
+        LOG.info("-------------------------------------------------------------------------")
         oJsonOutput = null
     }
     return oJsonOutput
-
 }
 
-
-
-/* // TODO: not used???
-const testTransferToHanaSingleWfHeader = async (req,bpa_api) => {
-    // test prep
-    const sWorkflowInstanceId = "f132e47b-0ead-11ef-a499-eeee0a9946ac"
-    const bOnlyUpdate = false
-    const sStringWithSpaces = ""
-
-    // Load checksums for one specific workflow and task and all related types from SAP BPA API
-    const aAPIWfHeaderJson = await loadWorkflowHeaderAPIData(req,bpa_api,sWorkflowInstanceId)
-    const aAPIWfHeaderChecksum = calcChecksum(aAPIWfHeaderJson)
-//    console.log("aAPIWfHeaderJson : ", aAPIWfHeaderJson)
-    console.log("aAPIWfHeaderChecksum: ", aAPIWfHeaderChecksum)
-
-    // Transfer WF data to HANA DB
-    await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,sStringWithSpaces,bOnlyUpdate)
-    console.log("workflow " + sWorkflowInstanceId + " transferred to HANA DB...")
-
-    // Load checksums for one specific workflow and task and all related types from HANA DB
-    const aHANADBWfHeaderJson = await loadWorkflowHeaderHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
-    const aHANADBWfHeaderChecksum = calcChecksum(aHANADBWfHeaderJson)
-//    console.log("aHANADBWfHeaderJson : ", aHANADBWfHeaderJson)
-    console.log("aHANADBWfHeaderChecksum: ", aHANADBWfHeaderChecksum)
-
-    // Compare checksums: SAP BPA API vs HANA DB
-    if (aAPIWfHeaderChecksum === aHANADBWfHeaderChecksum) { return true } else { return false }
-} */   
-
+ 
 const testTransferToHanaSingleWfContext = async (req,bpa_api) => {
     // test prep
     const sWorkflowInstanceId = "f132e47b-0ead-11ef-a499-eeee0a9946ac"
@@ -213,18 +192,17 @@ const testTransferToHanaSingleWfContext = async (req,bpa_api) => {
     // Load checksums for one specific workflow and task and all related types from SAP BPA API
     const aAPIWfContextJson = await getWorkflowInstanceContextRawLive(req,bpa_api,sWorkflowInstanceId)
     const aAPIWfContextChecksum = calcChecksum(aAPIWfContextJson)
-    console.log("aAPIWfContextJson : ", aAPIWfContextJson)
-    console.log("aAPIWfContextChecksum: ", aAPIWfContextChecksum)
+    LOG.info("aAPIWfContextJson : ", aAPIWfContextJson)
+    LOG.info("aAPIWfContextChecksum: ", aAPIWfContextChecksum)
 
     // Transfer WF data to HANA DB
     await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId)
-    console.log("workflow context for " + sWorkflowInstanceId + " transferred to HANA DB...")
+    LOG.info("workflow context for " + sWorkflowInstanceId + " transferred to HANA DB...")
 
     // Load checksums for one specific workflow and task and all related types from HANA DB
     const aHANADBWfContextJson = await loadWorkflowContextHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
     const aHANADBWfContextChecksum = calcChecksum(aHANADBWfContextJson)
-  //  console.log("aHANADBWfContextJson : ", aHANADBWfContextJson)
-    console.log("aHANADBWfContextChecksum: ", aHANADBWfContextChecksum)
+    LOG.info("aHANADBWfContextChecksum: ", aHANADBWfContextChecksum)
 
     // Compare checksums: SAP BPA API vs HANA DB
     if (aAPIWfContextChecksum === aHANADBWfContextChecksum) { return true } else { return false }
@@ -239,13 +217,13 @@ const testTransferToHanaSingleObjects = async (req,bpa_api) => {
     // compare checksums
 
     const resultWfHeaderSuccess = await testTransferToHanaSingleWfHeader(req,bpa_api)
-    if (resultWfHeaderSuccess) console.log("WF Header: TEST SUCCESS!!!")
-    else console.log("WF Header: TEST FAILED !")
-    console.log(" "); console.log(" ")
+    if (resultWfHeaderSuccess) LOG.info("WF Header: TEST SUCCESS!!!")
+    else LOG.info("WF Header: TEST FAILED !")
+    LOG.info(" "); LOG.info(" ")
 
     const resultWfContextSuccess = await testTransferToHanaSingleWfContext(req,bpa_api)
-    if (resultWfContextSuccess) console.log("WF Context: TEST SUCCESS!!!")
-    else console.log("WF Context: TEST FAILED !")
+    if (resultWfContextSuccess) LOG.info("WF Context: TEST SUCCESS!!!")
+    else LOG.info("WF Context: TEST FAILED !")
 
     // TODO: const wfContextChecksum = await loadWorkflowContextChecksum
 }
@@ -280,14 +258,8 @@ const storeWorkflowLoadLogEntry = async (req,sStartDateTime,sEndDateTime,sLoadTy
     // save entry for last INITIAL LOAD completed
     const currentDate = new Date();
     const sCreatedInDbAtTimestamp = currentDate.getTime();
-
-/*    console.log("storeWorkflowLoadLogEntry() - sStartDateTime: ",sStartDateTime)
-    console.log("storeWorkflowLoadLogEntry() - sEndDateTime: ",sEndDateTime)*/
     sTimestampStartDateTime = await convertDateTimeToTimestamp(sStartDateTime)
     sTimestampEndDateTime = await convertDateTimeToTimestamp(sEndDateTime)
-
-/*    console.log("storeWorkflowLoadLogEntry() - sTimestampStartDateTime: ",sTimestampStartDateTime)
-    console.log("storeWorkflowLoadLogEntry() - sTimestampEndDateTime: ",sTimestampEndDateTime)*/
 
     let sLoadTypeDesc = ""
     if (sLoadType === "I") { sLoadTypeDesc = "INITIAL" } else { sLoadTypeDesc = "DELTA" }
@@ -309,7 +281,6 @@ const storeWorkflowLoadLogEntry = async (req,sStartDateTime,sEndDateTime,sLoadTy
     const { LoadLogging } = cds.entities('bpamon.db') 
     const result = await INSERT.into (LoadLogging, [wrappedJson])    
 //    console.log("  INSERT.into (LoadLogging...) result: ", result)
-
 }
 
 const fetchLastNewWorkflowLoadDateTime = async () => {
@@ -330,11 +301,11 @@ const fetchLastNewWorkflowLoadDateTime = async () => {
     if (result.length > 0) {
 //        console.log(" ONLY last with latest intervalEndDateTime for INITIAL LOAD: ", result[0])
         const sLastTimestamp = result[0].intervalEndDateTime
-        console.log("Latest intervalEndDateTime: ", sLastTimestamp)
+        LOG.info("Latest intervalEndDateTime: ", sLastTimestamp)
 
         const sLastIntervalEndDateTime = sLastTimestamp.substring(0,4) + sLastTimestamp.substring(5,7) + sLastTimestamp.substring(8,10) 
         + sLastTimestamp.substring(11,13) + sLastTimestamp.substring(14,16) + sLastTimestamp.substring(17,19)     
-        console.log("Latest intervalEndDateTime from Logging table: ", sLastIntervalEndDateTime)
+        LOG.info("Latest intervalEndDateTime from Logging table: ", sLastIntervalEndDateTime)
 
         return sLastIntervalEndDateTime
         //return result[0].intervalEndDateTime  // TODO this needs to be converted for use in storing 
@@ -342,7 +313,7 @@ const fetchLastNewWorkflowLoadDateTime = async () => {
     } else {
         // No last initial load found, therefore use start date before first Novo Nordisk Global Approval Engine workflow ever created (january 1, 2024)
         const sLastIntervalEndDateTime = "20240101000000"
-        console.log("Latest intervalEndDateTime: ", sLastIntervalEndDateTime)
+        LOG.info("Latest intervalEndDateTime: ", sLastIntervalEndDateTime)
         return sLastIntervalEndDateTime
     }
 }
@@ -354,11 +325,11 @@ const deltaAndNewWfLoadBPALogData = async (req,bpa_api,bDetailedLog,nIncludeWFle
     const sStartDeltaUpdateDate = "20240101000000" // hardcoded -> will include all WF's since first workflow stored in production feb. 2024
     const sEndDeltaUpdateDate = await calcCurrentDateTime() // DELTA LOAD always runs until current datetime
 
-    console.log(">>> STARTING deltaLoadBPALogDataForDateRange " + sStartDeltaUpdateDate + "-" + sEndDeltaUpdateDate)
+    LOG.info(">>> STARTING deltaLoadBPALogDataForDateRange " + sStartDeltaUpdateDate + "-" + sEndDeltaUpdateDate)
     await deltaLoadBPALogDataForDateRange(req,bpa_api,sStartDeltaUpdateDate,sEndDeltaUpdateDate,bDetailedLog,nIncludeWFlevels)
 
 //    await storeWorkflowLoadLogEntry(req,sStartDeltaUpdateDate,sEndDeltaUpdateDate,nNrErrors,nMaxRetriesPerformed,nExecutionTimeUsed,sLogComment,sWfLevelsIncluded)
-    console.log(">>> COMPLETED deltaLoadBPALogDataForDateRange >>>")
+    LOG.info(">>> COMPLETED deltaLoadBPALogDataForDateRange >>>")
 
 
     // *******************  INITIAL LOAD RUN ************************
@@ -368,7 +339,7 @@ const deltaAndNewWfLoadBPALogData = async (req,bpa_api,bDetailedLog,nIncludeWFle
     const sCalculatedNewWfEndDateTime = await calcCurrentDateTime() // INITIAL LOAD for NEW workflows, always runs until current datetime
 //    const sCalculatedNewWfEndDateTime = await calcCurrentDateTimeFormatTimestamp() 
 
-    console.log(">>> STARTING initLoadBPALogDataForDateRange " + sCalculatedNewWfStartDateTime + "-" + sCalculatedNewWfEndDateTime)
+    LOG.info(">>> STARTING initLoadBPALogDataForDateRange " + sCalculatedNewWfStartDateTime + "-" + sCalculatedNewWfEndDateTime)
     const oInitLoadResult = await initLoadBPALogDataForDateRange(req,bpa_api,sCalculatedNewWfStartDateTime,sCalculatedNewWfEndDateTime,bDetailedLog,nIncludeWFlevels)
 
 
@@ -381,7 +352,7 @@ const deltaAndNewWfLoadBPALogData = async (req,bpa_api,bDetailedLog,nIncludeWFle
     // Storing End of Initial load date in HANA DB log table, so it can be used in next run
     await storeWorkflowLoadLogEntry(req,sCalculatedNewWfStartDateTime,sCalculatedNewWfEndDateTime,"I",nNrErrors,nMaxRetriesPerformed,nExecutionTimeUsed,sLogComment,sWfLevelsIncluded)
 */  
-    console.log(">>> COMPLETED initLoadBPALogDataForDateRange >>>")
+    LOG.info(">>> COMPLETED initLoadBPALogDataForDateRange >>>")
 }
 
 
@@ -396,12 +367,12 @@ const deltaLoadBPALogDataForDateRange = async (req,bpa_api,sStartDate,sEndDate,b
 }
 
 const transferAllOpenMainWfInDBForDateRange = async (req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) => {
-    console.log("************************************************************************************************************************")     
+    LOG.info("************************************************************************************************************************")     
     nWFHeaderMassTotalCount = 0
     await resetErrorAndRetryCounters() // clear error counters
     let sWfLevelText = "" 
     if (bRestrictWorkflowLevel) {  sWfLevelText = "WF Levels included: " + nIncludeWFlevels;    } 
-    console.log("*** DELTA LOAD WF LOG STARTED - " + " DATE RANGE: " + sStartDate + "-" + sEndDate + " "  + sWfLevelText)
+    LOG.info("*** DELTA LOAD WF LOG STARTED - " + " DATE RANGE: " + sStartDate + "-" + sEndDate + " "  + sWfLevelText)
     
     const timestampStart = Date.now()
 
@@ -413,7 +384,7 @@ const transferAllOpenMainWfInDBForDateRange = async (req,bpa_api,sStartDate,sEnd
     }
 
     const timestampEndHANARead = Date.now()
-    console.log("*** DELTA - open HANA entries read: " + result.length + " , HANA DB READ TIME: " + (timestampEndHANARead-timestampStart) + " ms")
+    LOG.info("*** DELTA - open HANA entries read: " + result.length + " , HANA DB READ TIME: " + (timestampEndHANARead-timestampStart) + " ms")
 
     // TODO: Pass array of WF ID's to new transferWorkflows function
     if (bTransferToDB) {
@@ -423,9 +394,8 @@ const transferAllOpenMainWfInDBForDateRange = async (req,bpa_api,sStartDate,sEnd
     const timestampEnd = Date.now()
     const [nNumberHttpCallErrors, nMaxRetriesPerformed] = await getNrHttpErrors()
 
-    console.log("*** DELTA LOAD COMPLETED - TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + aWorkflowsToUpdate.length + " - Total WFs: " + nWFHeaderMassTotalCount + " ***")
-    console.log("*** Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed + " , bTransferToDB: " + bTransferToDB)
-    console.log(" ")
+    LOG.info("*** DELTA LOAD COMPLETED - TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + aWorkflowsToUpdate.length + " - Total WFs: " + nWFHeaderMassTotalCount + " ***")
+    LOG.info("*** Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed + " , bTransferToDB: " + bTransferToDB)
 
     const nExecutionTimeUsed = (timestampEnd-timestampStart)
     const sLogComment = "DELTA LOAD COMPLETED - TOTAL TIME: " + nExecutionTimeUsed + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + aWorkflowsToUpdate.length + " - Total WFs: " + nWFHeaderMassTotalCount + " ***"
@@ -481,22 +451,25 @@ const readOpenHanaDbWorkflows = async (req,sStartDate) => {
 }
 
 const deltaTransferWorkflowsFromList = async (req,bpa_api,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,aWorkflowsToUpdate) => {
+    const bLoadRawFromHanaDb = false
+    const bComparisonTest = false
     const bOnlyUpdate = true
 
     for (let i = 0; i < aWorkflowsToUpdate.length; i++) {
         const sMainWorkflowId = aWorkflowsToUpdate[i];
-        console.log("    DELTA LOAD - ROOT workflow i: " + (i+1) + "/" + aWorkflowsToUpdate.length + " , WF id: " + sMainWorkflowId)
-        await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate)
+        LOG.info("    DELTA LOAD - ROOT workflow i: " + (i+1) + "/" + aWorkflowsToUpdate.length + " , WF id: " + sMainWorkflowId)
+        await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,"",bLoadRawFromHanaDb)
     }
 }
 
 
 // DUMMY TEST -> TROUBLESHOOTING EXECUTION LOG CHECKSUM ISSUE
 const testExecutionLogChecksum = async (req,bpa_api,sMainWorkflowId,bDetailedLog) => {
-    console.log("***** START Transfer of single WF hierarchy with checksum comparison BPA API <-> HANA DB for Main WF: " + sMainWorkflowId + " *****")
+    LOG.info("***** START Transfer of single WF hierarchy with checksum comparison BPA API <-> HANA DB for Main WF: " + sMainWorkflowId + " *****")
 
     initChecksumCounters()
 
+    const bLoadRawFromHanaDb = false
     const bComparisonTest = true
     const bRestrictWorkflowLevel = true
     const nIncludeWFlevels = 3  // level 1 only transfers Main WF, and no children workflows 
@@ -505,13 +478,13 @@ const testExecutionLogChecksum = async (req,bpa_api,sMainWorkflowId,bDetailedLog
 
     sMainWorkflowId = "3a30c12a-1e08-11ef-aa5e-eeee0a9e00ba"
 
-    await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest)
+    await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,"",bLoadRawFromHanaDb)
     const aTestResult = await getChecksumStats()
-    console.log("************************************** TEST RESULTS ****************************************")
+    LOG.info("************************************** TEST RESULTS ****************************************")
     if (aTestResult.length > 0) {
-        console.log("* Total checksum tests: " + aTestResult[0] + " , Tests failed: " + aTestResult[1] + " - Main WF: " + sMainWorkflowId)
+        LOG.info("* Total checksum tests: " + aTestResult[0] + " , Tests failed: " + aTestResult[1] + " - Main WF: " + sMainWorkflowId)
     }
-    console.log("********************************************************************************************")
+    LOG.info("********************************************************************************************")
 }    
 
 const findRootWorkflowViaSubWorkflow = async (req,sSubWorkflowId) => {
@@ -522,11 +495,9 @@ const findRootWorkflowViaSubWorkflow = async (req,sSubWorkflowId) => {
         // SOLVED by reading this: https://cap.cloud.sap/docs/node.js/cds-tx#manual-transactions
         result =  await SELECT.one.from(WFHeaderRawDB) .where ({ id: { '=': sSubWorkflowId } }) 
     })
-
     if (typeof result === "undefined") {
         return null
     }    
-
     return result.rootWorkflowId
 }
 
@@ -546,7 +517,7 @@ const readDisruptedBpaRootFlowsforDateRange = async (req,bpa_api,sStartDate,sEnd
     // ... this does not give us the last main flow status change to COMPLETED, because that happens after the user task changes.
     let sFullPath = sPath + "&status=RUNNING,CANCELED,ERRONEOUS,SUSPENDED,COMPLETED"  
 
-    console.log("deltaLoadStoppedAndResumedWFs - BPA API call: ",sFullPath)
+    LOG.info("deltaLoadStoppedAndResumedWFs - BPA API call: ",sFullPath)
     let response = await callGetBpaApi(req,bpa_api,sFullPath)   
 
     // If first response has 1000 entries, check and read if there are more
@@ -591,12 +562,12 @@ const deltaLoadStoppedAndResumedWFs = async (req,bpa_api) => {
     // *** 1. read all open WF in HANA DB into table
     const sStartDate = "20240101000000" // hardcoded -> will include all WF's since first workflow stored in production (feb. 2024)
     let resultOpenHanaDbFlows = await readOpenHanaDbWorkflowsDateSorted(req,sStartDate)  // NOTE: only start date is used as all entries up to current date and time are fetched
-    console.log("deltaLoadStoppedAndResumedWFs - nr of open/changeable (RUNNING,ERRONEOUS,SUSPENDED) WF's in HANA DB (jan. 2024 until current date): ", resultOpenHanaDbFlows.length)
+    LOG.info("deltaLoadStoppedAndResumedWFs - nr of open/changeable (RUNNING,ERRONEOUS,SUSPENDED) WF's in HANA DB (jan. 2024 until current date): ", resultOpenHanaDbFlows.length)
 
     if (resultOpenHanaDbFlows.length > 0) {
 
         sFirstOpenEntryInHanaDbDate = resultOpenHanaDbFlows[0].startedAt // data was date sorted in HANA DB read, so we can pick date from first WF
-        console.log("deltaLoadStoppedAndResumedWFs - startedAt timestamp for first open HANA DB workflow, used for BPA API read: ", sFirstOpenEntryInHanaDbDate)
+        LOG.info("deltaLoadStoppedAndResumedWFs - startedAt timestamp for first open HANA DB workflow, used for BPA API read: ", sFirstOpenEntryInHanaDbDate)
         let aOpenWorkflowsHanaDb = []
         for (let i = 0; i < resultOpenHanaDbFlows.length; i++) {
             aOpenWorkflowsHanaDb[i] = { ID: resultOpenHanaDbFlows[i].id , startedAt: resultOpenHanaDbFlows[i].startedAt , status: resultOpenHanaDbFlows[i].status };        
@@ -608,7 +579,7 @@ const deltaLoadStoppedAndResumedWFs = async (req,bpa_api) => {
 
         // *** 3. read all (CANCELED, SUSPENDED, ERRONEOUS, RUNNING) root WFs from BPA API, where start date = oldest open WF entry in HANA DB 
         resultBpaApiFlows = await readDisruptedBpaRootFlowsforDateRange(req,bpa_api,sFirstOpenEntryInHanaDbDate,sEndDate)
-        console.log("deltaLoadStoppedAndResumedWFs - Nr of (CANCELED,ERRONEOUS,SUSPENDED,RUNNING,COMPLETED) BPA API flows to compare for interval " +  sFirstOpenEntryInHanaDbDate + " - " + sEndDate + " : " + resultBpaApiFlows.length)
+        LOG.info("deltaLoadStoppedAndResumedWFs - Nr of (CANCELED,ERRONEOUS,SUSPENDED,RUNNING,COMPLETED) BPA API flows to compare for interval " +  sFirstOpenEntryInHanaDbDate + " - " + sEndDate + " : " + resultBpaApiFlows.length)
 
         // REMOVED AGAIN - ONLY FOR LOCAL TEST - SIMULATE TEST by setting a WF which is RUNNING in the HANA DB, to CANCELED IN BPA list
         // -> QUICKEST TEST -> JUST OVERWRITE WF ID from RUNNING HANA DB WF id to first WF in BPA LIST
@@ -620,7 +591,7 @@ const deltaLoadStoppedAndResumedWFs = async (req,bpa_api) => {
                 if (entryHanaDb.ID === entryBpaApi.id) {
 //                    console.log(`  BPA API entry: ${entryBpaApi.id} - ${entryBpaApi.businessKey} - ${entryBpaApi.status} - ${entryBpaApi.startedAt}`)
                     if (entryHanaDb.status !== entryBpaApi.status) {
-                        console.log(`-> Matching WF id ${entryHanaDb.ID} has different status. HANA DB WF: ${entryHanaDb.status}, BPA WF: ${entryBpaApi.status} -> WF will now be updated in HANA DB!`)
+                        LOG.info(`-> Matching WF id ${entryHanaDb.ID} has different status. HANA DB WF: ${entryHanaDb.status}, BPA WF: ${entryBpaApi.status} -> WF will now be updated in HANA DB!`)
                         aWorkflowsToTransfer.push(entryBpaApi)
                     }
                 }
@@ -634,15 +605,14 @@ const deltaLoadStoppedAndResumedWFs = async (req,bpa_api) => {
         // We already have the BPA API workflow data in memory that we can pass (so we dont need to read BPA API again) 
         await storeWorkflowHeaderRawAndNormDataInDb(req,entryWfToTransfer)
     })
-    if (aWorkflowsToTransfer.length == 0) console.log("deltaLoadStoppedAndResumedWFs - No status differences found between HANA DB and BPA.")
+    if (aWorkflowsToTransfer.length == 0) LOG.info("deltaLoadStoppedAndResumedWFs - No status differences found between HANA DB and BPA.")
 
 
     const timestampEnd = Date.now()
     const [nNumberHttpCallErrors, nMaxRetriesPerformed] = await getNrHttpErrors()
 
-    console.log("*** deltaLoadStoppedAndResumedWFs COMPLETED - TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sFirstOpenEntryInHanaDbDate + "-" + sEndDate + " - Main WFs: " + aWorkflowsToTransfer.length + " ***")
-    console.log("*** deltaLoadStoppedAndResumedWFs - Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed)
-    console.log(" ")
+    LOG.info("*** deltaLoadStoppedAndResumedWFs COMPLETED - TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sFirstOpenEntryInHanaDbDate + "-" + sEndDate + " - Main WFs: " + aWorkflowsToTransfer.length + " ***")
+    LOG.info("*** deltaLoadStoppedAndResumedWFs - Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed)
 
 }
 
@@ -651,17 +621,14 @@ const storeWorkflowHeaderRawAndNormDataInDb = async (req,oWorkflowHeader) => {
     const sWorkflowInstanceId = oWorkflowHeader.id
     const sWorkflowStatus = oWorkflowHeader.status
     const sWorkflowDefinitionId = oWorkflowHeader.definitionId
-    let sCreatedInDbAt = null
-    let sUpdatedInDbAt = null
+    let sCreatedInDbAt = null; let sUpdatedInDbAt = null;
+    const { WFHeaderRawDB, WFHeaderNormDB } = cds.entities('bpamon.db') 
 
-    // ------ WRITE TO DB ------ 
-    const { WFHeaderRawDB } = cds.entities('bpamon.db') 
-    let wrappedJson = {}
-    let resultUpdate = null
-    let resultExistsCheck = []
-    let bEntryAlreadyExists = false
+    // ------ WRITE TO RAW HEADER DB TABLE ------ 
+    let wrappedJson = {}; let resultUpdate = null; let resultExistsCheck = []; let bEntryAlreadyExists = false
+    let wrappedJsonNormalized = {}; 
 
-    // TODO: Check if entry already in HANA DB then do UPDATE, otherwise CREATE (but there should always an entry already)    
+    // Check if entry already in HANA DB then do UPDATE, otherwise CREATE (but there should always an entry already)    
     resultExistsCheck =  await SELECT.from(WFHeaderRawDB) .where ({ id: sWorkflowInstanceId })
     if (resultExistsCheck.length > 0) bEntryAlreadyExists = true
 
@@ -677,7 +644,7 @@ const storeWorkflowHeaderRawAndNormDataInDb = async (req,oWorkflowHeader) => {
         }    
         // TODO: check if UPDATE is used at all by logging all:
         resultUpdate =  await UPDATE (WFHeaderRawDB,sWorkflowInstanceId) .with(wrappedJson) 
-        console.log("UPDATE with WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultUpdate)
+        LOG.info("UPDATE with WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultUpdate)
     } else {  // CREATE scenario
         sCreatedInDbAt = req.timestamp
         sUpdatedInDbAt = null    
@@ -694,20 +661,158 @@ const storeWorkflowHeaderRawAndNormDataInDb = async (req,oWorkflowHeader) => {
         }
     
         resultUpdate = await UPSERT.into (WFHeaderRawDB, [wrappedJson]) 
-        console.log("UPSERT with WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultUpdate)
+        LOG.info("UPSERT with WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultUpdate)
     }
     // --------------------------------------------------
 
+    // WRITE TO NORM HEADER DB TABLE 
+    wrappedJson = {}; resultUpdate = null; resultExistsCheck = []; bEntryAlreadyExists = false
+    
+    resultExistsCheck =  await SELECT.from(WFHeaderNormDB) .where ({ id: sWorkflowInstanceId })
+    if (resultExistsCheck.length > 0) bEntryAlreadyExists = true
+
+    // --------------------------------------------------
+    if (bEntryAlreadyExists) {  // UPDATE scenario
+        sUpdatedInDbAt = req.timestamp  
+
+        wrappedJsonNormalized = {
+            id                  : sWorkflowInstanceId,
+            definitionId        : sWorkflowDefinitionId,
+            definitionVersion   : oWorkflowHeader.definitionVersion,
+            subject             : oWorkflowHeader.subject,
+            status              : sWorkflowStatus,
+            businessKey         : oWorkflowHeader.businessKey,
+            parentInstanceId    : oWorkflowHeader.parentInstanceId,
+            rootInstanceId      : oWorkflowHeader.rootInstanceId,
+            applicationScope    : oWorkflowHeader.applicationScope,
+            projectId           : oWorkflowHeader.projectId, // "eu10.tse-dev-eu10.davidformlinks",
+            projectVersion      : oWorkflowHeader.projectVersion, // "1.0.1",
+            startedBy           : oWorkflowHeader.startedBy, 
+            completedAt         : oWorkflowHeader.completedAt, // null or timestamp "2024-04-15T08:29:29.386Z" 
+            startedAt           : oWorkflowHeader.startedAt, // "2024-04-15T08:29:29.386Z"
+//            createdInDbAt       : sCreatedInDbAt,
+            updatedInDbAt       : sUpdatedInDbAt,
+            environmentId       : oWorkflowHeader.environmentId
+        }
+
+        //jsonArray.push(wrappedJsonNormalized); 
+        //let resultUpdateHeader = await UPSERT.into (WFHeaderNormDB, jsonArray)        
+
+/*        wrappedJson = {
+            id              : sWorkflowInstanceId,
+            definitionId    : sWorkflowDefinitionId,
+            status          : sWorkflowStatus,
+            updatedInDbAt   : sUpdatedInDbAt,
+            orgRawResponse  : JSON.stringify(oWorkflowHeader)
+        }    */
+
+        resultUpdate =  await UPDATE (WFHeaderNormDB,sWorkflowInstanceId) .with(wrappedJsonNormalized) 
+        LOG.info("UPDATE with WFHeaderNormDB " + sWorkflowInstanceId + " to NORM DB: ", resultUpdate)
+    } else {  // CREATE scenario
+        sCreatedInDbAt = req.timestamp
+        sUpdatedInDbAt = null    
+/*        wrappedJson = {
+            id              : sWorkflowInstanceId,
+            definitionId    : sWorkflowDefinitionId,
+            status          : sWorkflowStatus,
+            parentWorkflowId: null,
+            startedAt       : oWorkflowHeader.startedAt,
+            createdInDbAt   : sCreatedInDbAt,
+            updatedInDbAt   : sUpdatedInDbAt,
+            rootWorkflowId  : sWorkflowInstanceId,          
+            orgRawResponse: JSON.stringify(oWorkflowHeader)
+        } */
+
+        wrappedJsonNormalized = {
+            id                  : sWorkflowInstanceId,
+            definitionId        : sWorkflowDefinitionId,
+            definitionVersion   : oWorkflowHeader.definitionVersion,
+            subject             : oWorkflowHeader.subject,
+            status              : sWorkflowStatus,
+            businessKey         : oWorkflowHeader.businessKey,
+            parentInstanceId    : oWorkflowHeader.parentInstanceId,
+            rootInstanceId      : oWorkflowHeader.rootInstanceId,
+            applicationScope    : oWorkflowHeader.applicationScope,
+            projectId           : oWorkflowHeader.projectId, // "eu10.tse-dev-eu10.davidformlinks",
+            projectVersion      : oWorkflowHeader.projectVersion, // "1.0.1",
+            startedBy           : oWorkflowHeader.startedBy, 
+            completedAt         : oWorkflowHeader.completedAt, // null or timestamp "2024-04-15T08:29:29.386Z" 
+            startedAt           : oWorkflowHeader.startedAt, // "2024-04-15T08:29:29.386Z"
+            createdInDbAt       : sCreatedInDbAt,
+            updatedInDbAt       : sUpdatedInDbAt,
+            environmentId       : oWorkflowHeader.environmentId
+        }
+        resultUpdate = await UPSERT.into (WFHeaderNormDB, [wrappedJsonNormalized]) 
+        LOG.info("UPSERT with WFHeaderNormDB " + sWorkflowInstanceId + " to NORM DB: ", resultUpdate)
+
+    }
+
+
+// ***** UPDATE
+        // Need to map fields individually to control no new fields are suddenly passed from BPA
+/*        let wrappedJsonNormalized = {
+            id                  : sWorkflowInstanceId,
+            definitionId        : sWorkflowDefinitionId,
+            definitionVersion   : response.definitionVersion,
+            subject             : response.subject,
+            status              : response.status,
+            businessKey         : response.businessKey,
+            parentInstanceId    : response.parentInstanceId,
+            rootInstanceId      : response.rootInstanceId,
+            applicationScope    : response.applicationScope,
+            projectId           : response.projectId, // "eu10.tse-dev-eu10.davidformlinks",
+            projectVersion      : response.projectVersion, // "1.0.1",
+            startedBy           : response.startedBy, 
+            completedAt         : response.completedAt, // null or timestamp "2024-04-15T08:29:29.386Z" 
+            startedAt           : response.startedAt, // "2024-04-15T08:29:29.386Z"
+//            createdInDbAt       : sCreatedInDbAt,
+            updatedInDbAt       : sUpdatedInDbAt,
+            environmentId       : response.environmentId
+        }
+
+        jsonArray.push(wrappedJsonNormalized); 
+        let resultUpdateHeader = await UPSERT.into (WFHeaderNormDB, jsonArray)
+        if (bShowUpdatesInLog) { console.log("     UPSERT WFHeaderNormDB " + sWorkflowInstanceId + " to NORM DB: ", resultUpdateHeader) }
+*/
+// ******** CREATE 
+        // Need to map fields individually to control no new fields are suddenly passed from BPA
+/*        
+let wrappedJsonNormalized = {
+            id                  : sWorkflowInstanceId,
+            definitionId        : sWorkflowDefinitionId,
+            definitionVersion   : response.definitionVersion,
+            subject             : response.subject,
+            status              : response.status,
+            businessKey         : response.businessKey,
+            parentInstanceId    : response.parentInstanceId,
+            rootInstanceId      : response.rootInstanceId,
+            applicationScope    : response.applicationScope,
+            projectId           : response.projectId, // "eu10.tse-dev-eu10.davidformlinks",
+            projectVersion      : response.projectVersion, // "1.0.1",
+            startedBy           : response.startedBy, 
+            completedAt         : response.completedAt, // null or timestamp "2024-04-15T08:29:29.386Z" 
+            startedAt           : response.startedAt, // "2024-04-15T08:29:29.386Z"
+            createdInDbAt       : sCreatedInDbAt,
+            updatedInDbAt       : sUpdatedInDbAt,
+            environmentId       : response.environmentId
+        }
+
+        jsonArray.push(wrappedJsonNormalized); 
+        let resultCreateHeader = await UPSERT.into (WFHeaderNormDB, jsonArray)
+        if (bShowUpdatesInLog) { console.log("     UPSERT WFHeaderNormDB " + sWorkflowInstanceId + " to NORM DB: ", resultCreateHeader) }
+*/
+
+
+
 }
+
 
 
 const retrieveRootWorkflowIdFromBpa = async (req,bpa_api,sSubWorkflowId) => {
     const sPath = "/workflow/rest/v1/workflow-instances/" + sSubWorkflowId
     const response = await callGetBpaApi(req,bpa_api,sPath)  
 
-//    console.log("retrieveRootWorkflowIdFromBpa - response: ", response)
     if (response) {
-//        console.log("retrieveRootWorkflowIdFromBpa - Root WF ID: ", response.rootInstanceId)
         return response.rootInstanceId
     } else {
 //        console.log("retrieveRootWorkflowIdFromBpa - no Root WF id determined")
@@ -717,33 +822,42 @@ const retrieveRootWorkflowIdFromBpa = async (req,bpa_api,sSubWorkflowId) => {
 
 
 // To be used for delta load single workflow hierarchy when changes occur in BPA flow
-const deltaLoadSingleWorkflow = async (req,bpa_api,sSubWorkflowId,nIncludeWFlevels) => {
+const deltaLoadSingleWorkflow = async (req,bpa_api,sSubWorkflowId,nIncludeWFlevels,bShowUpdatesInLog) => {
+
+    const timestampStart = Date.now()
 
     let bOnlyUpdate = false
     // find root workflow id for arbitrary sub workflow by reading HANA DB
     let sMainWorkflowId = await findRootWorkflowViaSubWorkflow(req,sSubWorkflowId)
-
     // if WF does not exist in HANA DB, we cannot find the root workflow id. Return error
     if (sMainWorkflowId === null) {
-        console.log("deltaLoadSingleWorkflow - Input workflow id " + sSubWorkflowId + " could not be found in HANA DB. retrieving root WF id via BPA API.")
+        //console.log("deltaLoadSingleWorkflow - Input workflow id " + sSubWorkflowId + " could not be found in HANA DB. retrieving root WF id via BPA API.")
+        LOG.info("deltaLoadSingleWorkflow - Input workflow id " + sSubWorkflowId + " could not be found in HANA DB. retrieving root WF id via BPA API.")
         sMainWorkflowId = await retrieveRootWorkflowIdFromBpa(req,bpa_api,sSubWorkflowId)
         if (!sMainWorkflowId) {
-            console.log("deltaLoadSingleWorkflow - Root WF id is not found in BPA for input WF id: " + sSubWorkflowId + ", cannot transfer workflow logs!");
+            //console.log("deltaLoadSingleWorkflow - Root WF id is not found in BPA for input WF id: " + sSubWorkflowId + ", cannot transfer workflow logs!");
+            LOG.info("deltaLoadSingleWorkflow - Root WF id is not found in BPA for input WF id: " + sSubWorkflowId + ", cannot transfer workflow logs!");
             return 0
         } else {
-            console.log("deltaLoadSingleWorkflow - Root WF id: " + sMainWorkflowId + " determined via BPA API for input WF id: " + sSubWorkflowId + " , transferring complete WF hierarchy")
+            //console.log("deltaLoadSingleWorkflow - Root WF id: " + sMainWorkflowId + " determined via BPA API for input WF id: " + sSubWorkflowId + " , transferring complete WF hierarchy")
+            LOG.info("deltaLoadSingleWorkflow - Root WF id: " + sMainWorkflowId + " determined via BPA API for input WF id: " + sSubWorkflowId + " , transferring complete WF hierarchy")
         }
     } else {
-        console.log("deltaLoadSingleWorkflow - Root WF id: " + sMainWorkflowId + " determined in HANA DB for input WF id: " + sSubWorkflowId + " , transferring complete WF hierarchy")
+        //console.log("deltaLoadSingleWorkflow - Root WF id: " + sMainWorkflowId + " determined in HANA DB for input WF id: " + sSubWorkflowId + " , transferring complete WF hierarchy")
+        LOG.info("deltaLoadSingleWorkflow - Root WF id: " + sMainWorkflowId + " determined in HANA DB for input WF id: " + sSubWorkflowId + " , transferring complete WF hierarchy")
     }
-
     // execute transfer BPA log 
+    const bLoadRawFromHanaDb = false
     const bComparisonTest = false
     const bRestrictWorkflowLevel = true
     const bDetailedLog = false
-    await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest)
-//    return "deltaLoadSingleWorkflow - Success! Root WF " + sMainWorkflowId + " hierarchy transferred for input WF: " + sSubWorkflowId
-    console.log("deltaLoadSingleWorkflow - Success! Root WF " + sMainWorkflowId + " hierarchy transferred for input WF: " + sSubWorkflowId)
+    const sLogPrefix = "deltaLoadSingleWorkflow"
+    await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,"",bLoadRawFromHanaDb,bShowUpdatesInLog,sLogPrefix)
+
+    const [nNumberHttpCallErrors, nMaxRetriesPerformed] = await getNrHttpErrors()
+    const timestampEnd  = Date.now()
+    //console.log("* deltaLoadSingleWorkflow finished! Root WF " + sMainWorkflowId + " hier. transferred. Input WF: " + sSubWorkflowId + " - HTTP errors: " + nNumberHttpCallErrors + " , max retried: " + nMaxRetriesPerformed)
+    LOG.info("* deltaLoadSingleWorkflow finished! Root WF " + sMainWorkflowId + " hier. transferred. Input WF: " + sSubWorkflowId + " - HTTP errors: " + nNumberHttpCallErrors + " , max retried: " + nMaxRetriesPerformed)
     
     return 0
 }
@@ -751,32 +865,49 @@ const deltaLoadSingleWorkflow = async (req,bpa_api,sSubWorkflowId,nIncludeWFleve
 
 // *** INITIAL LOAD w DATE RANGE - INCLUDES ALL STATUS's
 const initLoadBPALogDataSingleMainWorkflowTest = async (req,bpa_api,sMainWorkflowId,bDetailedLog,nIncludeWFlevels) => {
-    console.log("***** TEST START with checksum comparison BPA API <-> HANA DB for Main WF: " + sMainWorkflowId + " *****")
+    LOG.info("***** TEST START with checksum comparison BPA API <-> HANA DB for Main WF: " + sMainWorkflowId + " *****")
 
     initChecksumCounters()
 
+    const bLoadRawFromHanaDb = false
     const bComparisonTest = true
     const bRestrictWorkflowLevel = true
 //    const nIncludeWFlevels = 3  // level 1 only transfers Main WF, and no children workflows 
     const bOnlyUpdate = false
 
-    await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest)
+    await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,"",bLoadRawFromHanaDb)
     const aTestResult = await getChecksumStats()
-    console.log("************************************** TEST RESULTS ****************************************")
+    LOG.info("************************************** TEST RESULTS ****************************************")
     if (aTestResult.length > 0) {
-        console.log("* Total checksum tests: " + aTestResult[0] + " , Tests failed: " + aTestResult[1] + " - Main WF: " + sMainWorkflowId)
+        LOG.info("* Total checksum tests: " + aTestResult[0] + " , Tests failed: " + aTestResult[1] + " - Main WF: " + sMainWorkflowId)
     }
-    console.log("********************************************************************************************")
+    LOG.info("********************************************************************************************")
 }
 
-const initLoadBPALogDataForDateRange = async (req,bpa_api,sStartDate,sEndDate,bDetailedLog,nIncludeWFlevels) => {
+// *** INITIAL LOAD RAW DATA FROM HANA DB into NORM TABLES
+const initLoadRawLogsFromHanaDbToNormForDateRange = async (req,bpa_api,sStartDate,sEndDate,bDetailedLog,nIncludeWFlevels) => {
 
+    const bLoadRawFromHanaDb = true // Note this flag controls we are reading from HANA DB instead of reading from BPA API
     const bComparisonTest = false
     const bExcludeCompletedCancelled = false
     const bTransferToDB = true
     const bRestrictWorkflowLevel = true
-//    const nIncludeWFlevels = 3  // level 1 only transfers Main WF, and no children workflows 
-    await transferMainWorkflowsForDateRange(req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bComparisonTest)
+    await transferMainWorkflowsForDateRange(req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bComparisonTest,bLoadRawFromHanaDb)
+
+    //const oInitLoadResult = { nNrErrors: 0, nMaxRetriesPerformed: 0, nExecutionTimeUsed: 0, sLogComment: "Initial LOAD Test comment...", sWfLevelsIncluded: nIncludeWFlevels }
+    //return oInitLoadResult
+    return 0
+}
+
+
+const initLoadBPALogDataForDateRange = async (req,bpa_api,sStartDate,sEndDate,bDetailedLog,nIncludeWFlevels,bShowUpdatesInLog) => {
+
+    const bLoadRawFromHanaDb = false
+    const bComparisonTest = false
+    const bExcludeCompletedCancelled = false
+    const bTransferToDB = true
+    const bRestrictWorkflowLevel = true
+    await transferMainWorkflowsForDateRange(req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bComparisonTest,bLoadRawFromHanaDb,bShowUpdatesInLog)
 
     //const oInitLoadResult = { nNrErrors: 0, nMaxRetriesPerformed: 0, nExecutionTimeUsed: 0, sLogComment: "Initial LOAD Test comment...", sWfLevelsIncluded: nIncludeWFlevels }
     //return oInitLoadResult
@@ -787,12 +918,13 @@ const initLoadBPALogDataForDateRangeWithTest = async (req,bpa_api,sStartDate,sEn
 
     initChecksumCounters()
     
+    const bLoadRawFromHanaDb = false
     const bComparisonTest = true
     const bExcludeCompletedCancelled = false
     const bTransferToDB = true
     const bRestrictWorkflowLevel = true
     const nIncludeWFlevels = 3  // level 1 only transfers Main WF, and no children workflows 
-    await transferMainWorkflowsForDateRange(req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bComparisonTest)
+    await transferMainWorkflowsForDateRange(req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bComparisonTest,bLoadRawFromHanaDb)
 }
 
 // Support more than 1000 WF reads from BPA API by calling API up to 4 times (can read 1000 entries each call) using top and skip
@@ -824,12 +956,12 @@ const executeBundledBpaApiRead = async (req,bpa_api,sStartDate,sEndDate,bExclude
             responseTemp = []
             let sCurrentSkip = sNrEntriesPerCall * index
             const sFullPathSkip = sPathPrefix + sCurrentSkip + sPathTop + sNrEntriesPerCall + sPathRest
-            console.log("i: " + index + " sFullPathSkip: " + sFullPathSkip) 
+            LOG.info("i: " + index + " sFullPathSkip: " + sFullPathSkip) 
 
             responseTemp = await callGetBpaApi(req,bpa_api,sFullPathSkip)   
-            console.log("i: " + index + " responseTemp.length: ", responseTemp.length)            
+            LOG.info("i: " + index + " responseTemp.length: ", responseTemp.length)            
             if (responseTemp.length === 0) {
-                console.log("responseTemp is empty - exiting loop")
+                LOG.info("responseTemp is empty - exiting loop")
                 break
             } else { // added to total response
                 response = response.concat(responseTemp)
@@ -840,7 +972,7 @@ const executeBundledBpaApiRead = async (req,bpa_api,sStartDate,sEndDate,bExclude
     return [response, sFullPath]
 }
 
-const transferMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bComparisonTest) => {
+const transferMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bComparisonTest,bLoadRawFromHanaDb,bShowUpdatesInLog) => {
     const timestampStart = Date.now()
 
     nWFHeaderMassTotalCount = 0
@@ -855,26 +987,28 @@ const transferMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate
     const response = await callGetBpaApi(req,bpa_api,sFullPath)   */
 
 // Support more than 1000 WF reads from BPA API by calling API up to 4 times using top and skip
-const [response,sFullPath] = await executeBundledBpaApiRead(req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled)
-// TODO: REMOVE console logs    
-//console.log("response from sub function executeBundleBpaApiRead: ", response)
-//console.log("response.length from sub function executeBundleBpaApiRead: ", response.length)
-//console.log("FIRST CALL sFullPath from sub function executeBundleBpaApiRead: ", sFullPath)
+    const [response,sFullPath] = await executeBundledBpaApiRead(req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled)
 
-    console.log("************************************************************************************************************************")     
-    let sWfLevelText = "" 
+    LOG.info("************************************************************************************************************************")     
+    let sWfLevelText = ""; let sLoadRawFromHanaDb = "";
     if (bRestrictWorkflowLevel) {  sWfLevelText = "WF Levels included: " + nIncludeWFlevels;    } 
-    console.log("*** INITIAL LOAD WF LOG STARTED - nr of MAIN WF's: " + response.length + " - " + sWfLevelText)
-    console.log("*** with main call: ", sFullPath)
+    if (bLoadRawFromHanaDb) { sLoadRawFromHanaDb = "- LOADING FROM HANA DB RAW DATA " } 
+
+    LOG.info("*** INITIAL LOAD WF LOG STARTED " + sLoadRawFromHanaDb + "- nr of ROOT/MAIN WF's: " + response.length + " - " + sWfLevelText)
+    LOG.info("*** Initial load with main call, for header info retrieval only: ", sFullPath)
 
     // loop through all found main workflows and transfer everything for each
     if (bTransferToDB) {
         const bOnlyUpdate = false
         let i = 0;
         while (response[i]) {
+//            sGlobalLogId = new Date().valueOf().toString();
+//            let sPrefix = sGlobalLogId.substring(6)
             let sMainWorkflowId = response[i].id
-            console.log("    INITIAL LOAD - ROOT workflow i: " + (i+1) + "/" + response.length + " , WF id: " + sMainWorkflowId + " - subject: '" + response[i].subject + "'" + " - " + response[i].status)
-            await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest)
+            let sLogPrefix = "  Initial load END   for ROOT workflow i: " + (i+1) + "/" + response.length
+            LOG.info("  Initial load START for ROOT workflow i: " + (i+1) + "/" + response.length + " , ROOT WF: " + sMainWorkflowId + " - subject: '" + response[i].subject + "'" + " - " + response[i].status)
+//            console.log("    INITIAL LOAD - ROOT workflow i: " + (i+1) + "/" + response.length + " , WF id: " + sMainWorkflowId + " - subject: '" + response[i].subject + "'" + " - " + response[i].status)
+            await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,response[i].status,bLoadRawFromHanaDb,bShowUpdatesInLog,sLogPrefix)
             i++
         }
     }
@@ -883,10 +1017,10 @@ const [response,sFullPath] = await executeBundledBpaApiRead(req,bpa_api,sStartDa
     const [nNumberHttpCallErrors, nMaxRetriesPerformed] = await getNrHttpErrors()
     const nExecutionTimeUsed = (timestampEnd-timestampStart)
 
-    console.log("*** INITIAL LOAD WF LOG COMPLETED - TOTAL TIME: " + nExecutionTimeUsed + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + response.length + " - Total WFs: " + nWFHeaderMassTotalCount  + " - " + sWfLevelText + " ***")
-    console.log("*** Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed + " , excludeCompletedCancelled: " + bExcludeCompletedCancelled + " , bTransferToDB: " + bTransferToDB)
-    console.log("*** Initial main call was: ", sFullPath)
-    console.log(" ")
+    LOG.info("*** INITIAL LOAD WF LOG COMPLETED - TOTAL TIME: " + nExecutionTimeUsed + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + response.length + " - Total WFs: " + nWFHeaderMassTotalCount  + " - " + sWfLevelText + " ***")
+    LOG.info("*** Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed + " , excludeCompletedCancelled: " + bExcludeCompletedCancelled + " , bTransferToDB: " + bTransferToDB)
+    LOG.info("*** Initial main call was, for header info retrieval: ", sFullPath)
+    
 
     // Storing End of Initial load date in HANA DB log table, so it can be used in next run
     const sLogComment = "INITIAL LOAD COMPLETED - TOTAL TIME: " + nExecutionTimeUsed + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + response.length + " - Total WFs: " + nWFHeaderMassTotalCount  + " - " + sWfLevelText + " ***"
@@ -894,52 +1028,65 @@ const [response,sFullPath] = await executeBundledBpaApiRead(req,bpa_api,sStartDa
 
 }
 
-const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanceId,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest) => {
+const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanceId,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,sRootStatus,bLoadRawFromHanaDb,bShowUpdatesInLog,sLogPrefix) => {
     // TODO: traverse all children for one WF instance
-//    console.log("------------------------------------------------------------------------------------------------------------------------")
     const timestampStart = Date.now()
-
-//    const mainFlowResponse = await getWorkflowSingleInstanceRawLive(req,bpa_api,sWorkflowInstanceId)
-//    console.log("*** MAIN workflow id: " + mainFlowResponse.id + " , subject: " + mainFlowResponse.subject);
-//    console.log("*** transferWorkflowInstanceAllArtifacts() -> MAIN workflow id: " + sWorkflowInstanceId);
-//    console.log("*** bRestrictWorkflowLevel: ", bRestrictWFLevel) 
 
     nWFHeaderCount = 0
     nTaskCount = 0
     nWFExecutionLogCount = 0
 
     // *** Transfer all WF related for Main WF instance ***
+    let nNumSpaces = 0
     let stringWithSpaces = ""
     let sRootWorkflowId = sWorkflowInstanceId // Main workflow id = root
 
     let nCurrentWorkflowLevel = 1   // in this method we are on root workflow level, which is WF level 1 in the hierarchy
-    await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nCurrentWorkflowLevel) // WF Attributes are also in this method
-    await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bComparisonTest,nCurrentWorkflowLevel)
-    await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bDetailedLog,bComparisonTest,nCurrentWorkflowLevel)  
+    let sWorkflowDefinitionId = await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nCurrentWorkflowLevel,bLoadRawFromHanaDb,bShowUpdatesInLog) // WF Attributes are also in this method
+    await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bComparisonTest,nCurrentWorkflowLevel,bLoadRawFromHanaDb,sWorkflowDefinitionId,bShowUpdatesInLog)
+    await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bDetailedLog,bComparisonTest,nCurrentWorkflowLevel,bLoadRawFromHanaDb)  
 
     // *** Transfer all Tasks related for Main WF instance ***
-    await transferTasksForWorklowInstance(req,bpa_api,sWorkflowInstanceId,bDetailedLog,bComparisonTest,nCurrentWorkflowLevel)
+    await transferTasksForWorklowInstance(req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,bDetailedLog,nNumSpaces,bComparisonTest,nCurrentWorkflowLevel,bLoadRawFromHanaDb)
+
 
     // *** Find sub WF's and for each WF transfer: Header, Context,Attributes,Execution logs, Tasks
     let nTotalWFLevelsToInclude = nIncludeWFlevels
     let nTechIncludeWFlevels = nIncludeWFlevels - 1
-    await recursiveFindAndTransferWFChildren(req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,0,bDetailedLog,bRestrictWFLevel,nTechIncludeWFlevels,bOnlyUpdate,bComparisonTest,nTotalWFLevelsToInclude)
+    await recursiveFindAndTransferWFChildren(req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,nNumSpaces,bDetailedLog,bRestrictWFLevel,nTechIncludeWFlevels,bOnlyUpdate,bComparisonTest,nTotalWFLevelsToInclude,bLoadRawFromHanaDb,bShowUpdatesInLog)
+
+    // *** Update all task status -> approved/rejected based on Normalized data in DB
+    await updateTasksResultStatus(sRootWorkflowId)
+
+    // *** UPDATE TASK comments from WF contexts using only HANA DB
+    await setTaskCommentListToUseBasedOnHighestContextType()
+    await removeSystemCommentEntries()
+    await updateTaskComments(req,bpa_api,sRootWorkflowId,aFinalTaskCommentsList,bShowUpdatesInLog)
+
+    // TODO: Clear all temp arrays
+    aTaskCommentsListSubmitToApproval = []; aTaskCommentsListType1 = []; aTaskCommentsListType2 = []; aTaskCommentsListType3 = []; aFinalTaskCommentsList = []
+    nHighestContextTypeNr = 0
 
     const timestampEnd = Date.now()
-    console.log(" -> TIME USED: " + (timestampEnd-timestampStart) + " ms - Workflows stored: " + nWFHeaderCount + " for ROOT WF: " + sWorkflowInstanceId + ", Tasks: " + nTaskCount + ", Exe.Logs: ", nWFExecutionLogCount)
+//    console.log(" -> TIME USED: " + (timestampEnd-timestampStart) + " ms - WF's stored: " + nWFHeaderCount + " for ROOT WF: " + sWorkflowInstanceId + ", Tasks: " + nTaskCount + ", Exe.Logs: ", nWFExecutionLogCount)
+    let sDisplayRootStatus = "" 
+    if ((typeof sRootStatus === "undefined") || (sRootStatus === "")) { sDisplayRootStatus = "" } else { sDisplayRootStatus = ", ROOT status: " + sRootStatus }
+
+    if (typeof sLogPrefix === "undefined") { sLogPrefix = "" }
+    LOG.info(sLogPrefix + " -> TIME USED: " + (timestampEnd-timestampStart) + " ms - WF's stored: " + nWFHeaderCount + " for ROOT WF: " + sWorkflowInstanceId + sDisplayRootStatus + ", Tasks: " + nTaskCount + ", Exe.Logs: ", nWFExecutionLogCount)
 
     return 0
 }
 
-const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,numOfSpaces,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,nTotalWFLevelsToInclude) => {
+const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,numOfSpaces,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,nTotalWFLevelsToInclude,bLoadRawFromHanaDb,bShowUpdatesInLog) => {
     let stringWithSpaces = ' '.repeat(numOfSpaces*4);
     numOfSpaces++
 
 //    console.log(stringWithSpaces + "nIncludeWFlevels: " + nIncludeWFlevels + " - recursiveFindAndTransferWFChildren for WF: " + sWorkflowInstanceId)
 
     if ((bRestrictWFLevel) && (nIncludeWFlevels <= 0)) {
-        let stringWithSpacesV2 = ' '.repeat(numOfSpaces*2);
-        if (bDetailedLog) { console.log("  * WF LIMIT REACHED! SKIPPING childs for:", sWorkflowInstanceId) }
+        //let stringWithSpacesV2 = ' '.repeat(numOfSpaces*2);
+        if (bDetailedLog) { LOG.info("  * WF LIMIT REACHED! SKIPPING childs for:", sWorkflowInstanceId) }
         return
     }
     
@@ -948,7 +1095,7 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
     let nLocalWFLevel = (nTotalWFLevelsToInclude - nIncludeWFlevels) + 1
 
     // TODO: CONSIDER REMOVING THIS CALL and transfer subject field as function parameter
-    await getWorkflowSingleInstanceRawLive(req,bpa_api,sWorkflowInstanceId)  // const mainFlowResponse = 
+    //await getWorkflowSingleInstanceRawLive(req,bpa_api,sWorkflowInstanceId)  // const mainFlowResponse = 
     let sPath = "/workflow/rest/v1/workflow-instances?parentInstanceId=" + sWorkflowInstanceId + "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED"
     let childrenResponse = await callGetBpaApi(req,bpa_api,sPath) 
 
@@ -966,53 +1113,129 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
         if (bDetailedLog) { process.stdout.write(stringWithSpaces + "LOOP i: " + i + " , childWF id: " + sChildWorkflowId + " - subject: '" + childrenResponse[i].subject + "'") }
 
         // *** Transfer all WF related for WF instance ***
-        let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nLocalWFLevel)
-        response =      await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sChildWorkflowId,bComparisonTest,nLocalWFLevel)
-        response =      await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sChildWorkflowId,bDetailedLog,bComparisonTest,nLocalWFLevel)  
+//        let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb)
+        let sWorkflowDefinitionId = await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb,bShowUpdatesInLog)
+        response =      await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sChildWorkflowId,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb,sWorkflowDefinitionId,bShowUpdatesInLog)
+        response =      await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sChildWorkflowId,bDetailedLog,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb,bShowUpdatesInLog)  
 
         // *** Transfer all Task related for WF instance ***
-        await transferTasksForWorklowInstance(req,bpa_api,sChildWorkflowId,bDetailedLog,numOfSpaces,bComparisonTest,nLocalWFLevel)
+        await transferTasksForWorklowInstance(req,bpa_api,sChildWorkflowId,sRootWorkflowId,bDetailedLog,numOfSpaces,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb,bShowUpdatesInLog)
 
         nIncludeWFlevels = nIncludeWFlevels - 1 
-        await recursiveFindAndTransferWFChildren(req,bpa_api,childrenResponse[i].id,sRootWorkflowId,numOfSpaces,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,nTotalWFLevelsToInclude)
+        await recursiveFindAndTransferWFChildren(req,bpa_api,childrenResponse[i].id,sRootWorkflowId,numOfSpaces,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,nTotalWFLevelsToInclude,bLoadRawFromHanaDb,bShowUpdatesInLog)
         i++
     }
-//    console.log("  ")
 }
 
+const updateTasksResultStatus = async (sRootWorkflowId) => {
+    const [ bWorkflowApproved , bWorkflowRejected ] = await determineApproveReject(sRootWorkflowId)
+//    console.log(" booleans -> Approved: " + bWorkflowApproved + " , Rejected: " + bWorkflowRejected)
 
-const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,bDetailedLog,numOfSpaces,bComparisonTest,nCurrentWFLevel) => {
-    //let stringWithSpaces = ' '.repeat(numOfSpaces*2);
-    let sPath = "/workflow/rest/v1/task-instances?workflowInstanceId="+sWorkflowInstanceId
-    let responseTasks = await callGetBpaApi(req,bpa_api,sPath)
+    await updateTasksBasedOnApprovalStatus(sRootWorkflowId,bWorkflowApproved,bWorkflowRejected)
+}
 
+const updateTasksBasedOnApprovalStatus = async (sRootWorkflowId,bWorkflowApproved,bWorkflowRejected) => {
+
+    const { TSHeaderNormDB } = cds.entities('bpamon.db') 
+
+    // UPDATE ONLY COMPLETED/CANCELED TASKS (as uncompleted tasks are still undecided by the user)
+
+    // We need to set all previous COMPLETED tasks to approved anyway, so start by setting all completed tasks to "approved"
+    //    if (bWorkflowApproved) {
+        const result = await UPDATE (TSHeaderNormDB).where({ 
+            rootWorkflowInstanceId: sRootWorkflowId,
+            and: { status: "COMPLETED" } 
+        }).with({ taskResult: 1 })
+//    }
+
+    // if WF rejected -> Last task was rejected, all before that were approved, otherwise rejection would have happened earlier
+    //   NOTE: This is with the assumption that tasks are processed in sequence !!!
+    if (bWorkflowRejected) {
+//        const result = await UPSERT.into (TSHeaderNormDB, responseTasks[i])
+
+        // fetch latest task, and set it to rejected (code 2)
+        const oLatestTask =  await SELECT.one.from(TSHeaderNormDB) .where ({         
+            status: "COMPLETED",
+            and: { 
+                rootWorkflowInstanceId: { '=': sRootWorkflowId }
+            }
+        }).orderBy('completedAt desc')   
+
+        let result = await UPDATE (TSHeaderNormDB,oLatestTask.id).with({ taskResult: 2 })
+    }
+}
+
+const determineApproveReject = async (sRootWorkflowId) => {
+
+    let bWorkflowApproved = false; let bWorkflowRejected = false;
+    let result = null; 
+    
+    const { WFHeaderNormDB } = cds.entities('bpamon.db') 
+    await cds.tx (async ()=>{       
+        result =  await SELECT.from(WFHeaderNormDB) .where ({       
+    definitionId: { '=': "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicSubmitApprovalToSAPERP"}, 
+            and: { 
+                rootInstanceId: { '=': sRootWorkflowId }
+            }
+        })  
+    }) 
+    if (result.length > 0) {
+        bWorkflowApproved = true
+    }
+
+    result = null
+    await cds.tx (async ()=>{       
+        result =  await SELECT.from(WFHeaderNormDB) .where ({            
+                definitionId: { '=': "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicSubmitRejectionToSAPERP"}, 
+            and: { 
+                rootInstanceId: { '=': sRootWorkflowId }
+            }
+        })  
+    }) 
+
+    if (result.length > 0) {
+        bWorkflowRejected = true
+    }
+
+    return [ bWorkflowApproved , bWorkflowRejected ]
+}
+
+const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,bDetailedLog,numOfSpaces,bComparisonTest,nCurrentWFLevel,bLoadRawFromHanaDb,bShowUpdatesInLog) => {
+
+    let responseTasks = null
+    if (bLoadRawFromHanaDb) {
+        responseTasks = await loadAllTaskHeaderHANADBJsonData(req,bpa_api,sWorkflowInstanceId) //  (....,sTaskInstanceId)
+//        if (responseTasks.length !== 0) console.log("READ FROM RAW DB - responseTasks: ", responseTasks)
+    } else {
+        let sPath = "/workflow/rest/v1/task-instances?workflowInstanceId="+sWorkflowInstanceId
+        responseTasks = await callGetBpaApi(req,bpa_api,sPath)
+    }
     if (Object.keys(responseTasks).length === 0) {  // end condition, No tasks found
-//        console.log(stringWithSpaces + "-> NO TASKS FOUND for Workflow: " + sWorkflowInstanceId)
         return 
     } 
-  //  console.log("  ")
-  //  console.log(stringWithSpaces + "TASKS FOUND for Workflow: " + sWorkflowInstanceId)
   
     // ------ WRITE TO DB ------ 
-    const { TSHeaderRawDB, TSContextRawDB, TSAttributesRawDB } = cds.entities('bpamon.db') 
+    const { TSHeaderRawDB, TSContextRawDB, TSAttributesRawDB, TSHeaderNormDB, TSContextNormDB } = cds.entities('bpamon.db') 
 
     let i = 0;
     while (responseTasks[i]) {
-        // For each task transfer header, Context, attributes
-//        console.log(" "); console.log(" tasks loop i: " + i + " - responseTasks[i]: ", responseTasks[i])
 //        if (bDetailedLog === true) { console.log(" task header response: ", responseTasks[i]) }
 
+        // *** For each Task: transfer header, Context, attributes
         let sTaskInstanceId = responseTasks[i].id
 
-        // HEADER
+        // *** TASK HEADER - RAW
         let wrappedJson = {
             id: sTaskInstanceId,
             workflowId: sWorkflowInstanceId,
             orgRawResponse: JSON.stringify(responseTasks[i])
         }
-        let result = await UPSERT.into (TSHeaderRawDB, [wrappedJson])  // let result = 
-        //console.log("     UPSERT TSHeaderRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
 
+        if (!bLoadRawFromHanaDb) {
+            let result = await UPSERT.into (TSHeaderRawDB, [wrappedJson]) 
+            if (bShowUpdatesInLog) { LOG.info("     UPSERT TSHeaderRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result) }            
+//            console.log("     UPSERT TSHeaderRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
+        }
         nTaskCount++
 
         if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
@@ -1020,72 +1243,197 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,b
             const aHANADBTaskHeaderJson = await loadTaskHeaderHANADBJsonData(req,bpa_api,sTaskInstanceId)
             const aHANADBTaskHeaderChecksum = calcChecksum(aHANADBTaskHeaderJson)
             
-/*            console.log("aAPITaskHeaderChecksum    :", aAPITaskHeaderChecksum)
-            console.log("aHANADBTaskHeaderChecksum :", aHANADBTaskHeaderChecksum)
-            console.log("aHANADBTaskHeaderJson: ", aHANADBTaskHeaderJson)  */
             // Compare checksums: SAP BPA API vs HANA DB
             compareChecksums(nCurrentWFLevel,aAPITaskHeaderChecksum,aHANADBTaskHeaderChecksum,true,"Task Header",sWorkflowInstanceId,sTaskInstanceId,"","TASK")            
         }
 
-        // CONTEXT
-        let sPath = "/workflow/rest/v1/task-instances/"+sTaskInstanceId+"/context"
-        let responseContext = await callGetBpaApi(req,bpa_api,sPath)
-//        if (bDetailedLog === true) { console.log(" task context response: ", responseContext) }
-        if (Object.keys(responseContext).length === 0) {  // end condition
-            console.log("  NO TASK CONTEXT FOUND for Task: " + sTaskInstanceId)
-            return 
-        } 
-        wrappedJson = {
-            id: sTaskInstanceId,
-            orgRawResponse: JSON.stringify(responseContext)
+        // *** TASK HEADER - NORMALIZED
+        responseTasks[i].workflow_id = sWorkflowInstanceId
+
+        let sRecipientUsersString = ""; let sRecipientGroupsString = ""
+        for (let index = 0; index < responseTasks[i].recipientUsers.length; index++) {
+            const element = responseTasks[i].recipientUsers[index];
+            if (index > 0) sRecipientUsersString = sRecipientUsersString + ","            
+            sRecipientUsersString = sRecipientUsersString + " " + element;
         }
-        const resultContext = await UPSERT.into (TSContextRawDB, [wrappedJson])  // result = 
-        //console.log("     UPSERT TSContextRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", resultContext)
-
-        if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
-            const aAPITaskContextChecksum = calcChecksum(responseContext)
-            const aHANADBTaskContextJson = await loadTaskContextHANADBJsonData(req,bpa_api,sTaskInstanceId)
-            const aHANADBTaskContextChecksum = calcChecksum(aHANADBTaskContextJson)
-
-/*            console.log("API task context: ", responseContext)
-            console.log("aHANADBTaskContextJson: ", aHANADBTaskContextJson)
-
-            console.log("aAPITaskContextChecksum    :", aAPITaskContextChecksum)
-            console.log("aHANADBTaskContextChecksum :", aHANADBTaskContextChecksum)  */
-            // Compare checksums: SAP BPA API vs HANA DB
-            compareChecksums(nCurrentWFLevel,aAPITaskContextChecksum,aHANADBTaskContextChecksum,true,"Task Context",sWorkflowInstanceId,sTaskInstanceId,"","TASK")            
-        }
+        responseTasks[i].recipientUsersString = sRecipientUsersString
         
-// TODO: ACTIVATED AGAIN - SKIPPED TASK ATTRIBUTES
-        // ATTRIBUTES
+        for (let index = 0; index < responseTasks[i].recipientGroups.length; index++) {
+            const element = responseTasks[i].recipientGroups[index];
+            if (element !== "SCP_AE_FIREFIGHTER") {
+                if (sRecipientGroupsString.length !== 0) sRecipientGroupsString = sRecipientGroupsString + ","
+                sRecipientGroupsString = sRecipientGroupsString + " " + element;    
+            } 
+        }
+        responseTasks[i].recipientGroupsString = sRecipientGroupsString
+
+        // NOTE! There is a difference between single task in flow is approved/rejected and the complete WF is approved/rejected...
+        // determine if task is approved or rejected:
+        await determineApproveReject(sWorkflowInstanceId)
+
+        responseTasks[i].rootWorkflowInstanceId = sRootWorkflowId
+
+        let oTaskNormData = {
+            id                  : responseTasks[i].id,
+            activityId          : responseTasks[i].activityId,
+            definitionId        : responseTasks[i].definitionId,
+            definitionVersion   : responseTasks[i].definitionVersion,
+            description         : responseTasks[i].description, 
+            subject             : responseTasks[i].subject,
+            status              : responseTasks[i].status, // "RUNNING",
+            processor           : responseTasks[i].processor,
+            priority            : responseTasks[i].priority,
+            applicationScope    : responseTasks[i].applicationScope,
+            createdBy           : responseTasks[i].createdBy, 
+            createdAt           : responseTasks[i].createdAt, // "2024-04-15T08:29:29.386Z"
+            claimedAt           : responseTasks[i].claimedAt,
+            lastChangedAt       : responseTasks[i].lastChangedAt,
+            completedAt         : responseTasks[i].completedAt, // null or timestamp "2024-04-15T08:29:29.386Z" 
+            dueDate             : responseTasks[i].dueDate,
+            rootWorkflowInstanceId : responseTasks[i].rootWorkflowInstanceId,
+            workflowInstanceId  : responseTasks[i].workflowInstanceId,
+            workflowDefinitionId: responseTasks[i].workflowDefinitionId,
+
+            workflow_id         : sWorkflowInstanceId,
+            recipientUsers      : responseTasks[i].recipientUsers,
+            recipientGroups     : responseTasks[i].recipientGroups,
+            taskComment         : ""
+        }
+
+        let result = await UPSERT.into (TSHeaderNormDB, oTaskNormData ) 
+        if (bShowUpdatesInLog) { LOG.info("     UPSERT TSHeaderNormDB " + sTaskInstanceId + " to NORM DB: ", result) }     
+        //console.log("     UPSERT TSHeaderNormDB " + sTaskInstanceId + " to NORM DB: ", await UPSERT.into (TSHeaderNormDB, oTaskNormData ) )
+
+        // ****** TASK CONTEXT ******
+        let responseContext = null
+        if (bLoadRawFromHanaDb) {
+            responseContext = await loadTaskContextHANADBJsonData(req,bpa_api,sTaskInstanceId) 
+//            if (responseContext.length !== 0) console.log("READ Task context FROM RAW DB - responseContext: ", responseContext)    
+        } else {
+            let sPath = "/workflow/rest/v1/task-instances/"+sTaskInstanceId+"/context"
+            responseContext = await callGetBpaApi(req,bpa_api,sPath)    
+//            if (responseContext.length !== 0) console.log("READ task context from BPA - responseContext: ", responseContext)    
+        }        
+
+        if (Object.keys(responseContext).length === 0) {  // NO TASK CONTEXT skip all context related processing
+            LOG.info("  NO TASK CONTEXT FOUND for Task: " + sTaskInstanceId)
+        } else {
+
+            // *** TASK CONTEXT - RAW
+            wrappedJson = {
+                id: sTaskInstanceId,
+                orgRawResponse: JSON.stringify(responseContext)
+            }
+            if (!bLoadRawFromHanaDb) {
+                const resultContext = await UPSERT.into (TSContextRawDB, [wrappedJson])  // result = 
+                //console.log("     UPSERT TSContextRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", resultContext)    
+            }
+
+            if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
+                const aAPITaskContextChecksum = calcChecksum(responseContext)
+                const aHANADBTaskContextJson = await loadTaskContextHANADBJsonData(req,bpa_api,sTaskInstanceId)
+                const aHANADBTaskContextChecksum = calcChecksum(aHANADBTaskContextJson)
+
+                // Compare checksums: SAP BPA API vs HANA DB
+                compareChecksums(nCurrentWFLevel,aAPITaskContextChecksum,aHANADBTaskContextChecksum,true,"Task Context",sWorkflowInstanceId,sTaskInstanceId,"","TASK")            
+            }
+
+            // *** TASK CONTEXT - NORMALIZED
+            let sDocumentDateFetched = null
+            for (var index = 0; index < responseContext.previousApproverComments.length; index++){
+                var obj = responseContext.previousApproverComments[index];
+                for (var key in obj){
+                    if (key.includes("date")) { // dynamically handles both date_1 and dateAndTime fields 
+                        sDocumentDateFetched = obj[key]
+                    }
+                }
+            }  
+
+            wrappedJson = {
+                    task_id: sTaskInstanceId,
+                    prevApprComment_approver:   responseContext.previousApproverComments[0].approver,
+                    prevApprComment_comment:    responseContext.previousApproverComments[0].comment,
+                    prevApprComment_date:       sDocumentDateFetched, // date_1 or dateAndTime,
+                    document_area:              responseContext.document[0].area,
+                    document_createdBy:         responseContext.document[0].createdBy,
+                    document_date:              responseContext.document[0].date,
+                    document_ID:                responseContext.document[0].documentID,
+                    document_type:              responseContext.document[0]._type,
+                    openDocumentSAPWebGUILink:  responseContext.openDocumentSAPWebGUILink.link
+            }
+
+            let result = await UPSERT.into (TSContextNormDB, wrappedJson) 
+            if (bShowUpdatesInLog) { LOG.info("     UPSERT TSContextNormDB " + sTaskInstanceId + " to NORM DB: ", result) }  
+//            console.log("     UPSERT TSContextNormDB " + sTaskInstanceId + " to NORM DB: ", await UPSERT.into (TSContextNormDB, wrappedJson) )
+
+            // *** TASK GENERIC CONTEXT - NORMALIZED ***
+            let objContext = responseContext
+            let aTSGenContextArray = []        
+            let nIterationLevel = 0
+            aTSGenContextArray = await iterateThrough(objContext,false,null,nIterationLevel,sTaskInstanceId,aTSGenContextArray,true) // boolean bTask set to true
+            await deleteAndUpdateTSGenContextData(aTSGenContextArray,sTaskInstanceId)
+        }
+
+
+        // ****** TASK ATTRIBUTES ****** NOTE !!!: no data at the moment so not relevant for normalization table
         sPath = "/workflow/rest/v1/task-instances/"+sTaskInstanceId+"/attributes"
         let responseAttributes = await callGetBpaApi(req,bpa_api,sPath)
-        if (bDetailedLog === true) { console.log(" task attributes response: ", responseAttributes) }
+        if (bDetailedLog === true) { LOG.info(" task attributes response: ", responseAttributes) }
         if (Object.keys(responseAttributes).length === 0) {  // end condition
 //            console.log("  NO TASK ATTRIBUTES FOUND for Task: " + sTaskInstanceId)
-            return 
-        } 
-        wrappedJson = {
-            id: sTaskInstanceId,
-            orgRawResponse: JSON.stringify(responseAttributes)
+        } else {
+            wrappedJson = {
+                id: sTaskInstanceId,
+                orgRawResponse: JSON.stringify(responseAttributes)
+            }
+            result = await UPSERT.into (TSAttributesRawDB, [wrappedJson])
+            if (bShowUpdatesInLog) { LOG.info("     UPSERT TSAttributesRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result) }     
+            //console.log("     UPSERT TSAttributesRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)    
         }
-        result = await UPSERT.into (TSAttributesRawDB, [wrappedJson])
-        console.log("     UPSERT TSAttributesRawDB " + sTaskInstanceId + " (" + sWorkflowInstanceId + ") to Raw DB: ", result)
-
 
         i++;
-    }
+
+    }  // END - WHILE tasks
+
 }
 
+const deleteAndUpdateTSGenContextData = async (aTSGenContextInputArray,sTaskInstanceId,bShowUpdatesInLog) => {
+    const { TSGenContextNormDB } = cds.entities('bpamon.db') 
 
+    // delete all old TSGENCONTEXTNORMDB entries for workflow
+    const resultDelete =  await DELETE.from(TSGenContextNormDB) .where ({ task_id: sTaskInstanceId })    
+//    console.log("     DELETE TSGenContextNormDB " + sTaskInstanceId + " from NORM GEN DB: ", resultDelete)  
+
+    // write new TSGENCONTEXTNORMDB entries for workflow
+    const resultWrite = await UPSERT.into (TSGenContextNormDB).entries(aTSGenContextInputArray)
+    if (bShowUpdatesInLog) { LOG.info("     UPSERT TSGenContextNormDB " + sTaskInstanceId + " to NORM GEN DB.", resultWrite) }  
+    //console.log("     UPSERT TSGenContextNormDB " + sTaskInstanceId + " to NORM GEN DB.") // REMOVED output of resultWrite as it is displayed as array when deployed to BTP   
+
+}
+
+// ********************************
 // *** WORKFLOW component transfers
+// ********************************
 
-const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nCurrentWFLevel) => {
+const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nCurrentWFLevel,bLoadRawFromHanaDb,bShowUpdatesInLog) => {
 //    let stringWithSpaces = ' '.repeat(numOfSpaces*3);
+    let response = null
 
-    // ------ READ from LIVE API ------
-    const sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "?$expand=attributes" 
-    const response = await callGetBpaApi(req,bpa_api,sPath)   
+    if (bLoadRawFromHanaDb) { // Load RAW data from HANA DB instead of BPA API
+        // read orgRawResponse field from HANA DB for Workflow Header and Attributes
+        response = await loadWorkflowHeaderHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
+        if (response.length === 0) {
+            LOG.info("transferWorkflowInstanceLiveToRawDB - WF " + sWorkflowInstanceId + " not found in HANA DB. Skipping transfer.")
+            return 0
+        }
+
+        response.attributes = await loadWorkflowAttrHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
+
+    } else {
+        // ------ READ from LIVE API ------
+        const sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "?$expand=attributes" 
+        response = await callGetBpaApi(req,bpa_api,sPath)   
+    }
 
     // Read out attributes
     const sWFAttributes = JSON.parse(JSON.stringify(response.attributes));
@@ -1098,8 +1446,20 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
     let sCreatedInDbAt = null
     let sUpdatedInDbAt = null
 
-    // ------ WRITE TO DB ------ 
-    const { WFHeaderRawDB } = cds.entities('bpamon.db') 
+    // Register which Approval type workflows are used in this flow. Used for Task comment processing.
+    if (sWorkflowDefinitionId === "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicApproveType3") { // 3 is highest, always set this without check
+        nHighestContextTypeNr = 3;
+    } else if ((sWorkflowDefinitionId === "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicApproveType2") && ( nHighestContextTypeNr < 2 ) ) {
+        nHighestContextTypeNr = 2;
+    } else if ((sWorkflowDefinitionId === "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicApproveType1") && ( nHighestContextTypeNr < 1 ) ) {
+        nHighestContextTypeNr = 1;
+    }
+//    console.log("sWorkflowDefinitionId: " + sWorkflowDefinitionId + " - nHighestContextTypeNr now: " + nHighestContextTypeNr)
+
+    // ------------------------
+    // Storage of WF Header
+    // ------------------------    
+    const { WFHeaderRawDB, WFHeaderNormDB } = cds.entities('bpamon.db') 
     let wrappedJson = {}
 
     if (bOnlyUpdate) {  // UPDATE scenario
@@ -1111,9 +1471,39 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
             updatedInDbAt   : sUpdatedInDbAt,
             orgRawResponse  : JSON.stringify(response)
         }    
-        // TODO: check if UPDATE is used at all by logging all:
-        const resultUpdate =  await UPDATE (WFHeaderRawDB,sWorkflowInstanceId) .with(wrappedJson) // const resultUpdate = 
-//        console.log(stringWithSpaces + "UPDATE with WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultUpdate)
+
+        if (!bLoadRawFromHanaDb) {
+            const resultUpdate =  await UPDATE (WFHeaderRawDB,sWorkflowInstanceId) .with(wrappedJson) // const resultUpdate = 
+        }
+
+        // Store normalized entry in DB with UPDATE timestamp
+        let jsonArray = [];   
+
+        // Need to map fields individually to control no new fields are suddenly passed from BPA
+        let wrappedJsonNormalized = {
+            id                  : sWorkflowInstanceId,
+            definitionId        : sWorkflowDefinitionId,
+            definitionVersion   : response.definitionVersion,
+            subject             : response.subject,
+            status              : response.status,
+            businessKey         : response.businessKey,
+            parentInstanceId    : response.parentInstanceId,
+            rootInstanceId      : response.rootInstanceId,
+            applicationScope    : response.applicationScope,
+            projectId           : response.projectId, // "eu10.tse-dev-eu10.davidformlinks",
+            projectVersion      : response.projectVersion, // "1.0.1",
+            startedBy           : response.startedBy, 
+            completedAt         : response.completedAt, // null or timestamp "2024-04-15T08:29:29.386Z" 
+            startedAt           : response.startedAt, // "2024-04-15T08:29:29.386Z"
+//            createdInDbAt       : sCreatedInDbAt,
+            updatedInDbAt       : sUpdatedInDbAt,
+            environmentId       : response.environmentId
+        }
+
+        jsonArray.push(wrappedJsonNormalized); 
+        let resultUpdateHeader = await UPSERT.into (WFHeaderNormDB, jsonArray)
+        if (bShowUpdatesInLog) { LOG.info("     UPSERT WFHeaderNormDB " + sWorkflowInstanceId + " to NORM DB: ", resultUpdateHeader) }
+
     } else {  // CREATE scenario
         sCreatedInDbAt = req.timestamp
         sUpdatedInDbAt = null    
@@ -1128,11 +1518,12 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
             rootWorkflowId  : sRootWorkflowId, //!!! Need main workfow id            
             orgRawResponse: JSON.stringify(response)
         }
-    
-        await UPSERT.into (WFHeaderRawDB, [wrappedJson])  // const resultCreate = 
-//        console.log(stringWithSpaces + "UPSERT WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultCreate)
-        //console.log("  ------> WF INSTANCE JSON.stringify(response).length: <------", JSON.stringify(response).length);
 
+        if (!bLoadRawFromHanaDb) {
+            const resultCreate = await UPSERT.into (WFHeaderRawDB, [wrappedJson])  // const resultCreate = 
+//            console.log(stringWithSpaces + "UPSERT WFHeaderRawDB " + sWorkflowInstanceId + " to Raw DB: ", resultCreate)
+        }
+        
         if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
             const aAPIWfHeaderChecksum = calcChecksum(response)
             const aHANADBWfHeaderJson = await loadWorkflowHeaderHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
@@ -1141,26 +1532,61 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
             // Compare checksums: SAP BPA API vs HANA DB 
             compareChecksums(nCurrentWFLevel,aAPIWfHeaderChecksum,aHANADBWfHeaderChecksum,true,sWorkflowHeaderSubject,sWorkflowInstanceId,"","","WFHEADER")            
         }
+
+        // --------------------------------------------------
+        // Store normalized entry in DB with CREATE timestamp
+        // --------------------------------------------------
+        let jsonArray = [];   
+
+        // Need to map fields individually to control no new fields are suddenly passed from BPA
+        let wrappedJsonNormalized = {
+            id                  : sWorkflowInstanceId,
+            definitionId        : sWorkflowDefinitionId,
+            definitionVersion   : response.definitionVersion,
+            subject             : response.subject,
+            status              : response.status,
+            businessKey         : response.businessKey,
+            parentInstanceId    : response.parentInstanceId,
+            rootInstanceId      : response.rootInstanceId,
+            applicationScope    : response.applicationScope,
+            projectId           : response.projectId, // "eu10.tse-dev-eu10.davidformlinks",
+            projectVersion      : response.projectVersion, // "1.0.1",
+            startedBy           : response.startedBy, 
+            completedAt         : response.completedAt, // null or timestamp "2024-04-15T08:29:29.386Z" 
+            startedAt           : response.startedAt, // "2024-04-15T08:29:29.386Z"
+            createdInDbAt       : sCreatedInDbAt,
+            updatedInDbAt       : sUpdatedInDbAt,
+            environmentId       : response.environmentId
+        }
+
+        jsonArray.push(wrappedJsonNormalized); 
+
+        let resultCreateHeader = await UPSERT.into (WFHeaderNormDB, jsonArray)
+        if (bShowUpdatesInLog) { LOG.info("     UPSERT WFHeaderNormDB " + sWorkflowInstanceId + " to NORM DB: ", resultCreateHeader) }
+//        console.log("     UPSERT WFHeaderNormDB " + sWorkflowInstanceId + " to NORM DB: ", await UPSERT.into (WFHeaderNormDB, jsonArray) )
+
     }
 
     nWFHeaderCount++
     nWFHeaderMassTotalCount++
 
-    // NEW 20240611 - Store attributes here from EXPAND
-    if (Object.keys(sWFAttributes).length === 0) {  // end condition, No tasks found
-//        console.log(stringWithSpaces + "-> NO ATTRIBUTES FOUND for Workflow: " + sWorkflowInstanceId)
-        return 
+    // ------------------------
+    // Storage of WF attributes
+    // ------------------------
+    if (Object.keys(sWFAttributes).length === 0) {  // end condition, No WF attributes found
+        return sWorkflowDefinitionId
     } 
 
-    const { WFAttributesRawDB } = cds.entities('bpamon.db') 
+    const { WFAttributesRawDB, WFAttributesNormDB } = cds.entities('bpamon.db') 
     let wrappedJsonAttributes = {
         workflow_id     : sWorkflowInstanceId,
         counter         : 0,
         orgRawResponse  : JSON.stringify(sWFAttributes)
     }
-//    console.log("response attributes: ", JSON.stringify(response.attributes)) 
-    await UPSERT.into (WFAttributesRawDB, [wrappedJsonAttributes])     // const resultAttributes = 
-//    console.log("     UPSERT WFAttributesRawDB " + sWorkflowInstanceId + " - " + " to Raw DB: ", resultAttributes)
+    if (!bLoadRawFromHanaDb) {
+        await UPSERT.into (WFAttributesRawDB, [wrappedJsonAttributes])     // const resultAttributes = 
+    //    console.log("     UPSERT WFAttributesRawDB " + sWorkflowInstanceId + " - " + " to Raw DB: ", resultAttributes)
+    }
 
     // compare WF attributes BPA API vs HANA DB
     if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
@@ -1171,45 +1597,86 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
         // Compare checksums: SAP BPA API vs HANA DB
         compareChecksums(nCurrentWFLevel,aAPIWfAttrChecksum,aHANADBWfAttrChecksum,true,"WF Attributes",sWorkflowInstanceId,"","","WFATTRIBUTES")
     }
+    
 
-    return 0
+    let sType = null; let sAreaCode = null; let sCreatedBy = null; let sBusinessKey = null; let sCompanyCode = null;
+    for (var index = 0; index < sWFAttributes.length; index++) {
+        if (sWFAttributes[index].id === "type") { sType = sWFAttributes[index].value }
+        if (sWFAttributes[index].id === "areacode") { sAreaCode = sWFAttributes[index].value }
+        if (sWFAttributes[index].id === "createdby") { sCreatedBy = sWFAttributes[index].value }
+        if (sWFAttributes[index].id === "businesskey") { sBusinessKey = sWFAttributes[index].value }
+        if (sWFAttributes[index].id === "companycode") { sCompanyCode = sWFAttributes[index].value }
+    }
+
+    wrappedWFAttributesJson = {
+        workflow_id : sWorkflowInstanceId,
+        type        : sType,
+        areaCode    : sAreaCode,
+        createdBy   : sCreatedBy,
+        businessKey : sBusinessKey,
+        companyCode : sCompanyCode
+    }
+    
+    let jsonArray = [];   
+    jsonArray.push(wrappedWFAttributesJson);
+    jsonArray[0].createdInDbAt = sCreatedInDbAt
+    jsonArray[0].updatedInDbAt = sUpdatedInDbAt
+
+    let resultUpdateAttributes = await UPSERT.into (WFAttributesNormDB, jsonArray)
+    if (bShowUpdatesInLog) { LOG.info("     UPSERT WFAttributesNormDB " + sWorkflowInstanceId + " to NORM DB: ", resultUpdateAttributes) }
+
+    return sWorkflowDefinitionId
+
 } 
 
-const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,bComparisonTest,nCurrentWFLevel) => {
+const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,bComparisonTest,nCurrentWFLevel,bLoadRawFromHanaDb,sWorkflowDefinitionId,bShowUpdatesInLog) => {
 
-    // ------ READ from LIVE API ------
-    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/context"
-    const response = await callGetBpaApi(req,bpa_api,sPath)
-//    console.log("transferWorkflowInstanceContextLiveToRawDB() - response from Live API: ", response)
+    const { WFContextRawDB, WFContextNormDB } = cds.entities('bpamon.db') 
+
+    let sHANADBWfContextJsonAsString = ""
+    let response = null
+    if (bLoadRawFromHanaDb) {  // 
+        response = await loadWorkflowAllContextHANADBJsonData(req,bpa_api,sWorkflowInstanceId) 
+        sHANADBWfContextJsonAsString = response
+        if (response.length === 0) { 
+            LOG.info("transferWorkflowInstanceContextLiveToRawDB - WF " + sWorkflowInstanceId + " not found in HANA DB. Skipping transfer.")
+            return 0
+        }
+    } else {
+        // ------ READ from LIVE API ------
+        let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/context"
+        response = await callGetBpaApi(req,bpa_api,sPath)
+
+        const nChunkSize = 5000
+        let remainingResponseLength = JSON.stringify(response).length
+        let splitResponse = JSON.stringify(response).match(/(.{1,5000})/g)
+    
+        let nCounter = 0;
+
+        while (remainingResponseLength > 0) {
+            // ------ WRITE TO DB ------   
+            let wrappedJson = {
+                workflow_id     : sWorkflowInstanceId,
+                counter         : nCounter,
+                orgRawResponse  : splitResponse[nCounter]     // JSON.stringify(response)
+            }
+            const result = await UPSERT.into (WFContextRawDB, [wrappedJson])  // const result =  
+    //        console.log("     UPSERT WFContextRawDB " + sWorkflowInstanceId + " - " + nCounter + " to Raw DB: ", result)
+            remainingResponseLength = remainingResponseLength - nChunkSize;
+            // if (remainingResponseLength > 0) { console.log("remainingResponseLength: ", remainingResponseLength) };     
+            
+            // assemble full WF context from HANA DB, before comparing WF Context BPA API vs HANA DB
+            if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
+                sHANADBWfContextJsonAsString = sHANADBWfContextJsonAsString + await loadWorkflowContextHANADBJsonData(req,bpa_api,sWorkflowInstanceId,nCounter)
+            }
+            nCounter++
+        }
+
+    }
 
     // Write length information
     //console.log("  ------> CONTEXT LOG JSON.stringify(response).length: <------", JSON.stringify(response).length);
 
-    const { WFContextRawDB } = cds.entities('bpamon.db') 
-    const nChunkSize = 5000
-    let remainingResponseLength = JSON.stringify(response).length
-    let splitResponse = JSON.stringify(response).match(/(.{1,5000})/g)
-
-    let nCounter = 0;
-    let sHANADBWfContextJsonAsString = ""
-    while (remainingResponseLength > 0) {
-        // ------ WRITE TO DB ------   
-        let wrappedJson = {
-            workflow_id     : sWorkflowInstanceId,
-            counter         : nCounter,
-            orgRawResponse  : splitResponse[nCounter]     // JSON.stringify(response)
-        }
-        const result = await UPSERT.into (WFContextRawDB, [wrappedJson])  // const result =  
-//        console.log("     UPSERT WFContextRawDB " + sWorkflowInstanceId + " - " + nCounter + " to Raw DB: ", result)
-        remainingResponseLength = remainingResponseLength - nChunkSize;
-        // if (remainingResponseLength > 0) { console.log("remainingResponseLength: ", remainingResponseLength) };     
-        
-        // assemble full WF context from HANA DB, before comparing WF Context BPA API vs HANA DB
-        if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
-            sHANADBWfContextJsonAsString = sHANADBWfContextJsonAsString + await loadWorkflowContextHANADBJsonData(req,bpa_api,sWorkflowInstanceId,nCounter)
-        }
-        nCounter++
-    }
 
     if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
         const aHANADBWfContextJson = JSON.parse(sHANADBWfContextJsonAsString)
@@ -1246,17 +1713,315 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
 
     }
 
+    // *** Map to table WFContextNormDB ***
+ 
+    let sStartEvent = response.startEvent
+    let sRulesType1 = null; let sRulesType2 = null; let sRulesType3 = null; 
+    let sBusinessKey = null;
+    let sDocumentDetailsType = null; let sDocumentDetailsCreatedBy = null; let sDocumentDetailsCreatedByUserType = null; let sDocumentDetailsDocumentId = null; 
+    let sDocumentDetailsAreaCode = null; let sDocumentDetailsAreaDescr = null; let sDocumentDetailsDate = null; 
+    let sRulesType1ApproverType = null; let sRulesType1Approver = null; let sRulesType2ApproverGroup1 = null; let sRulesType2ApproverGroup1Mail = null; 
+    let bRulesType3IceApproval = null;
+
+    if (typeof sStartEvent.processdetails !== "undefined") {
+        sBusinessKey = sStartEvent.processdetails.BusinessKey
+    }
+
+    if (typeof sStartEvent.rulestype1 !== "undefined") {
+        //sRulesType1 = sStartEvent.rulestype1 
+        sRulesType1ApproverType = sStartEvent.rulestype1.ApproverType  
+        sRulesType1Approver = sStartEvent.rulestype1.Approver
+    }
+    if (typeof sStartEvent.rulestype2 !== "undefined") {
+        //sRulesType2 = sStartEvent.rulestype2
+        sRulesType2ApproverGroup1 = sStartEvent.rulestype2.ApproverGroup1
+        sRulesType2ApproverGroup1Mail = sStartEvent.rulestype2.ApproverGroup1Mail
+    }
+    if (typeof sStartEvent.rulestype3 !== "undefined") {
+        //sRulesType3 = sStartEvent.rulestype3
+        bRulesType3IceApproval = sStartEvent.rulestype3.IceApproval
+    }
+
+    if (typeof sStartEvent.documentdetails !== "undefined") {
+        sDocumentDetailsType = sStartEvent.documentdetails.Type 
+        sDocumentDetailsCreatedBy  = sStartEvent.documentdetails.CreatedBy
+        sDocumentDetailsDocumentId = sStartEvent.documentdetails.DocumentId
+        sDocumentDetailsAreaCode = sStartEvent.documentdetails.AreaCode
+        sDocumentDetailsAreaDescr = sStartEvent.documentdetails.AreaDescr
+        sDocumentDetailsCreatedByUserType = sStartEvent.documentdetails.CreatedByUserType 
+        sDocumentDetailsDate = sStartEvent.documentdetails.Date
+    }
+
+    let wrappedWFContextJson = {
+        workflow_id                            : sWorkflowInstanceId,
+        se_processDetails_BusinessKey          : sBusinessKey,
+        se_rulesType1_ApproverType             : sRulesType1ApproverType,
+        se_rulesType1_Approver                 : sRulesType1Approver, 
+        se_rulesType2_ApproverGroup1           : sRulesType2ApproverGroup1,
+        se_rulesType2_ApproverGroup1Mail       : sRulesType2ApproverGroup1Mail,
+        se_rulesType3_IceApproval              : bRulesType3IceApproval,
+        se_documentDetails_Type                : sDocumentDetailsType,
+        se_documentDetails_CreatedBy           : sDocumentDetailsCreatedBy,
+        se_documentDetails_DocumentId          : sDocumentDetailsDocumentId,
+        se_documentDetails_AreaCode            : sDocumentDetailsAreaCode,
+        se_documentDetails_AreaDescr           : sDocumentDetailsAreaDescr,
+        se_documentDetails_CreatedByUserType   : sDocumentDetailsCreatedByUserType,
+        se_documentDetails_Date                : sDocumentDetailsDate
+    }
+
+    let sCreatedInDbAt = null; let sUpdatedInDbAt = null
+    sCreatedInDbAt = req.timestamp
+    sUpdatedInDbAt = null    
+
+    let jsonArray = [];   
+    jsonArray.push(wrappedWFContextJson);
+    jsonArray[0].createdInDbAt = sCreatedInDbAt
+    jsonArray[0].updatedInDbAt = sUpdatedInDbAt
+
+
+    let resultUpdateContext = await UPSERT.into (WFContextNormDB, jsonArray)
+    if (bShowUpdatesInLog) { LOG.info("     UPSERT WFContextNormDB " + sWorkflowInstanceId + " to NORM DB: ", resultUpdateContext) }
+
+    // *** Generic WF Context storage ***
+    let obj = response
+    //let obj = response.process_processUtilCommentListToListOfString_5 // FOR TESTING
+    let aWFGenContextArray = []
+    
+//    if (sWorkflowInstanceId === "9fd9de32-5b0e-11ef-8982-eeee0a823e9c") {  // FOR TESTING
+//    if (sWorkflowInstanceId === "3b690d27-60a7-11ef-8db5-eeee0a81b90b") {   // FOR TESTING
+        let nIterationLevel = 0
+
+        aWFGenContextArray = await iterateThrough(obj,false,null,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray,false,sWorkflowDefinitionId) // boolean bTask set to false
+        await deleteAndUpdateWFGenContextData(aWFGenContextArray,sWorkflowInstanceId)
+        //    }
+
+//    await removeSystemCommentEntries()
+
+// TROUBLESHOOTING CODE - BEGIN:
+/* for (let index = 0; index < aWFGenContextArray.length; index++) {
+    const element = aWFGenContextArray[index];
+//    console.log("WF GEN Context element: ", element)
+    console.log("UPSERT WFGenContextNormDB " + sWorkflowInstanceId + " to NORM DB: " , await UPSERT.into (WFGenContextNormDB, [element]))
+} */
+// TROUBLESHOOTING CODE - END
+
     return 0
 }
 
+const deleteAndUpdateWFGenContextData = async (aWFGenContextInputArray,sWorkflowInstanceId,bShowUpdatesInLog) => {
+    const { WFGenContextNormDB } = cds.entities('bpamon.db') 
 
-const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,bDetailedLog,bComparisonTest,nCurrentWFLevel) => {
-    // ------ READ from LIVE API ------
-    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/execution-logs"
-    const response = await callGetBpaApi(req,bpa_api,sPath)
-    //if (bDetailedLog === true) { console.log("     WF exe.log response: ", response); }
+    // delete all old WFGENCONTEXTNORMDB entries for workflow
+    const resultDelete =  await DELETE.from(WFGenContextNormDB) .where ({ workflow_id: sWorkflowInstanceId })    
+//    console.log("     DELETE WFGenContextNormDB " + sWorkflowInstanceId + " from NORM GEN DB: ", resultDelete)  
 
-//    const timestampStart = Date.now()
+    // write new WFGENCONTEXTNORMDB entries for workflow
+    const resultUpdateGenContext = await UPSERT.into (WFGenContextNormDB).entries(aWFGenContextInputArray)
+    if (bShowUpdatesInLog) { LOG.info("     UPSERT WFGenContextNormDB " + sWorkflowInstanceId + " to NORM DB: ") }
+
+}
+
+
+const isStringsArray = arr => arr.every(i => typeof i === "string")
+
+const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray,bTask,sWorkflowDefinitionId) => {
+
+    nIterationLevel++
+
+    Object.keys(obj).forEach(key => {
+
+        let oWFGenContextRow = {}
+        if (bTask) {
+            oWFGenContextRow = { task_id : null, ID : null, parent : null, entryType : null, name : null, value : null }
+            oWFGenContextRow.task_id = sWorkflowInstanceId
+        } else {
+            oWFGenContextRow = { workflow_id : null, ID : null, parent : null, entryType : null, name : null, value : null , workflowId : null }
+            oWFGenContextRow.workflow_id = sWorkflowInstanceId
+            oWFGenContextRow.workflowId = sWorkflowInstanceId   // transfer also to non-associated field
+        }
+        let sCurrentRowId = crypto.randomUUID()
+        oWFGenContextRow.ID = sCurrentRowId
+        oWFGenContextRow.parent = sParent
+        oWFGenContextRow.hierarchyLevel = nIterationLevel
+
+        let bCurrentObjectisArray = false
+
+//        console.log(" ")
+//        console.log("key: " + key + " obj[key]: " + obj[key] + " - incoming bParentObjectisArray: ", bParentObjectisArray)
+
+//        if (bParentObjectisArray) { // if parent object is an array, should we then push the array index key anyway to identify there are more rows?
+//            bCurrentObjectisArray = Array.isArray(obj[key])            
+//            // we skip the current item, so pass previous parent 
+//            aWFGenContextArray = iterateThrough(obj[key],bCurrentObjectisArray,sParent,sWorkflowInstanceId,aWFGenContextArray)
+//        } else {
+            if (typeof obj[key] === 'object') {  // object, navigate further down
+                bCurrentObjectisArray = Array.isArray(obj[key])
+//                console.log("NODE key: " + key + " obj[key]: " + obj[key]  + " - isArray?: " + bCurrentObjectisArray)
+
+                // *** Extract Task comments logic
+                extractTaskCommentsFromWFContext(sWorkflowDefinitionId,key,obj)
+
+                oWFGenContextRow.entryType = "NODE"
+                oWFGenContextRow.name = key
+                oWFGenContextRow.value = null
+                aWFGenContextArray.push(oWFGenContextRow)
+
+                // check if elements of array are all strings instead of json, then we should pass string and not drill down
+                if ((bCurrentObjectisArray) &&  (isStringsArray(obj[key]))) {
+//                    console.log("NODE - is current array only strings: " + isStringsArray(obj[key]))
+//                    if (isStringsArray(obj[key])) {
+                        // loop over strings in array and store them
+                        let array = obj[key]
+                        for (let index = 0; index < array.length; index++) {
+                            const element = array[index];
+//                            console.log("index: " + index + " element: " + element)
+
+//                            let oWFGenContextRow = { workflow_id : null, ID : null, parent : null, entryType : null, name : null, value : null }
+//                            oWFGenContextRow.workflow_id = sWorkflowInstanceId
+
+                            // TODO: check if workflow or task
+                            let oWFGenContextRow = {}
+                            if (bTask) {
+                                oWFGenContextRow = { task_id : null, ID : null, parent : null, entryType : null, name : null, value : null }
+                                oWFGenContextRow.task_id = sWorkflowInstanceId
+                            } else {
+                                oWFGenContextRow = { workflow_id : null, ID : null, parent : null, entryType : null, name : null, value : null, workflowId : null }
+                                oWFGenContextRow.workflow_id = sWorkflowInstanceId
+                                oWFGenContextRow.workflowId = sWorkflowInstanceId   // transfer also to non-associated field
+                            }
+
+                            oWFGenContextRow.ID = crypto.randomUUID()
+                            oWFGenContextRow.parent = sCurrentRowId
+
+                            oWFGenContextRow.entryType = "FIELD"
+                            oWFGenContextRow.name = index.toString()
+                            oWFGenContextRow.value = element
+                            aWFGenContextArray.push(oWFGenContextRow)                        
+                        }
+//                    } else {
+//                        aWFGenContextArray = iterateThrough(obj[key],bCurrentObjectisArray,oWFGenContextRow.ID,sWorkflowInstanceId,aWFGenContextArray,bTask)    
+//                    }
+                } else {
+                    aWFGenContextArray = iterateThrough(obj[key],bCurrentObjectisArray,oWFGenContextRow.ID,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray,bTask,sWorkflowDefinitionId)    
+                }
+
+            } else {  // NOT object. STOP navigating
+//                console.log("FIELD key: " + key + " : " + obj[key])
+                let sValue = ""
+                if (typeof obj[key] !== "string") { // FIELD value is not string
+                    sValue = obj[key].toString() 
+                } else {
+                    sValue = obj[key]
+                }
+                oWFGenContextRow.entryType = "FIELD"
+                oWFGenContextRow.name = key
+                oWFGenContextRow.value = sValue
+                aWFGenContextArray.push(oWFGenContextRow)
+            }        
+//        }
+
+    })
+
+    return aWFGenContextArray
+}
+
+const extractTaskCommentsFromWFContext = async (sWorkflowDefinitionId,key,obj) => {
+    
+    if (key.startsWith("process_processUtilAppendComment_")) {
+/*            console.log("AppendComment... NODE key: " + key + " obj[key]: " + obj[key])
+        console.log("extractTaskCommentsFromWFContext - sWorkflowDefinitionId: ", sWorkflowDefinitionId) */
+        let aCommentList = obj[key].commentlist
+
+        if (sWorkflowDefinitionId === "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicApproveType3") {  // change to WF definition id check
+            // store new comments array if it has more entries than previous
+            if (aCommentList.length > aTaskCommentsListType3.length) {
+                aTaskCommentsListType3 = aCommentList.slice()
+            } 
+        }
+
+        if (sWorkflowDefinitionId === "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicApproveType2") {  // change to WF definition id check
+            // store new comments array if it has more entries than previous
+            if (aCommentList.length > aTaskCommentsListType2.length) {
+                aTaskCommentsListType2 = aCommentList.slice()
+            } 
+        }
+
+        if (sWorkflowDefinitionId === "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicApproveType1") {  // change to WF definition id check
+            // store new comments array if it has more entries than previous
+            if (aCommentList.length > aTaskCommentsListType1.length) {
+                aTaskCommentsListType1 = aCommentList.slice()
+            } 
+        }
+
+        if (sWorkflowDefinitionId === "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicSubmitToApproval") {  // change to WF definition id check
+            // store new comments array if it has more entries than previous
+            if (aCommentList.length > aTaskCommentsListSubmitToApproval.length) {
+                aTaskCommentsListSubmitToApproval = aCommentList.slice()
+            } 
+        }
+
+    }    
+}
+
+const setTaskCommentListToUseBasedOnHighestContextType = async() => {
+/*    console.log("setTaskCommentList... aTaskCommentsListType3: ", aTaskCommentsListType3)
+    console.log("setTaskCommentList... aTaskCommentsListType2: ", aTaskCommentsListType2)
+    console.log("setTaskCommentList... aTaskCommentsListType1: ", aTaskCommentsListType1)  
+    console.log("setTaskCommentList... aTaskCommentsListSubmitToApproval: ", aTaskCommentsListSubmitToApproval)  */
+    
+    switch (nHighestContextTypeNr) {
+        case 3:
+            // TODO: If context type 3 is empty then take nr. 2
+            if (aTaskCommentsListType3.length > 0)  aFinalTaskCommentsList = aTaskCommentsListType3
+            else    aFinalTaskCommentsList = aTaskCommentsListType2
+            break;
+        case 2:
+            if (aTaskCommentsListType2.length > 0)  aFinalTaskCommentsList = aTaskCommentsListType2
+            else    aFinalTaskCommentsList = aTaskCommentsListType1
+            break;
+        case 1:
+            if (aTaskCommentsListType1.length > 0)  aFinalTaskCommentsList = aTaskCommentsListType1
+            else    aFinalTaskCommentsList = aTaskCommentsListSubmitToApproval            
+            break;
+        default:
+            // Will reach here if there are no type X approval tasks processed yet, but there could be applicant pre-approval tasks
+            if (aTaskCommentsListSubmitToApproval.length > 0) {
+//                console.log("nHighestContextTypeNr. 0 -> Nr. applicant tasks completed: ", aTaskCommentsListSubmitToApproval.length)
+                aFinalTaskCommentsList = aTaskCommentsListSubmitToApproval
+            } else {
+//                console.log("nHighestContextTypeNr. 0 -> NO completed tasks in the flow.")
+            }
+            break;
+    }    
+//    console.log("nHighestContextTypeNr.:", nHighestContextTypeNr)
+//    console.log("aFinalTaskCommentsList: ", aFinalTaskCommentsList)
+}
+
+
+const removeSystemCommentEntries = async() => {
+    // TODO: parse through array and check Comment prefix
+    for (let i = aFinalTaskCommentsList.length - 1; i >= 0; i--) {
+        if (aFinalTaskCommentsList[i].comment.startsWith("System:")) {
+            aFinalTaskCommentsList.splice(i, 1);
+        }
+    }   
+}
+
+
+const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,bDetailedLog,bComparisonTest,nCurrentWFLevel,bLoadRawFromHanaDb,bShowUpdatesInLog) => {
+
+    let response = null
+    if (bLoadRawFromHanaDb) {
+        response = await loadWorkflowAllExeLogsHANADBJsonData(req,bpa_api,sWorkflowInstanceId) 
+        if (response.length === 0) { 
+            LOG.info("transferWorkflowInstanceExecutionLogsLiveToRawDB - WF " + sWorkflowInstanceId + " not found in HANA DB. Skipping transfer.")
+            return 0
+        }
+    } else {
+        // ------ READ from LIVE API ------
+        let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/execution-logs"
+        response = await callGetBpaApi(req,bpa_api,sPath)
+    }
 
     // ------ WRITE TO DB ------     
     const { WFExecutionLogsRawDB } = cds.entities('bpamon.db') 
@@ -1269,45 +2034,80 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
             id              : sExecutionLogId,
             orgRawResponse  : JSON.stringify(response[i])   //response[i]
         }
-        await UPSERT.into (WFExecutionLogsRawDB, [wrappedJson])  // const result = 
-        nWFExecutionLogCount++
-
-        if (bDetailedLog === true) {
-//            console.log("     UPSERT WFExecutionLogsRawDB " + sWorkflowInstanceId + " - i - " + i + " to Raw DB: ", result)
-            //        console.log("  ------> EXECUTION LOG JSON.stringify(response[i]).length: <------", JSON.stringify(response[i]).length);            
+        if (!bLoadRawFromHanaDb) {
+            const resultRaw = await UPSERT.into (WFExecutionLogsRawDB, [wrappedJson])  // const result = 
+//            console.log("     UPSERT WFExecutionLogsRawDB " + sWorkflowInstanceId + " - i - " + i + " to Raw DB: ", resultRaw)
         }
+        nWFExecutionLogCount++ 
 
         // compare WF Execution Log BPA API vs HANA DB
         if (bComparisonTest) { // Before comparison of BPA API data with HANA DB data
             const aAPIWfExeLogChecksum = calcChecksumNoJson(JSON.stringify(response[i]))
 
-/*        if (sExecutionLogId.includes("153590")) {
-            console.log(" ")
-            console.log("ISSUE TEST LOG - BPA API WF exe log stringify response: ")
-            console.log( JSON.stringify(response[i]))
-        } */
             const bNoJson = true
             const aHANADBWfExeLogJson = await loadWorkflowExeLogHANADBJsonData(req,bpa_api,sWorkflowInstanceId,sExecutionLogId,bNoJson)
             if (aHANADBWfExeLogJson !== null) {
                 const aHANADBWfExeLogChecksum = calcChecksumNoJson(aHANADBWfExeLogJson)
 
-    /*            console.log(" ")
-                console.log("WF exe log response: ", response[i])
-                console.log("aHANADBWfExeLogJson : ", aHANADBWfExeLogJson)*/
-//                console.log("aAPIWfExeLogChecksum    : ", aAPIWfExeLogChecksum)
-//                console.log("aHANADBWfExeLogChecksum : ", aHANADBWfExeLogChecksum) 
-
                 // Compare checksums: SAP BPA API vs HANA DB
-    //            console.log("  ------ inner checksum test WF Execution Logs - i: " + i)
                 compareChecksums(nCurrentWFLevel,aAPIWfExeLogChecksum,aHANADBWfExeLogChecksum,true,"WF Exe. log",sWorkflowInstanceId,"",sExecutionLogId,"WFEXELOG")
             }
         }
 
         i++
     }
-//    const timestampEnd = Date.now()
-    //console.log(" ----------- UPSERT WFExecutionLogsRawDB -> TOTAL TIME: " + (timestampEnd-timestampStart) + " ms")
-    //console.log(" ")
+
+    // *** Store normalized data entry in DB
+    const { WFExecutionLogsNormDB } = cds.entities('bpamon.db') 
+    let k = 0;
+    let jsonArray = [];   
+    while (response[k]) {     
+
+            if ((typeof response[k].subflow !== "undefined")) {
+                response[k].subflowWorkflowInstanceId = response[k].subflow.workflowInstanceId
+                response[k].subflowWorkflowDefinitionId = response[k].subflow.workflowDefinitionId    
+                response[k].subflowBusinessKey = response[k].subflow.businessKey  
+                delete response[k].subflow
+            }
+            if ((typeof response[k].actionTask !== "undefined")) {
+                response[k].actionTaskActionIdentifier = response[k].actionTask.actionIdentifier
+                response[k].actionTaskDestination = response[k].actionTask.destination    
+                delete response[k].actionTask
+            }
+
+            //  error_message, error_errorCode, error_logId,
+            if ((typeof response[k].error !== "undefined")) {
+                response[k].errorMessage = response[k].error.message
+                response[k].errorCode = response[k].error.errorCode
+                response[k].errorLogId = response[k].error.logId 
+                delete response[k].error
+            }
+
+            if ((typeof response[k].ruleService !== "undefined")) {
+                response[k].ruleServiceId = response[k].ruleService.id
+                response[k].ruleServiceVersion = response[k].ruleService.version
+                delete response[k].ruleService
+            }
+
+            if ((typeof response[k].changes !== "undefined")) {
+                response[k].changes_update = response[k].changes.update
+                delete response[k].changes
+            }
+
+/*                    jsonArray.push(response[k]);
+                    jsonArray[0].workflow_id = sWorkflowInstanceId 
+                    const sResult = await UPSERT.into (WFExecutionLogsNormDB).entries(jsonArray)
+                    console.log("     UPSERT WFExecutionLogsNormDB " + sWorkflowInstanceId + " to Norm DB - result: ", sResult )
+*/                
+//        }
+        jsonArray.push(response[k]);
+        jsonArray[k].workflow_id = sWorkflowInstanceId 
+
+        k++;
+    }
+
+    const sResult = await UPSERT.into (WFExecutionLogsNormDB).entries(jsonArray)
+    if (bShowUpdatesInLog) { LOG.info("     UPSERT MANY WFExecutionLogsNormDB " + sWorkflowInstanceId + " to NORM DB. ") }
 
     return 0
 }
@@ -1319,7 +2119,6 @@ const transferTaskInstanceLiveToRawDB = async (req,bpa_api,sTaskInstanceId,bDeta
     // ------ READ from LIVE API ------
     let sPath = "/workflow/rest/v1/task-instances/" + sTaskInstanceId + "/"
     const response = await callGetBpaApi(req,bpa_api,sPath)
-//    console.log("transferTaskInstanceLiveToRawDB() - response from Live API: ", response)
 
     // ------ WRITE TO DB ------ 
     const { TSHeaderRawDB } = cds.entities('bpamon.db') 
@@ -1330,7 +2129,7 @@ const transferTaskInstanceLiveToRawDB = async (req,bpa_api,sTaskInstanceId,bDeta
     }
     const result = await UPSERT.into (TSHeaderRawDB, [wrappedJson])
     if (bDetailedLog === true) {
-        console.log("     UPSERT TSHeaderRawDB " + sTaskInstanceId + " to Raw DB: ", result)
+        LOG.info("     UPSERT TSHeaderRawDB " + sTaskInstanceId + " to Raw DB: ", result)
     }
     return 0
 } 
@@ -1339,7 +2138,6 @@ const transferTaskInstanceContextLiveToRawDB = async (req,bpa_api,sTaskInstanceI
     // ------ READ from LIVE API ------
     let sPath = "/workflow/rest/v1/task-instances/" + sTaskInstanceId + "/context"
     const response = await callGetBpaApi(req,bpa_api,sPath)
-//    console.log("transferTaskInstanceContextLiveToRawDB() - response from Live API: ", response)
 
     // ------ WRITE TO DB ------
     await cds.connect.to("customBpaMonitor")   
@@ -1351,7 +2149,7 @@ const transferTaskInstanceContextLiveToRawDB = async (req,bpa_api,sTaskInstanceI
     }
     const result = await UPSERT.into (TaskContextRawDB, [wrappedJson])
     if (bDetailedLog === true) {  
-        console.log("     UPSERT TaskContextRawDB " + sTaskInstanceId + " to Raw DB: ", result)
+        LOG.info("     UPSERT TaskContextRawDB " + sTaskInstanceId + " to Raw DB: ", result)
     }
     return 0
 } 
@@ -1360,10 +2158,9 @@ const transferTaskInstanceAttributesLiveToRawDB = async (req,bpa_api,sTaskInstan
     // ------ READ from LIVE API ------
     let sPath = "/workflow/rest/v1/task-instances/" + sTaskInstanceId + "/attributes"
     const response = await callGetBpaApi(req,bpa_api,sPath)
-//    console.log("transferTaskInstanceAttributesLiveToRawDB() - response from Live API: ", response)
 
     if (Object.keys(response).length === 0) {  // response empty, dont update anything
-        console.log("  EMPTY RESPONSE ! - transferTaskInstanceAttributesLiveToRawDB()")
+        LOG.info("  EMPTY RESPONSE ! - transferTaskInstanceAttributesLiveToRawDB()")
         return 
     } 
 
@@ -1377,102 +2174,11 @@ const transferTaskInstanceAttributesLiveToRawDB = async (req,bpa_api,sTaskInstan
     }
     const result = await UPSERT.into (TaskAttributesRawDB, [wrappedJson])
     if (bDetailedLog === true) {
-        console.log("     UPSERT TaskAttributesRawDB " + sTaskInstanceId + " to Raw DB: ", result)
+        LOG.info("     UPSERT TaskAttributesRawDB " + sTaskInstanceId + " to Raw DB: ", result)
     }
     return 0
 } 
 
-
-
-// ************ NORM TRANSFER METHODS ************
-
-// TODO: COMPLETE AND TEST THESE !!!
-
-const transferWorkflowInstanceLiveToNormDB = async (req,bpa_api,sWorkflowInstanceId) => {
-    // ------ READ from LIVE API ------
-    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/"
-    const response = await callGetBpaApi(req,bpa_api,sPath)
-    console.log("transferWorkflowInstanceLiveToNormDB() - response from Live API: ", response)
-
-    // ------ WRITE TO DB ------
-    await cds.connect.to("customBpaMonitor")   
-    const { WorkflowInstanceNormDB } = cds.entities('bpamon.db') 
-    console.log("     UPSERT WorkflowInstanceNormDB " + sWorkflowInstanceId + " to Raw DB: ", await UPSERT.into (WorkflowInstanceNormDB, [response]) )
-    return 0
-} 
-
-const transferWorkflowInstanceAttributesLiveToNormDB = async (req,bpa_api,sWorkflowInstanceId) => {
-    // ------ READ from LIVE API ------
-    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/attributes"
-    const response = await callGetBpaApi(req,bpa_api,sPath)    
-
-    // ------ WRITE TO DB ------
-    await cds.connect.to("customBpaMonitor")       
-    const { WorkflowAttributesNormDB } = cds.entities('bpamon.db') 
-
-    let i = 0;
-    while (response[i]) {
-        console.log(" response[i]: ",response[i])
-        let wrappedJson = {
-            workflow_id: sWorkflowInstanceId,
-            id: response[i].id,
-            label: response[i].label,
-            type: response[i].type,
-            value: response[i].value
-        }
-        console.log("     UPSERT WorkflowAttributesNormDB " + sWorkflowInstanceId + " : " + i + " to Raw DB: ", await UPSERT.into (WorkflowAttributesNormDB, [wrappedJson]) )
-        i++;
-    }
-    return 0
-}
-
-// TODO: ON HOLD for the moment, do this normalized exection logs later
-const transferWorkflowInstanceExecutionLogsLiveToNormDB = async (req,bpa_api,sWorkflowInstanceId) => {
-    // ------ READ from LIVE API ------
-    let sPath = "/workflow/rest/v1/workflow-instances/" + sWorkflowInstanceId + "/execution-logs"
-    const response = await callGetBpaApi(req,bpa_api,sPath)       
-
-    // ------ WRITE TO DB ------
-    await cds.connect.to("customBpaMonitor")       
-    const { WorkflowExecutionLogsNormDB } = cds.entities('bpamon.db') 
-
-//    var jsonArray = [];
-//    jsonArray.push({
-//        "workflow_id": sWorkflowInstanceId
-//    });    
-    let i = 0;
-    while (response[i]) {
-        console.log(" response[i]: ",response[i])
-        let jsonArray = [];
-        jsonArray.push(response[i]);
-        console.log("jsonArray: ", jsonArray)
-        jsonArray[i].workflow_id = sWorkflowInstanceId
-
-/*        let baseJson = `{
-            "workflow_id": "sWorkflowInstanceId"
-        }`;
-        console.log("typeof baseJson: ", typeof baseJson)
-        let oBaseJson = JSON.parse(baseJson)
-        console.log("typeof oBaseJson: ", typeof oBaseJson)
-        oBaseJson.push(response[0])  */
-
-        console.log("   ")
-        console.log(" ------------------ "); console.log(" i: ", i); console.log(" ------------------ "); 
-        console.log(jsonArray);  
-
-        //        console.log(JSON.stringify(oBaseJson));
-
-        // TODO: use UPSERT.entries for passing multiple records at once
-        console.log("     UPSERT WorkflowExecutionLogsNormDB " + sWorkflowInstanceId + " : " + i + " to Raw DB: ")
-        console.log(await UPSERT.into (WorkflowExecutionLogsNormDB, [jsonArray]) )
-
-        i++;
-    }
-
-    //console.log("     UPSERT WorkflowExecutionLog " + sWorkflowInstanceId + " to Raw DB: ", await UPSERT.into (WorkflowInstanceExecutionLogNormDB, [wrappedJson]) )
-    return 0
-
-}
 
 //*****************************************************************************************
 
@@ -1612,8 +2318,8 @@ const test = async (req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,b
 
 const calcChecksumSingleWorkflowObject = async (req,bpa_api,sBpaWorkflowId,sHanaDbWorkflowId) => {
 
-    console.log("***************************************")
-    console.log("****** Checksum calculation test ******")
+    LOG.info("***************************************")
+    LOG.info("****** Checksum calculation test ******")
 
     // Read WF object from BPA API
     const sPath = "/workflow/rest/v1/workflow-instances/" + sBpaWorkflowId
@@ -1621,15 +2327,15 @@ const calcChecksumSingleWorkflowObject = async (req,bpa_api,sBpaWorkflowId,sHana
 
     // Calculate checksum for WF object data form BPA API
     const nAPIWfHeaderChecksum = calcChecksum(response)
-    console.log("BPA API - Workflow ID: ", sBpaWorkflowId)
-    console.log("BPA API - Checksum: ", nAPIWfHeaderChecksum)
+    LOG.info("BPA API - Workflow ID: ", sBpaWorkflowId)
+    LOG.info("BPA API - Checksum: ", nAPIWfHeaderChecksum)
 
     // Read and calculate checksum for WF object in HANA DB
     const aHANADBWfHeaderJson = await loadWorkflowHeaderHANADBJsonData(req,bpa_api,sHanaDbWorkflowId)
     const nHANADBWfHeaderChecksum = calcChecksum(aHANADBWfHeaderJson)
-    console.log("HANA DB - Workflow ID: ", sHanaDbWorkflowId)
-    console.log("HANA DB - Checksum: ", nHANADBWfHeaderChecksum)
-    console.log("***************************************")
+    LOG.info("HANA DB - Workflow ID: ", sHanaDbWorkflowId)
+    LOG.info("HANA DB - Checksum: ", nHANADBWfHeaderChecksum)
+    LOG.info("***************************************")
 
 }
 
@@ -1639,7 +2345,6 @@ const calcChecksumSingleWorkflowObject = async (req,bpa_api,sBpaWorkflowId,sHana
 
 module.exports = cds.service.impl(async function() {
     const bpa_api = await cds.connect.to("API_BPA_WORKFLOW")
-//    console.log("BPA API uri: ",uri);
 
     // *****************   READ LIVE DATA FROM BPA API  *****************
 
@@ -1681,6 +2386,12 @@ module.exports = cds.service.impl(async function() {
         return await getTaskInstanceAttributesRawLive(req,bpa_api,"f369258b-0ead-11ef-a499-eeee0a9946ac")
     });
 
+    // *****************   VIRTUAL Task Header entity **************
+    this.on('READ', 'TaskHeaderVirtualNorm', async req => {
+        return await getTaskHeaderVirtualNorm(req)
+    });    
+
+
     // *****************   TRANSFER METHODS TO RAW DB  *****************
 
     // --- WORKFLOW
@@ -1689,12 +2400,17 @@ module.exports = cds.service.impl(async function() {
         let sRootWorkflowId = req.data.rootWorkflowId
         await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sBpaWorkflowId,sRootWorkflowId,"",false,false)   
         const sOutput = "Workflow object " + sBpaWorkflowId + " read from BPA and stored in HANA DB" 
-        console.log(sOutput)
+        LOG.info(sOutput)
         return sOutput
     });
 
     this.on('transferWorkflowInstanceContextLiveToRawDB', async(req)=>{
-        return await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,"f132e47b-0ead-11ef-a499-eeee0a9946ac")
+
+        let sSubWorkflowId = req.data.subWorkflowId
+
+        return await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sSubWorkflowId)
+
+//        fe42d9da-b3ae-11ef-a816-eeee0a863410
     });
     
     this.on('transferWorkflowInstanceAttributesLiveToRawDB', async(req)=>{
@@ -1727,42 +2443,65 @@ module.exports = cds.service.impl(async function() {
 
     // *****************   NORMALIZED METHODS TO NORMALIZED DB   *****************
 
-    this.on('transferWorkflowInstanceAttributesLiveToNormDB', async(req)=>{
+    this.on('transferWorkflowHeaderLiveToNormDB', async(req)=>{
+        let sMainWorkflowId = req.data.mainWorkflowId
+        return await transferWorkflowHeaderLiveToNormDB(req,bpa_api,sMainWorkflowId)
+    });
+
+    this.on('transferWorkflowAttributesLiveToNormDB', async(req)=>{
         // har flere rækker med attributes
-        return await transferWorkflowInstanceAttributesLiveToNormDB(req,bpa_api,"9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6")
+        let sMainWorkflowId = req.data.mainWorkflowId        
+        return await transferWorkflowAttributesLiveToNormDB(req,bpa_api,sMainWorkflowId)
     });
 
     this.on('transferWorkflowExecutionLogsLiveToNormDB', async(req)=>{
-        return await transferWorkflowInstanceExecutionLogsLiveToNormDB(req,bpa_api,"9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6")
+        let sMainWorkflowId = req.data.mainWorkflowId
+        return await transferWorkflowExecutionLogsLiveToNormDB(req,bpa_api,sMainWorkflowId)
     });
 
+    this.on('transferTaskHeaderLiveToNormDB', async(req)=>{
+        let sTaskInstanceId = req.data.taskInstanceId
+        return await transferTaskHeaderLiveToNormDB(req,bpa_api,sTaskInstanceId)
+    });
+
+
+    // ********************************************************************************************
     // ********************************************************************************************
     // *****************   MAIN LOAD METHODS   *****************
 
     // INITIAL LOAD - WF one by one with traversal through child objects
     this.on('initLoadBPALogDataForDateRange', async(req) => {
         let bDetailedLog = false //req.data.detailedLog  - Deactivated for now
+        let bShowUpdatesInLog = false
+        if (req.data.showUpdatesInLog) { bShowUpdatesInLog = true }
+
         let sStartDate = req.data.startDate
         let sEndDate = req.data.endDate 
+        let sWFLevelLimitText = ""; let sMaxRetryValue = "";
 
         let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
         if (nIncludeWFlevels === null) {
-            console.log("initLoadBPALogDataForDateRange - WF level limit not passed in API. Setting to default 3.")
+            //console.log("initLoadBPALogDataForDateRange - WF level limit not passed in API. Setting to default 3.")
+            sWFLevelLimitText = "WF level limit not passed. Using default 3."
             nIncludeWFlevels = 3
         } else {
-            console.log("initLoadBPALogDataForDateRange - WF level limit set to value from API call: ", nIncludeWFlevels)
+            //console.log("initLoadBPALogDataForDateRange - WF level limit set to value from API call: ", nIncludeWFlevels)
+            sWFLevelLimitText = "WF level limit set to value from API call: " + nIncludeWFlevels
         }
 
         let nMaxRetryValue = req.data.maxRetryValue
         if (nMaxRetryValue === null) {
-            console.log("initLoadBPALogDataForDateRange - max retry value not passed in API. Setting to default 5.")
+            //console.log("initLoadBPALogDataForDateRange - max retry value not passed in API. Setting to default 5.")
+            sMaxRetryValue = "Max retry value not passed. Using default 5."            
             nMaxRetryValue = 5
         } else {
-            console.log("initLoadBPALogDataForDateRange - max retry value set to value from API call: ", nMaxRetryValue)
+            //console.log("initLoadBPALogDataForDateRange - max retry value set to value from API call: ", nMaxRetryValue)
+            sMaxRetryValue = "Max retry value set to value from API call: " + nMaxRetryValue               
         }
         await setMaxRetryValue(nMaxRetryValue)
+        LOG.info("initLoadBPALogDataForDateRange - " + sWFLevelLimitText + " - " + sMaxRetryValue)
 
-        initLoadBPALogDataForDateRange(req,bpa_api,sStartDate,sEndDate,bDetailedLog,nIncludeWFlevels)
+        initLoadBPALogDataForDateRange(req,bpa_api,sStartDate,sEndDate,bDetailedLog,nIncludeWFlevels,bShowUpdatesInLog)
         return "Initial Load process for extraction of BPA logs started"
     }); 
 
@@ -1773,18 +2512,18 @@ module.exports = cds.service.impl(async function() {
 
         let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
         if (nIncludeWFlevels === null) {
-            console.log("deltaLoadBPALogData - WF level limit not passed in API. Setting to default 3.")
+            LOG.info("deltaLoadBPALogData - WF level limit not passed in API. Setting to default 3.")
             nIncludeWFlevels = 3
         } else {
-            console.log("deltaLoadBPALogData - WF level limit set to value from API call: ", nIncludeWFlevels)
+            LOG.info("deltaLoadBPALogData - WF level limit set to value from API call: ", nIncludeWFlevels)
         }
 
         let nMaxRetryValue = req.data.maxRetryValue
         if (nMaxRetryValue === null) {
-            console.log("deltaLoadBPALogData - max retry value not passed in API. Setting to default 5.")
+            LOG.info("deltaLoadBPALogData - max retry value not passed in API. Setting to default 5.")
             nMaxRetryValue = 5
         } else {
-            console.log("deltaLoadBPALogData - max retry value set to value from API call: ", nMaxRetryValue)
+            LOG.info("deltaLoadBPALogData - max retry value set to value from API call: ", nMaxRetryValue)
         }
         await setMaxRetryValue(nMaxRetryValue)
 
@@ -1792,52 +2531,111 @@ module.exports = cds.service.impl(async function() {
         return "Delta process for extraction of BPA logs started"
     });
 
-
     this.on('deltaLoadSingleWorkflow', async(req) => {
+
+        // TODO: REMOVE
+/*        const { headers: h } = req
+        const id = h['x-correlation-id'] || h['x-correlationid']
+          || h['x-request-id'] || h['x-vcap-request-id']
+          || uuid()
+        if (!cds.context) cds.context = { id }
+        req.headers['x-correlation-id'] = cds.context.id
+*/
+//console.log(id + " ---> is the correlation id ")
+//LOG.info("this statement is LOG command without message ... ")
+
+        let bShowUpdatesInLog = false
+        if (req.data.showUpdatesInLog) { bShowUpdatesInLog = true }
+
         let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
+        let sWFLevelLimitText = ""; let sMaxRetryValue = "";
+
         if (nIncludeWFlevels === null) {
-            console.log("deltaLoadSingleWorkflow - WF level limit not passed in API. Setting to default 3.")
+            //console.log("deltaLoadSingleWorkflow - WF level limit not passed in API. Setting to default 3.")
+            sWFLevelLimitText = "WF level limit not passed. Using default 3."
             nIncludeWFlevels = 3
         } else {
-            console.log("deltaLoadSingleWorkflow - WF level limit set to value from API call: ", nIncludeWFlevels)
+            //console.log("deltaLoadSingleWorkflow - WF level limit set to value from API call: ", nIncludeWFlevels)
+            sWFLevelLimitText = "WF level limit set to value from API call: " + nIncludeWFlevels
         }
 
         let nMaxRetryValue = req.data.maxRetryValue
         if (nMaxRetryValue === null) {
-            console.log("deltaLoadSingleWorkflow - max retry value not passed in API. Setting to default 5.")
+            //console.log("deltaLoadSingleWorkflow - max retry value not passed in API. Setting to default 5.")
+            sMaxRetryValue = "Max retry value not passed. Using default 5."
             nMaxRetryValue = 5
         } else {
-            console.log("deltaLoadSingleWorkflow - max retry value set to value from API call: ", nMaxRetryValue)
+            //console.log("deltaLoadSingleWorkflow - max retry value set to value from API call: ", nMaxRetryValue)
+            sMaxRetryValue = "Max retry value set to value from API call: " + nMaxRetryValue           
         }
         await setMaxRetryValue(nMaxRetryValue)
+        LOG.info("deltaLoadSingleWorkflow - " + sWFLevelLimitText + " - " + sMaxRetryValue)
 
         let sSubWorkflowId = req.data.subWorkflowId
 //        const result = await deltaLoadSingleWorkflow(req,bpa_api,sSubWorkflowId,nIncludeWFlevels)
 //        console.log(result)
 //        return result
-        deltaLoadSingleWorkflow(req,bpa_api,sSubWorkflowId,nIncludeWFlevels)                
+        deltaLoadSingleWorkflow(req,bpa_api,sSubWorkflowId,nIncludeWFlevels,bShowUpdatesInLog)                
         return "Delta process for single workflow started. Input sub WF: " + sSubWorkflowId + ". API: deltaLoadSingleWorkflow"
 //        return "deltaLoadSingleWorkflow - Success! Root WF " + sMainWorkflowId + " hierarchy transferred for input WF: " + sSubWorkflowId
 
 
     });
 
+
     this.on('deltaLoadStoppedAndResumedWFs', async(req) => {
 
         let nMaxRetryValue = req.data.maxRetryValue
         if (nMaxRetryValue === null) {
-            console.log("deltaLoadStoppedAndResumedWFs - max retry value not passed in API. Setting to default 5.")
+            LOG.info("deltaLoadStoppedAndResumedWFs - max retry value not passed in API. Setting to default 5.")
             nMaxRetryValue = 5
         } else {
-            console.log("deltaLoadStoppedAndResumedWFs - max retry value set to value from API call: ", nMaxRetryValue)
+            LOG.info("deltaLoadStoppedAndResumedWFs - max retry value set to value from API call: ", nMaxRetryValue)
         }
         await setMaxRetryValue(nMaxRetryValue)
 
         deltaLoadStoppedAndResumedWFs(req,bpa_api)
         return "Delta process for STOPPED/RESUMED workflows started"
     });
-    
 
+
+    // ********************************************************************************************
+    // ********************************************************************************************
+    // *** HANA DB RAW TO HANA DB NORM mapping
+
+    // INITIAL LOAD - WF one by one with traversal through child objects
+    this.on('initLoadRawLogsFromHanaDbToNormForDateRange', async(req) => {
+        let bDetailedLog = false //req.data.detailedLog  - Deactivated for now
+        let sStartDate = req.data.startDate
+        let sEndDate = req.data.endDate 
+
+        let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
+        if (nIncludeWFlevels === null) {
+            LOG.info("initLoadRawLogsFromHanaDbToNormForDateRange - WF level limit not passed in API. Setting to default 3.")
+            nIncludeWFlevels = 3
+        } else {
+            LOG.info("initLoadRawLogsFromHanaDbToNormForDateRange - WF level limit set to value from API call: ", nIncludeWFlevels)
+        }
+
+        let nMaxRetryValue = req.data.maxRetryValue
+        if (nMaxRetryValue === null) {
+            LOG.info("initLoadRawLogsFromHanaDbToNormForDateRange - max retry value not passed in API. Setting to default 5.")
+            nMaxRetryValue = 5
+        } else {
+            LOG.info("initLoadRawLogsFromHanaDbToNormForDateRange - max retry value set to value from API call: ", nMaxRetryValue)
+        }
+        await setMaxRetryValue(nMaxRetryValue)
+
+        initLoadRawLogsFromHanaDbToNormForDateRange(req,bpa_api,sStartDate,sEndDate,bDetailedLog,nIncludeWFlevels)
+        return "Initial Load process for mapping RAW HANA DB logs into NORM tables started"
+    }); 
+
+    this.on('transferSingleWfHanaDbRawToNorm', async(req) => {
+        let sHanaDbWorkflowId = req.data.hanaDbWorkflowId
+        LOG.info("transferSingleWfHanaDbRawToNorm started for WF id: ", sHanaDbWorkflowId)
+        transferSingleWfHanaDbRawToNorm(req,bpa_api,sHanaDbWorkflowId)
+
+    });
 
     // ********************************************************************************************
     // ************ UNIT TEST - TEST CASES ***************
@@ -1857,18 +2655,18 @@ module.exports = cds.service.impl(async function() {
 
         let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
         if (nIncludeWFlevels === null) {
-            console.log("initLoadBPALogDataSingleMainWorkflowTest - WF level limit not passed in API. Setting to default 3.")
+            LOG.info("initLoadBPALogDataSingleMainWorkflowTest - WF level limit not passed in API. Setting to default 3.")
             nIncludeWFlevels = 3
         } else {
-            console.log("initLoadBPALogDataSingleMainWorkflowTest - WF level limit set to value from API call: ", nIncludeWFlevels)
+            LOG.info("initLoadBPALogDataSingleMainWorkflowTest - WF level limit set to value from API call: ", nIncludeWFlevels)
         }
 
         let nMaxRetryValue = req.data.maxRetryValue
         if (nMaxRetryValue === null) {
-            console.log("initLoadBPALogDataSingleMainWorkflowTest - max retry value not passed in API. Setting to default 5.")
+            LOG.info("initLoadBPALogDataSingleMainWorkflowTest - max retry value not passed in API. Setting to default 5.")
             nMaxRetryValue = 5
         } else {
-            console.log("initLoadBPALogDataSingleMainWorkflowTest - max retry value set to value from API call: ", nMaxRetryValue)
+            LOG.info("initLoadBPALogDataSingleMainWorkflowTest - max retry value set to value from API call: ", nMaxRetryValue)
         }
         await setMaxRetryValue(nMaxRetryValue)
 
@@ -1887,8 +2685,6 @@ module.exports = cds.service.impl(async function() {
         initLoadBPALogDataForDateRangeWithTest(req,bpa_api,sStartDate,sEndDate,bDetailedLog)
     });
     // *********************************************************
-
-
 
 
     this.on('deltaLoadBPALogDataForDateRange', async(req) => {
@@ -1924,36 +2720,28 @@ module.exports = cds.service.impl(async function() {
         let bRestrictWorkflowLevel = req.data.restrictWorkflowLevel
         let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
 
-        // TODO: remove await again, so client does not need to wait 30+ min.
         transferMainWorkflowsForDateRange(req,bpa_api,sStartDate,sEndDate,bExcludeCompletedCancelled,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) 
     });
 
     this.on('transferWorkflowInstanceAllArtifacts', async(req) => {
-//        transferWorkflowInstanceAllArtifacts(req,bpa_api,"9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6")
-//        transferWorkflowInstanceAllArtifacts(req,bpa_api,"f132e47b-0ead-11ef-a499-eeee0a9946ac") // sub WF type 2 approval
-//        transferWorkflowInstanceAllArtifacts(req,bpa_api,"eb47d866-0ead-11ef-9664-eeee0a86b688") // MAIN WF, "businessKey": "SD_0062680857"
-       // transferWorkflowInstanceAllArtifacts(req,bpa_api,"3436ed67-1e01-11ef-87e7-eeee0a8767af") // MAIN WF, Kaspers BIG approval flow "businessKey": "SD_0062875376"
-
        let sMainWorkflowId = req.data.mainWorkflowId
        let bRestrictWorkflowLevel = req.data.restrictWorkflowLevel
        let bDetailedLog = req.data.detailedLog
        let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
 
-       console.log("-----------------------------------------------------------------------------------------")
-       console.log(" MAIN START - detailedLog: ", bDetailedLog)
-       console.log(" MAIN START - bRestrictWorkflowLevel: ", bRestrictWorkflowLevel)
-       console.log(" MAIN START - include Workflow levels: ", nIncludeWFlevels)
+       LOG.info("-----------------------------------------------------------------------------------------")
+       LOG.info(" MAIN START - detailedLog: ", bDetailedLog)
+       LOG.info(" MAIN START - bRestrictWorkflowLevel: ", bRestrictWorkflowLevel)
+       LOG.info(" MAIN START - include Workflow levels: ", nIncludeWFlevels)
 
-       console.log("ACTION HANDLER - transferWorkflowInstanceAllArtifacts(), sMainWorkflowId: ", sMainWorkflowId);
+       LOG.info("ACTION HANDLER - transferWorkflowInstanceAllArtifacts(), sMainWorkflowId: ", sMainWorkflowId);
        transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels) // MAIN WF, Kaspers BIG approval flow "businessKey": "SD_0062875376"
     });
 
 
     // *** Helper methods ***
     this.on('recursiveFindAndTransferWFChildren', async(req)=>{
-        recursiveFindAndTransferWFChildren(req,bpa_api,"9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6",0)
-//        recursiveFindAndTransferWFChildren(req,bpa_api,"9c657538-fbf8-11ee-a9ad-eeee0a85e4e6")
-        
+        recursiveFindAndTransferWFChildren(req,bpa_api,"9b10e18c-fbf8-11ee-a9ad-eeee0a85e4e6",0)     
     });
 
     this.on('transferTasksForWorklowInstance', async(req)=>{
@@ -1961,10 +2749,37 @@ module.exports = cds.service.impl(async function() {
     });
     
 
-
-
     // TODO: MOVE THIS to a test code file !!!
     // ****************** MISC TESTS ****************
+
+    this.on('userInfo', req => {
+        const user = {
+            id : req.user.id,
+            tenant : req.tenant,
+            _roles: req.user._roles,
+            attr : req.user.attr
+        }
+
+        console.log("user info: ", user)
+        return user;
+    });
+
+    // TODO: customUserInfo
+    this.on('READ','CustomUserInfo', req => {
+        const user = {
+            id : req.user.id,
+            tenant : req.tenant,
+            _roles: req.user._roles,
+            attr : req.user.attr
+        }
+
+        console.log("CustomUserInfo entity: ", user)
+        console.log("CustomUserInfo entity req.user: ", req.user)
+        return req.user;
+//        return user;
+    });
+
+
     this.on('testExecutionLogChecksum', async(req)=>{
         let sMainWorkflowId = "" // req.data.mainWorkflowId
         let bDetailedLog = false /// req.data.detailedLog - deactivated for now
@@ -2007,9 +2822,6 @@ module.exports = cds.service.impl(async function() {
 
         test(req,bpa_api,sStartDate,sEndDate,bTransferToDB,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels)
     });
-
-
-
 
 
     this.on('testAsyncSelectWithPromise', async(req)=>{
