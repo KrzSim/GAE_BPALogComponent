@@ -169,16 +169,16 @@ const loadWorkflowExeLogHANADBJsonData = async (req,bpa_api,sWorkflowInstanceId,
         oJsonOutput = JSON.parse(sOutput)        
 
     } catch (error) {
-        LOG.info(" ")
-        LOG.info("  * BEFORE JSON.parse: ")
-        LOG.info(sOutput)
+        LOG.error(" ")
+        LOG.error("  * BEFORE JSON.parse: ")
+        LOG.error(sOutput)
 
-        LOG.info("  * ERROR creating JSON object for EXECUTION LOG checksum test in loadWorkflowExeLogHANADBJsonData() !!! ")
-        LOG.info("  * FOR Workflow id: " + sWorkflowInstanceId + " , Execution log id: " + sWFExecutionLogId)
-        LOG.info("  * system error dump: ", error)
-        LOG.info("  * -> Setting oJsonOutput to null and SKIPPING this single execution log check");
-        LOG.info("  * CONTINUING PROCESS...")
-        LOG.info("-------------------------------------------------------------------------")
+        LOG.error("  * ERROR creating JSON object for EXECUTION LOG checksum test in loadWorkflowExeLogHANADBJsonData() !!! ")
+        LOG.error("  * FOR Workflow id: " + sWorkflowInstanceId + " , Execution log id: " + sWFExecutionLogId)
+        LOG.error("  * system error dump: ", error)
+        LOG.error("  * -> Setting oJsonOutput to null and SKIPPING this single execution log check");
+        LOG.error("  * CONTINUING PROCESS...")
+        LOG.error("-------------------------------------------------------------------------")
         oJsonOutput = null
     }
     return oJsonOutput
@@ -1413,10 +1413,16 @@ const deleteAndUpdateTSGenContextData = async (aTSGenContextInputArray,sTaskInst
     const resultDelete =  await DELETE.from(TSGenContextNormDB) .where ({ task_id: sTaskInstanceId })    
 //    console.log("     DELETE TSGenContextNormDB " + sTaskInstanceId + " from NORM GEN DB: ", resultDelete)  
 
-    // write new TSGENCONTEXTNORMDB entries for workflow
-    const resultWrite = await UPSERT.into (TSGenContextNormDB).entries(aTSGenContextInputArray)
-    if (bShowUpdatesInLog) { LOG.info("     UPSERT TSGenContextNormDB " + sTaskInstanceId + " to NORM GEN DB.", resultWrite) }  
-    //console.log("     UPSERT TSGenContextNormDB " + sTaskInstanceId + " to NORM GEN DB.") // REMOVED output of resultWrite as it is displayed as array when deployed to BTP   
+    // **** Added TRY catch - BEGIN: DAK20250204
+    try {
+        // write new TSGENCONTEXTNORMDB entries for workflow
+        const resultWrite = await UPSERT.into (TSGenContextNormDB).entries(aTSGenContextInputArray)
+        if (bShowUpdatesInLog) { LOG.info("     UPSERT TSGenContextNormDB " + sTaskInstanceId + " to NORM GEN DB.", resultWrite) }  
+        //console.log("     UPSERT TSGenContextNormDB " + sTaskInstanceId + " to NORM GEN DB.") // REMOVED output of resultWrite as it is displayed as array when deployed to BTP   
+    } catch (e) {
+        LOG.error("ERROR at UPSERT TSGenContextNormDB TS ID: " + sTaskInstanceId + " - " + e)
+    }
+    // **** Added TRY catch - END: DAK20250204
 
 }
 
@@ -1826,15 +1832,14 @@ const deleteAndUpdateWFGenContextData = async (aWFGenContextInputArray,sWorkflow
 
     // write new WFGENCONTEXTNORMDB entries for workflow
 
-// **** Added TRY catch - BEGIN: DAK20250204
-try {
-    const resultUpdateGenContext = await UPSERT.into (WFGenContextNormDB).entries(aWFGenContextInputArray)
-    if (bShowUpdatesInLog) { LOG.info("     UPSERT WFGenContextNormDB " + sWorkflowInstanceId + " to NORM DB: ") }
-} catch (e) {
-    LOG.info("ERROR at UPSERT WFGenContextNormDB WF ID: " + sWorkflowInstanceId + " - Error: " + e)
-}
-// **** Added TRY catch - END: DAK20250204
-
+    // **** Added TRY catch - BEGIN: DAK20250204
+    try {
+        const resultUpdateGenContext = await UPSERT.into (WFGenContextNormDB).entries(aWFGenContextInputArray)
+        if (bShowUpdatesInLog) { LOG.info("     UPSERT WFGenContextNormDB " + sWorkflowInstanceId + " to NORM DB: ") }
+    } catch (e) {
+        LOG.error("ERROR at UPSERT WFGenContextNormDB WF ID: " + sWorkflowInstanceId + " - " + e)
+    }
+    // **** Added TRY catch - END: DAK20250204
 
 }
 
