@@ -1354,7 +1354,9 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
                 }
             }  
 
-            wrappedJson = {
+
+            // BEGIN: REMOVE writing to TSCONTEXTNORMDB as we now use TSGENCONTEXTNORMDB 
+/*            wrappedJson = {
                     task_id: sTaskInstanceId,
                     prevApprComment_approver:   responseContext.previousApproverComments[0].approver,
                     prevApprComment_comment:    responseContext.previousApproverComments[0].comment,
@@ -1365,11 +1367,13 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
                     document_ID:                responseContext.document[0].documentID,
                     document_type:              responseContext.document[0]._type,
                     openDocumentSAPWebGUILink:  responseContext.openDocumentSAPWebGUILink.link
-            }
+            } */
 
-            let result = await UPSERT.into (TSContextNormDB, wrappedJson) 
-            if (bShowUpdatesInLog) { LOG.info("     UPSERT TSContextNormDB " + sTaskInstanceId + " to NORM DB: ", result) }  
+//            let result = await UPSERT.into (TSContextNormDB, wrappedJson) 
+//            if (bShowUpdatesInLog) { LOG.info("     UPSERT TSContextNormDB " + sTaskInstanceId + " to NORM DB: ", result) }  
 //            console.log("     UPSERT TSContextNormDB " + sTaskInstanceId + " to NORM DB: ", await UPSERT.into (TSContextNormDB, wrappedJson) )
+
+            // END: REMOVE writing to TSCONTEXTNORMDB as we now use TSGENCONTEXTNORMDB 
 
             // *** TASK GENERIC CONTEXT - NORMALIZED ***
             let objContext = responseContext
@@ -1821,8 +1825,16 @@ const deleteAndUpdateWFGenContextData = async (aWFGenContextInputArray,sWorkflow
 //    console.log("     DELETE WFGenContextNormDB " + sWorkflowInstanceId + " from NORM GEN DB: ", resultDelete)  
 
     // write new WFGENCONTEXTNORMDB entries for workflow
+
+// **** Added TRY catch - BEGIN: DAK20250204
+try {
     const resultUpdateGenContext = await UPSERT.into (WFGenContextNormDB).entries(aWFGenContextInputArray)
     if (bShowUpdatesInLog) { LOG.info("     UPSERT WFGenContextNormDB " + sWorkflowInstanceId + " to NORM DB: ") }
+} catch (e) {
+    LOG.info("ERROR at UPSERT WFGenContextNormDB WF ID: " + sWorkflowInstanceId + " - Error: " + e)
+}
+// **** Added TRY catch - END: DAK20250204
+
 
 }
 
