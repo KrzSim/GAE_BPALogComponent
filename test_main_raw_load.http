@@ -6,11 +6,31 @@
 # ** DELTA LOAD - RECURRING:  Use deltaLoadBPALogData
 
 
-### DELTA LOAD - USE THIS!!! - EXTERNAL - TIME RANGE CALCULATED INTERNALLY - FIND HANA DB OPEN WFs + TRANSFER
+### OLD DELTA LOAD - - EXTERNAL - TIME RANGE CALCULATED INTERNALLY - FIND HANA DB OPEN WFs + TRANSFER
 POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadBPALogData
 Content-Type: application/json
 
 {
+}
+
+### NEW SINGLE WF DELTA LOAD - Update single workflow from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId" : "08ce7b3b-e2cc-11ef-9079-eeee0a9a62a1",
+    "numberOfWorkflowLevels": 4
+}
+
+### MISSING LEVEL 3 TROUBLESHOOTING - INITIAL LOAD - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240807081800",
+  "endDate"   : "20240807081859",
+  "numberOfWorkflowLevels": 3,
+  "showUpdatesInLog" : false
 }
 
 

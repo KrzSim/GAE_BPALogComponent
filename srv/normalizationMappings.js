@@ -1,5 +1,9 @@
 const res = require('express/lib/response');
 const { callGetBpaApi } = require('./helper');
+const { log } = require('@sap/cds');
+//const { Logger } = require('@cap-js/cds-types/apis/log');
+const LOG = cds.log('bpamoncap'); // use custom logger
+
 
 // ************ NORMALIZATION MAPPING - HANA DB RAW to HANA DB NORM ****************
 
@@ -25,7 +29,12 @@ const transferSingleWfHanaDbRawToNorm = async (req,bpa_api,sHanaDbWorkflowId) =>
     jsonArray.push(result);
     jsonArray[0].createdInDbAt = sCreatedInDbAt
     jsonArray[0].updatedInDbAt = sUpdatedInDbAt
-    console.log("     UPSERT WFHeaderNormDB " + sHanaDbWorkflowId + " to DB: ", await UPSERT.into (WFHeaderNormDB, jsonArray) )
+
+    try {
+        console.log("     UPSERT WFHeaderNormDB " + sHanaDbWorkflowId + " to DB: ", await UPSERT.into (WFHeaderNormDB, jsonArray) )
+    } catch (e) {
+        LOG.error("ERROR at UPSERT WFHeaderNormDB " + sHanaDbWorkflowId + " to DB - ", e)
+    }
 
     return 0
 }
@@ -200,7 +209,13 @@ const transferWorkflowHeaderLiveToNormDB = async (req,bpa_api,sWorkflowInstanceI
     // ------ WRITE TO DB ------
     await cds.connect.to("customBpaMonitor")   
     const { WFHeaderNormDB } = cds.entities('bpamon.db') 
-    console.log("     UPSERT WFHeaderNormDB " + sWorkflowInstanceId + " to Raw DB: ", await UPSERT.into (WFHeaderNormDB, [response]) )
+
+    try {
+        console.log("     UPSERT WFHeaderNormDB " + sWorkflowInstanceId + " to Raw DB: ", await UPSERT.into (WFHeaderNormDB, [response]) )
+    } catch (e) {
+        LOG.error("ERROR at UPSERT WFHeaderNormDB " + sWorkflowInstanceId + " to DB - ", e)
+    }
+
     return 0
 } 
 
@@ -223,7 +238,11 @@ const transferWorkflowAttributesLiveToNormDB = async (req,bpa_api,sWorkflowInsta
             type: response[i].type,
             value: response[i].value
         }
-        console.log("     UPSERT WorkflowAttributesNormDB " + sWorkflowInstanceId + " : " + i + " to Raw DB: ", await UPSERT.into (WFAttributesNormDB, [wrappedJson]) )
+        try {
+            console.log("     UPSERT WorkflowAttributesNormDB " + sWorkflowInstanceId + " : " + i + " to Raw DB: ", await UPSERT.into (WFAttributesNormDB, [wrappedJson]) )
+        } catch (e) {
+            LOG.error("ERROR at UPSERT WorkflowAttributesNormDB " + sWorkflowInstanceId + " : " + i + " to Raw DB - ", e);
+        }
         i++;
     }
     return 0
@@ -248,8 +267,12 @@ const transferWorkflowExecutionLogsLiveToNormDB = async (req,bpa_api,sWorkflowIn
 //    console.log(await UPSERT.into (WFExecutionLogsNormDB, [jsonArray]) )
 
     const { WFExecutionLogsNormDB } = cds.entities('bpamon.db') 
-    const sResult = await UPSERT.into (WFExecutionLogsNormDB).entries(jsonArray)
-    console.log("     UPSERT WFExecutionLogsNormDB " + sWorkflowInstanceId + " to Norm DB - result: ", sResult )
+    try {
+        const sResult = await UPSERT.into (WFExecutionLogsNormDB).entries(jsonArray)
+        console.log("     UPSERT WFExecutionLogsNormDB " + sWorkflowInstanceId + " to Norm DB - result: ", sResult )
+    } catch (e) {
+        LOG.error("ERROR at UPSERT WFExecutionLogsNormDB " + sWorkflowInstanceId + " to Norm DB - ", e)
+    }
     return 0
 }
 
@@ -263,7 +286,11 @@ const transferTaskHeaderLiveToNormDB = async (req,bpa_api,sTaskInstanceId) => {
     // ------ WRITE TO DB ------
     await cds.connect.to("customBpaMonitor")   
     const { TSHeaderNormDB } = cds.entities('bpamon.db') 
-    console.log("     UPSERT TSHeaderNormDB " + sTaskInstanceId + " to Raw DB: ", await UPSERT.into (TSHeaderNormDB, [response]) )
+    try {
+        console.log("     UPSERT TSHeaderNormDB " + sTaskInstanceId + " to Raw DB: ", await UPSERT.into (TSHeaderNormDB, [response]) )
+    } catch (e) {
+        LOG.error("ERROR at UPSERT TSHeaderNormDB " + sTaskInstanceId + " to Raw DB - ", e)
+    }
     return 0
 } 
 
@@ -346,12 +373,17 @@ const readTasksForWorkflow = async (sRootWorkflowId) => {
 const updateTaskCommentInDB = async (oTask,bShowUpdatesInLog) => {
 
     const { TSHeaderNormDB } = cds.entities('bpamon.db') 
-    const result = await UPDATE (TSHeaderNormDB).where({ 
-        id: oTask.id
-    }).with({ taskComment: oTask.taskComment })
 
-    if (bShowUpdatesInLog) { console.log("updated task TSHeaderNormDB " + " with a Comment - result: ", result) }  
-    //console.log("updated task TSHeaderNormDB " + " with a Comment - result: ", result)
+    try {
+        const result = await UPDATE (TSHeaderNormDB).where({ 
+            id: oTask.id
+        }).with({ taskComment: oTask.taskComment })
+    
+        if (bShowUpdatesInLog) { console.log("updated task TSHeaderNormDB " + " with a Comment - result: ", result) }  
+        //console.log("updated task TSHeaderNormDB " + " with a Comment - result: ", result)    
+    } catch (e) {
+        LOG.error("ERROR at UPDATE TSHeaderNormDB - ", e)        
+    }
 
 }
 

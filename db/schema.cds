@@ -190,6 +190,7 @@ entity WFExecutionLogsNormDB {
   initiatorId         : String;
   taskId              : String;
   changes_update      : array of String;
+  destinationSubdomain: String;
 }
 
 entity TSHeaderNormDB {
@@ -219,7 +220,7 @@ entity TSHeaderNormDB {
   recipientGroupsString : String;
   recipientUsers      : array of String;
   recipientGroups     : array of String;
-  taskComment         : String(500);
+  taskComment         : String(2048);
   taskResult          : UInt8;  // 1 = Approved, 2 = Rejected, 3...? reserved for f.ex. forwarding etc.
 }
 
@@ -420,7 +421,7 @@ entity TSGenContextNormDB {
   hierarchyLevel  : Int16;
   entryType       : String(10);   // "NODE" or "FIELD" 
   name            : String;
-  value           : String(512); 
+  value           : String(2048); // changed from 512
 }
 
 
@@ -434,7 +435,7 @@ entity WFGenContextNormDB {
   hierarchyLevel  : Int16;
   entryType       : String(10);   // "NODE" or "FIELD" 
   name            : String;
-  value           : String(512); 
+  value           : String(2048); // changed from 512
   workflowId      : String(36);
 } 
 
