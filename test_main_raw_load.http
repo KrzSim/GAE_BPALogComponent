@@ -18,7 +18,8 @@ POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
 Content-Type: application/json
 
 {
-  "subWorkflowId" : "08ce7b3b-e2cc-11ef-9079-eeee0a9a62a1"
+  "subWorkflowId" : "08ce7b3b-e2cc-11ef-9079-eeee0a9a62a1",
+    "numberOfWorkflowLevels": 4
 }
 
 ### MISSING LEVEL 3 TROUBLESHOOTING - INITIAL LOAD - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
