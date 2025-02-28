@@ -963,12 +963,12 @@ const executeBundledBpaApiRead = async (req,bpa_api,sStartDate,sEndDate,bExclude
             responseTemp = []
             let sCurrentSkip = sNrEntriesPerCall * index
             const sFullPathSkip = sPathPrefix + sCurrentSkip + sPathTop + sNrEntriesPerCall + sPathRest
-            LOG.info("i: " + index + " sFullPathSkip: " + sFullPathSkip) 
+            //LOG.info("i: " + index + " sFullPathSkip: " + sFullPathSkip) 
 
             responseTemp = await callGetBpaApi(req,bpa_api,sFullPathSkip)   
-            LOG.info("i: " + index + " responseTemp.length: ", responseTemp.length)            
+            //LOG.info("i: " + index + " responseTemp.length: ", responseTemp.length)            
             if (responseTemp.length === 0) {
-                LOG.info("responseTemp is empty - exiting loop")
+                //LOG.info("responseTemp is empty - exiting loop")
                 break
             } else { // added to total response
                 response = response.concat(responseTemp)
