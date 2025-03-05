@@ -1372,35 +1372,39 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
             }
 
             // *** TASK CONTEXT - NORMALIZED
-            let sDocumentDateFetched = null
-            for (var index = 0; index < responseContext.previousApproverComments.length; index++){
-                var obj = responseContext.previousApproverComments[index];
-                for (var key in obj){
-                    if (key.includes("date")) { // dynamically handles both date_1 and dateAndTime fields 
-                        sDocumentDateFetched = obj[key]
+
+// BEGIN: REMOVE writing to TSCONTEXTNORMDB as we now use TSGENCONTEXTNORMDB 
+/*          let sDocumentDateFetched = null
+
+            if (typeof responseContext.previousApproverComments !== "undefined" ) {
+
+                for (var index = 0; index < responseContext.previousApproverComments.length; index++){
+                    var obj = responseContext.previousApproverComments[index];
+                    for (var key in obj){
+                        if (key.includes("date")) { // dynamically handles both date_1 and dateAndTime fields 
+                            sDocumentDateFetched = obj[key]
+                        }
                     }
-                }
-            }  
+                }  
+        
+                wrappedJson = {
+                        task_id: sTaskInstanceId,
+                        prevApprComment_approver:   responseContext.previousApproverComments[0].approver,
+                        prevApprComment_comment:    responseContext.previousApproverComments[0].comment,
+                        prevApprComment_date:       sDocumentDateFetched, // date_1 or dateAndTime,
+                        document_area:              responseContext.document[0].area,
+                        document_createdBy:         responseContext.document[0].createdBy,
+                        document_date:              responseContext.document[0].date,
+                        document_ID:                responseContext.document[0].documentID,
+                        document_type:              responseContext.document[0]._type,
+                        openDocumentSAPWebGUILink:  responseContext.openDocumentSAPWebGUILink.link
+                } 
 
-
-            // BEGIN: REMOVE writing to TSCONTEXTNORMDB as we now use TSGENCONTEXTNORMDB 
-/*            wrappedJson = {
-                    task_id: sTaskInstanceId,
-                    prevApprComment_approver:   responseContext.previousApproverComments[0].approver,
-                    prevApprComment_comment:    responseContext.previousApproverComments[0].comment,
-                    prevApprComment_date:       sDocumentDateFetched, // date_1 or dateAndTime,
-                    document_area:              responseContext.document[0].area,
-                    document_createdBy:         responseContext.document[0].createdBy,
-                    document_date:              responseContext.document[0].date,
-                    document_ID:                responseContext.document[0].documentID,
-                    document_type:              responseContext.document[0]._type,
-                    openDocumentSAPWebGUILink:  responseContext.openDocumentSAPWebGUILink.link
-            } */
-
-//            let result = await UPSERT.into (TSContextNormDB, wrappedJson) 
-//            if (bShowUpdatesInLog) { LOG.info("     UPSERT TSContextNormDB " + sTaskInstanceId + " to NORM DB: ", result) }  
-//            console.log("     UPSERT TSContextNormDB " + sTaskInstanceId + " to NORM DB: ", await UPSERT.into (TSContextNormDB, wrappedJson) )
-
+                let result = await UPSERT.into (TSContextNormDB, wrappedJson) 
+                if (bShowUpdatesInLog) { LOG.info("     UPSERT TSContextNormDB " + sTaskInstanceId + " to NORM DB: ", result) }  
+                console.log("     UPSERT TSContextNormDB " + sTaskInstanceId + " to NORM DB: ", await UPSERT.into (TSContextNormDB, wrappedJson) )
+            }
+*/
             // END: REMOVE writing to TSCONTEXTNORMDB as we now use TSGENCONTEXTNORMDB 
 
             // *** TASK GENERIC CONTEXT - NORMALIZED ***
@@ -1978,8 +1982,9 @@ const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkfl
 const extractTaskCommentsFromWFContext = async (sWorkflowDefinitionId,key,obj) => {
     
     if (key.startsWith("process_processUtilAppendComment_")) {
-/*            console.log("AppendComment... NODE key: " + key + " obj[key]: " + obj[key])
-        console.log("extractTaskCommentsFromWFContext - sWorkflowDefinitionId: ", sWorkflowDefinitionId) */
+            console.log("AppendComment... NODE key: " + key + " obj[key]: " + obj[key])
+            console.log("extractTaskCommentsFromWFContext - sWorkflowDefinitionId: ", sWorkflowDefinitionId) 
+
         let aCommentList = obj[key].commentlist
 
         if (sWorkflowDefinitionId === "eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicApproveType3") {  // change to WF definition id check
@@ -2019,6 +2024,8 @@ const setTaskCommentListToUseBasedOnHighestContextType = async() => {
     console.log("setTaskCommentList... aTaskCommentsListType1: ", aTaskCommentsListType1)  
     console.log("setTaskCommentList... aTaskCommentsListSubmitToApproval: ", aTaskCommentsListSubmitToApproval)  */
     
+    console.log("nHighestContextTypeNr.:", nHighestContextTypeNr)
+
     switch (nHighestContextTypeNr) {
         case 3:
             // TODO: If context type 3 is empty then take nr. 2

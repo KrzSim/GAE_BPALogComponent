@@ -329,6 +329,8 @@ const readTasksForWorkflow = async (sRootWorkflowId) => {
         }).orderBy('createdAt desc')  // READ DESCENDING AS we only want the latest task
     })
 
+    
+
     // Read type 2 tasks
     await cds.tx (async ()=>{       
         resultType2Tasks =  await SELECT.from(TSHeaderNormDB) .where ({ rootWorkflowInstanceId: { '=': sRootWorkflowId }, and: { 
@@ -356,10 +358,10 @@ const readTasksForWorkflow = async (sRootWorkflowId) => {
  }}) */
 
 
-/*    console.log("resultSubmitTasks: ", resultSubmitTasks)
+    console.log("resultSubmitTasks: ", resultSubmitTasks)
     console.log("resultType1AllTasks: ", resultType1AllTasks)
     console.log("resultType2Tasks: ", resultType2Tasks)
-    console.log("resultType3Tasks: ", resultType3Tasks) */
+    console.log("resultType3Tasks: ", resultType3Tasks) 
 
     if (resultSubmitTasks.length > 0)  { result.push(...resultSubmitTasks) }
     if (resultType1AllTasks.length > 0) { result.push(...[resultType1AllTasks[0]]) }   // only the latest task of type 1 is relevant 
@@ -392,13 +394,18 @@ const writeTaskCommentsToDB = async (aTasks, aTaskCommentListToUse,bShowUpdatesI
     for (let index = 0; index < aTasks.length; index++) {
         const oTask = aTasks[index];
 
-        // merge task with comment
-        sTaskComment = aTaskCommentListToUse[index].comment
-        oTask.taskComment = sTaskComment
+        if (typeof aTaskCommentListToUse[index] !== "undefined") {
+            // merge task with comment
+            sTaskComment = aTaskCommentListToUse[index].comment
+            oTask.taskComment = sTaskComment
 
-        // write to DB
-//        console.log("writeTaskCommentsToDB - oTask: ", oTask)        
-        await updateTaskCommentInDB(oTask,bShowUpdatesInLog)
+            // write to DB
+            await updateTaskCommentInDB(oTask,bShowUpdatesInLog)
+        } 
+        else {
+            // TODO: Write log in HANA DB table
+//            console.log(" THIS TYPE IS UNDEFINED !!! aTaskCommentListToUse[index]")
+        }
     }
 
 }
