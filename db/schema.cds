@@ -4,10 +4,11 @@ namespace bpamon.db;
 // *******  HANA DB LOGGING TABLE FOR LOADS *******
 // Logging table for load history, to be used by delta load
 entity LoadLogging {
-  key ID : UUID;
-  key createdInDbAt : Timestamp;  // log entry creation time
+  key ID                : UUID;
+  key createdInDbAt     : Timestamp;  // log entry creation time
   loadtype              : String(1);     // (I)NITIAL vs (D)ELTA
   loadtypeDesc          : String(24);
+  loadStatus            : String(32);
   intervalStartDateTime : Timestamp; 
   intervalEndDateTime   : Timestamp; 
   loadCompletedEntry    : Boolean;
@@ -16,6 +17,16 @@ entity LoadLogging {
   executionTime         : Integer;
   logComment            : String;
   wfLevelsIncluded      : Int16;   // SMALLINT
+}
+
+entity LoadLogDetails {
+  key loadLoggingId     : UUID;
+  key createdInDbAt     : Timestamp;  // log entry creation time
+  counter               : Integer;  // log entry creation time
+  logLevel              : String(16); // INFO, ERROR
+  logComment            : String;
+  rootWorkflowId        : String(36);
+  currentWorkflowId     : String(36);
 }
 
 

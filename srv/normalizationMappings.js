@@ -380,6 +380,9 @@ const updateTaskCommentInDB = async (oTask,bShowUpdatesInLog) => {
         //console.log("updated task TSHeaderNormDB " + " with a Comment - result: ", result)    
     } catch (e) {
         LOG.error("ERROR at UPDATE TSHeaderNormDB - ", e)        
+
+                    // TODO: 20250306 INSERT error in ERROR LOG TABLE
+
     }
 
 }

@@ -53,6 +53,7 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     // ****************************************************************
     // LOAD LOGGING, used by delta load 
     entity LoadLogging as projection on db.LoadLogging;
+    entity LoadLogDetails as projection on db.LoadLogDetails;
 
 
     @open

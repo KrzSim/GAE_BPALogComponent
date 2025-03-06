@@ -1,0 +1,16 @@
+_out
+connection.properties
+default-*.json
+gen/
+node_modules/
+target/
+dist/
+.env
+
+resources
+archive.zip
+resources/
+
+# Web IDE, App Studio
+.che/
+.gen/
