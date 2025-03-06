@@ -5,7 +5,7 @@ namespace bpamon.db;
 // Logging table for load history, to be used by delta load
 entity LoadLogging {
   key ID : UUID;
-  createdInDbAt         : Timestamp;  // log entry creation time
+  key createdInDbAt : Timestamp;  // log entry creation time
   loadtype              : String(1);     // (I)NITIAL vs (D)ELTA
   loadtypeDesc          : String(24);
   intervalStartDateTime : Timestamp; 
