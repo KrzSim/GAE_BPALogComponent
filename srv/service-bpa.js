@@ -1982,8 +1982,8 @@ const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkfl
 const extractTaskCommentsFromWFContext = async (sWorkflowDefinitionId,key,obj) => {
     
     if (key.startsWith("process_processUtilAppendComment_")) {
-            console.log("AppendComment... NODE key: " + key + " obj[key]: " + obj[key])
-            console.log("extractTaskCommentsFromWFContext - sWorkflowDefinitionId: ", sWorkflowDefinitionId) 
+            //console.log("AppendComment... NODE key: " + key + " obj[key]: " + obj[key])
+            //console.log("extractTaskCommentsFromWFContext - sWorkflowDefinitionId: ", sWorkflowDefinitionId) 
 
         let aCommentList = obj[key].commentlist
 
@@ -2024,8 +2024,6 @@ const setTaskCommentListToUseBasedOnHighestContextType = async() => {
     console.log("setTaskCommentList... aTaskCommentsListType1: ", aTaskCommentsListType1)  
     console.log("setTaskCommentList... aTaskCommentsListSubmitToApproval: ", aTaskCommentsListSubmitToApproval)  */
     
-    console.log("nHighestContextTypeNr.:", nHighestContextTypeNr)
-
     switch (nHighestContextTypeNr) {
         case 3:
             // TODO: If context type 3 is empty then take nr. 2

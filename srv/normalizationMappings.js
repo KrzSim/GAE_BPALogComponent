@@ -358,11 +358,6 @@ const readTasksForWorkflow = async (sRootWorkflowId) => {
  }}) */
 
 
-    console.log("resultSubmitTasks: ", resultSubmitTasks)
-    console.log("resultType1AllTasks: ", resultType1AllTasks)
-    console.log("resultType2Tasks: ", resultType2Tasks)
-    console.log("resultType3Tasks: ", resultType3Tasks) 
-
     if (resultSubmitTasks.length > 0)  { result.push(...resultSubmitTasks) }
     if (resultType1AllTasks.length > 0) { result.push(...[resultType1AllTasks[0]]) }   // only the latest task of type 1 is relevant 
     if (resultType2Tasks.length > 0) { result.push(...resultType2Tasks) }  
