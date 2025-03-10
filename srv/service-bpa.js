@@ -1053,6 +1053,9 @@ const executeBundledBpaApiRead = async (req,bpa_api,sStartDate,sEndDate,bExclude
         }
     } 
 
+    // Assure oldest main flows are loaded first. As the response array already is sorted descending on startedAt field, we can just use reverse function
+    response.reverse()
+
     return [response, sFullPath]
 }
 
@@ -2634,21 +2637,17 @@ module.exports = cds.service.impl(async function() {
 
         let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
         if (nIncludeWFlevels === null) {
-            //console.log("initLoadBPALogDataForDateRange - WF level limit not passed in API. Setting to default 3.")
             sWFLevelLimitText = "WF level limit not passed. Using default 3."
             nIncludeWFlevels = 3
         } else {
-            //console.log("initLoadBPALogDataForDateRange - WF level limit set to value from API call: ", nIncludeWFlevels)
             sWFLevelLimitText = "WF level limit set to value from API call: " + nIncludeWFlevels
         }
 
         let nMaxRetryValue = req.data.maxRetryValue
         if (nMaxRetryValue === null) {
-            //console.log("initLoadBPALogDataForDateRange - max retry value not passed in API. Setting to default 5.")
             sMaxRetryValue = "Max retry value not passed. Using default 5."            
             nMaxRetryValue = 5
         } else {
-            //console.log("initLoadBPALogDataForDateRange - max retry value set to value from API call: ", nMaxRetryValue)
             sMaxRetryValue = "Max retry value set to value from API call: " + nMaxRetryValue               
         }
         await setMaxRetryValue(nMaxRetryValue)

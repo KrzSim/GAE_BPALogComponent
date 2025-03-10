@@ -371,24 +371,12 @@ const updateTaskCommentInDB = async (req,oTask,sRootWorkflowId,sGlobalLoadLoggin
 
     const { TSHeaderNormDB } = cds.entities('bpamon.db') 
 
-//    console.log("updateTaskCommentInDB - oTask: ", oTask)
-
     try {
         const result = await UPDATE (TSHeaderNormDB).where({ 
             id: oTask.id
         }).with({ taskComment: oTask.taskComment })
     
         if (bShowUpdatesInLog) { console.log("updated task TSHeaderNormDB " + " with a Comment - result: ", result) }  
-
-
-                // 20250306 INSERT error in ERROR LOG TABLE
-                const sErrorMessage = "ERROR at UPDATE TSHeaderNormDB taskComment field - TS ID: " + oTask.id + " - " + e
-                LOG.error(sErrorMessage)
-                const sWorkflowInstanceId = oTask.workflowInstanceId
-                await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)
-                
-        
-
 
     } catch (e) {
         // 20250306 INSERT error in ERROR LOG TABLE
@@ -414,7 +402,6 @@ const writeTaskCommentsToDB = async (req,aTasks, aTaskCommentListToUse,sRootWork
             await updateTaskCommentInDB(req,oTask,sRootWorkflowId,sGlobalLoadLoggingId,bShowUpdatesInLog)
         } 
         else {
-            // TODO: Write log in HANA DB table
 //            console.log(" THIS TYPE IS UNDEFINED !!! aTaskCommentListToUse[index]")
             // 20250306 INSERT error in ERROR LOG TABLE
             const sErrorMessage = "ERROR - Task comment is missing/undefined !!! in writeTaskCommentsToDB - aTaskCommentListToUse[index] - TS ID: " + oTask.id + " - " + e
