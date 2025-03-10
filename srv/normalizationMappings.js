@@ -115,7 +115,7 @@ const loadWorkflowAllContextHANADBJsonData = async (req,bpa_api,sWorkflowInstanc
 //    console.log(sOutput)
     return sOutput     */
 
-    // TODO: check without JSON struc ???
+    // check without JSON struc ???
 /*    let aJsonStruc = JSON.parse(sOutput)
     console.log("WF Context aJsonStruc: ", aJsonStruc)
     return aJsonStruc */
@@ -367,9 +367,11 @@ const readTasksForWorkflow = async (sRootWorkflowId) => {
 }
 
 
-const updateTaskCommentInDB = async (oTask,bShowUpdatesInLog) => {
+const updateTaskCommentInDB = async (oTask,sRootWorkflowId,bShowUpdatesInLog) => {
 
     const { TSHeaderNormDB } = cds.entities('bpamon.db') 
+
+//    console.log("updateTaskCommentInDB - oTask: ", oTask)
 
     try {
         const result = await UPDATE (TSHeaderNormDB).where({ 
@@ -377,17 +379,17 @@ const updateTaskCommentInDB = async (oTask,bShowUpdatesInLog) => {
         }).with({ taskComment: oTask.taskComment })
     
         if (bShowUpdatesInLog) { console.log("updated task TSHeaderNormDB " + " with a Comment - result: ", result) }  
-        //console.log("updated task TSHeaderNormDB " + " with a Comment - result: ", result)    
     } catch (e) {
-        LOG.error("ERROR at UPDATE TSHeaderNormDB - ", e)        
-
-                    // TODO: 20250306 INSERT error in ERROR LOG TABLE
-
+        // 20250306 INSERT error in ERROR LOG TABLE
+        const sErrorMessage = "ERROR at UPDATE TSHeaderNormDB taskComment field - TS ID: " + oTask.id + " - " + e
+        LOG.error(sErrorMessage)
+        const sWorkflowInstanceId = oTask.workflowInstanceId
+        await storeErrorLoadLogEntry(req,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)
     }
 
 }
 
-const writeTaskCommentsToDB = async (aTasks, aTaskCommentListToUse,bShowUpdatesInLog) => {
+const writeTaskCommentsToDB = async (aTasks, aTaskCommentListToUse,sRootWorkflowId,bShowUpdatesInLog) => {
 
     for (let index = 0; index < aTasks.length; index++) {
         const oTask = aTasks[index];
@@ -398,11 +400,16 @@ const writeTaskCommentsToDB = async (aTasks, aTaskCommentListToUse,bShowUpdatesI
             oTask.taskComment = sTaskComment
 
             // write to DB
-            await updateTaskCommentInDB(oTask,bShowUpdatesInLog)
+            await updateTaskCommentInDB(oTask,sRootWorkflowId,bShowUpdatesInLog)
         } 
         else {
             // TODO: Write log in HANA DB table
 //            console.log(" THIS TYPE IS UNDEFINED !!! aTaskCommentListToUse[index]")
+            // 20250306 INSERT error in ERROR LOG TABLE
+            const sErrorMessage = "ERROR - Task comment is missing/undefined !!! in writeTaskCommentsToDB - aTaskCommentListToUse[index] - TS ID: " + oTask.id + " - " + e
+            LOG.error(sErrorMessage)
+            const sWorkflowInstanceId = oTask.workflowInstanceId
+            await storeErrorLoadLogEntry(req,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)
         }
     }
 
@@ -427,7 +434,7 @@ const updateTaskComments = async (req,bpa_api,sRootWorkflowId,aFinalTaskComments
     //console.log("aTaskCommentListToUse - entries: " + aTaskCommentListToUse.length + " , aTasks to enrich - entries: " + aTasks.length)
 
     if ( (aTaskCommentListToUse.length !== 0) && (aTasks.length !== 0) ) {
-        await writeTaskCommentsToDB(aTasks,aTaskCommentListToUse,bShowUpdatesInLog)
+        await writeTaskCommentsToDB(aTasks,aTaskCommentListToUse,sRootWorkflowId,bShowUpdatesInLog)
     } 
 /*    else {
         if (aTasks.length === 0) {
