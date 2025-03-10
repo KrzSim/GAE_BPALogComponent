@@ -1,7 +1,10 @@
+const LOG = cds.log('bpamoncap'); // use custom logger
+
 // calc number of HTTP errors here and provide getter 
 let nNumberHttpCallErrors = 0
 let nMaxRetriesPerformed = 0
 let nMaxRetries = 5         // default value
+let nGlobalLogCounterLocalHandled = 1
 
 
 const callGetBpaApi = async (req,bpa_api,sPath) => {
@@ -84,6 +87,36 @@ const setMaxRetryValue = async (nMaxRetriesToBe) => {
     });
   }
 
+
+const storeErrorLoadLogEntry = async (req,sLoadLoggingId,sLogLevel,sLogComment,sRootWorkflowId,sCurrentWorkflowId) => {
+
+    const currentDate = new Date();
+    const sCreatedInDbAtTimestamp = currentDate.getTime();
+
+    let wrappedJson = null
+
+    wrappedJson = {
+        loadLoggingId       : sLoadLoggingId,           // key field - reference to LoadLogging table entry
+        createdInDbAt       : sCreatedInDbAtTimestamp,  // key field - log entry creation time 
+        counter             : nGlobalLogCounterLocalHandled,   
+        logLevel            : sLogLevel,
+        logComment          : sLogComment,
+        rootWorkflowId      : sRootWorkflowId,
+        currentWorkflowId   : sCurrentWorkflowId
+    }
+
+    const { LoadLogDetails } = cds.entities('bpamon.db') 
+
+    try {
+        LOG.info("BEFORE LoadLogDetails insert nGlobalLogCounterLocalHandled: " + nGlobalLogCounterLocalHandled)
+        const result = await INSERT.into (LoadLogDetails, [wrappedJson])     
+        nGlobalLogCounterLocalHandled++
+    } catch (e) {
+        LOG.error("ERROR INSERT.into LoadLogDetails table - " + e)
+    }
+}
+
+
 module.exports = {
-    callGetBpaApi, getNrHttpErrors, resetErrorAndRetryCounters, setMaxRetryValue
+    callGetBpaApi, getNrHttpErrors, resetErrorAndRetryCounters, setMaxRetryValue, storeErrorLoadLogEntry
 }

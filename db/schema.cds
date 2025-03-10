@@ -20,8 +20,9 @@ entity LoadLogging {
 }
 
 entity LoadLogDetails {
-  key loadLoggingId     : UUID;
-  key createdInDbAt     : Timestamp;  // log entry creation time
+  key ID                : UUID; // necessary as counter field is not 100% safe
+  loadLoggingId         : UUID; // reference key from LoadLogging table
+  createdInDbAt         : Timestamp;  // log entry creation time
   counter               : Integer;  // log entry creation time
   logLevel              : String(16); // INFO, ERROR
   logComment            : String;

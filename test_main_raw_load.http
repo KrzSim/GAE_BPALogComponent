@@ -153,6 +153,6 @@ Content-Type: application/json
 GET http://localhost:4004/odata/bpa/customBpaMonitor/LoadLogging?$count=true
 
 ### Get stored LOAD LOGGING DETAILS entries from DB - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/LoadLogDetails?$count=true
+GET http://localhost:4004/odata/bpa/customBpaMonitor/LoadLogDetails?$count=true&$orderby=counter
 
 

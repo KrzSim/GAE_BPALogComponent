@@ -1,5 +1,5 @@
 const cds = require("@sap/cds");
-const { callGetBpaApi, getNrHttpErrors, resetErrorAndRetryCounters, setMaxRetryValue } = require('./helper');
+const { callGetBpaApi, getNrHttpErrors, resetErrorAndRetryCounters, setMaxRetryValue, storeErrorLoadLogEntry } = require('./helper');
 const { calcChecksum, compareChecksums, getChecksumStats, calcChecksumNoJson, initChecksumCounters } = require('./checksumCalc');
 const { loadAllTaskHeaderHANADBJsonData,loadWorkflowAllExeLogsHANADBJsonData,loadWorkflowAllContextHANADBJsonData,loadWorkflowHeaderHANADBJsonData,
         transferSingleWfHanaDbRawToNorm, transferWorkflowHeaderLiveToNormDB, transferWorkflowAttributesLiveToNormDB, transferWorkflowExecutionLogsLiveToNormDB, transferTaskHeaderLiveToNormDB,
@@ -26,7 +26,7 @@ let aTaskCommentsListType3 = []
 let aFinalTaskCommentsList = []
 let nHighestContextTypeNr = 0
 
-let nGlobalErrorLogCounter = 0
+//let nGlobalErrorLogCounter = 0
 let sGlobalLoadLoggingId = null
 
 
@@ -316,6 +316,7 @@ const storeWorkflowLoadLogEntry = async (req,sStartDateTime,sEndDateTime,sLoadTy
 
 }
 
+/*
 const storeErrorLoadLogEntry = async (req,nErrorLogCounter,sLogLevel,sLogComment,sRootWorkflowId,sCurrentWorkflowId) => {
 
     const currentDate = new Date();
@@ -337,13 +338,12 @@ const storeErrorLoadLogEntry = async (req,nErrorLogCounter,sLogLevel,sLogComment
     const { LoadLogDetails } = cds.entities('bpamon.db') 
 
     try {
-        const result = await INSERT.into (LoadLogDetails, [wrappedJson])    
-        //nGlobalErrorLogCounter++    
+        const result = await INSERT.into (LoadLogDetails, [wrappedJson])     
     } catch (e) {
         LOG.error("ERROR INSERT.into LoadLogDetails table - " + e)
     }
 }
-
+*/
 
 const fetchLastNewWorkflowLoadDateTime = async () => {
 
@@ -715,8 +715,7 @@ const storeWorkflowHeaderRawAndNormDataInDb = async (req,oWorkflowHeader) => {
             LOG.error(sErrorMessage)
     
             const sRootWorkflowId = "unknown"
-            await storeErrorLoadLogEntry(req,nGlobalErrorLogCounter,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)
-            nGlobalErrorLogCounter++
+            await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)
         }
 
 
@@ -744,8 +743,7 @@ const storeWorkflowHeaderRawAndNormDataInDb = async (req,oWorkflowHeader) => {
             LOG.error(sErrorMessage)
     
             const sRootWorkflowId = "unknown"
-            await storeErrorLoadLogEntry(req,nGlobalErrorLogCounter,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)
-            nGlobalErrorLogCounter++
+            await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)
         }
 
     }
@@ -1149,7 +1147,7 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
     // *** UPDATE TASK comments from WF contexts using only HANA DB
     await setTaskCommentListToUseBasedOnHighestContextType()
     await removeSystemCommentEntries()
-    await updateTaskComments(req,bpa_api,sRootWorkflowId,aFinalTaskCommentsList,bShowUpdatesInLog)
+    await updateTaskComments(req,bpa_api,sRootWorkflowId,aFinalTaskCommentsList,sGlobalLoadLoggingId,bShowUpdatesInLog)
 
     // Clear all temp arrays
     aTaskCommentsListSubmitToApproval = []; aTaskCommentsListType1 = []; aTaskCommentsListType2 = []; aTaskCommentsListType3 = []; aFinalTaskCommentsList = []
@@ -1243,8 +1241,7 @@ const updateTasksBasedOnApprovalStatus = async (sRootWorkflowId,bWorkflowApprove
         LOG.error(sErrorMessage)
 
         const sWorkflowInstanceId = "unknown"
-        await storeErrorLoadLogEntry(req,nGlobalErrorLogCounter,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)
-        nGlobalErrorLogCounter++
+        await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)
     }
     // **** Added TRY catch - END: DAK20250204
 
@@ -1272,8 +1269,7 @@ const updateTasksBasedOnApprovalStatus = async (sRootWorkflowId,bWorkflowApprove
             LOG.error(sErrorMessage)
     
             const sWorkflowInstanceId = "unknown"
-            await storeErrorLoadLogEntry(req,nGlobalErrorLogCounter,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)
-            nGlobalErrorLogCounter++
+            await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)
         }        
         // **** Added TRY catch - END: DAK20250204
 
@@ -1424,8 +1420,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
             // 20250306 INSERT error in ERROR LOG TABLE
             const sErrorMessage = "ERROR at UPSERT TSHeaderNormDB TS ID: " + sTaskInstanceId + " - " + e
             LOG.error(sErrorMessage)
-            await storeErrorLoadLogEntry(req,nGlobalErrorLogCounter,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)
-            nGlobalErrorLogCounter++
+            await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)
         }
         // **** Added TRY catch - END: DAK20250204
     
@@ -1547,8 +1542,7 @@ const deleteAndUpdateTSGenContextData = async (aTSGenContextInputArray,sTaskInst
         // 20250306 INSERT error in ERROR LOG TABLE
         const sErrorMessage = "ERROR at UPSERT TSGenContextNormDB TS ID: " + sTaskInstanceId + " - " + e
         LOG.error(sErrorMessage)
-        await storeErrorLoadLogEntry(req,nGlobalErrorLogCounter,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)
-        nGlobalErrorLogCounter++
+        await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)
     }
     // **** Added TRY catch - END: DAK20250204
 
@@ -1930,8 +1924,7 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
         const sErrorMessage = "ERROR at UPSERT WFContextNormDB WF ID: " + sWorkflowInstanceId + " - " + e
         LOG.error(sErrorMessage)
         const sRootWorkflowId = "unknown"
-        await storeErrorLoadLogEntry(req,nGlobalErrorLogCounter,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)        
-        nGlobalErrorLogCounter++
+        await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)        
     }
 
     // *** Generic WF Context storage ***
@@ -1966,13 +1959,13 @@ const deleteAndUpdateWFGenContextData = async (aWFGenContextInputArray,sWorkflow
     try {
         const resultUpdateGenContext = await UPSERT.into (WFGenContextNormDB).entries(aWFGenContextInputArray)
         if (bShowUpdatesInLog) { LOG.info("     UPSERT WFGenContextNormDB " + sWorkflowInstanceId + " to NORM DB: ") }
+
     } catch (e) {
         // 20250306 INSERT error in ERROR LOG TABLE
         const sErrorMessage = "ERROR at UPSERT WFGenContextNormDB WF ID: " + sWorkflowInstanceId + " - " + e
         LOG.error(sErrorMessage)
         const sRootWorkflowId = "unknown"
-        await storeErrorLoadLogEntry(req,nGlobalErrorLogCounter,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)
-        nGlobalErrorLogCounter++
+        await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)
     }
     // **** Added TRY catch - END: DAK20250204
 
@@ -2266,8 +2259,7 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
         const sErrorMessage = "ERROR at UPSERT MANY WFExecutionLogsNormDB " + sWorkflowInstanceId + " to NORM DB - " + e
         LOG.error(sErrorMessage)
         const sRootWorkflowId = "unknown"
-        await storeErrorLoadLogEntry(req,nGlobalErrorLogCounter,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)
-        nGlobalErrorLogCounter++
+        await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)
     }
 
     return 0
