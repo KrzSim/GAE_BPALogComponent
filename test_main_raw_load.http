@@ -23,15 +23,6 @@ Content-Type: application/json
 }
 
 
-### 20250311 ERROR TEST LOAD - TRIGGER ERROR LOG ENTRIES
-POST http://localhost:4004/odata/bpa/customBpaMonitor/testErrorLog
-Content-Type: application/json
-
-{
-  "subWorkflowId" : "1b6c6c64-eee0-11ef-adce-eeee0a91659f"
-}
-
-
 ### 20250305 DELTA LOAD length undefined error??? - TROUBLESHOOT TASK length undefined ERROR - Update single workflow from API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
 Content-Type: application/json

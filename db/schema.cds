@@ -24,6 +24,7 @@ entity LoadLogDetails {
   loadLoggingId         : UUID; // reference key from LoadLogging table
   createdInDbAt         : Timestamp;  // log entry creation time
   counter               : Integer;  // log entry creation time
+  loadType              : String(1);     // (I)NITIAL vs (D)ELTA
   logLevel              : String(16); // INFO, ERROR
   logComment            : String;
   rootWorkflowId        : String(36);

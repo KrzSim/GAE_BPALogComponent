@@ -367,7 +367,7 @@ const readTasksForWorkflow = async (sRootWorkflowId) => {
 }
 
 
-const updateTaskCommentInDB = async (req,oTask,sRootWorkflowId,sGlobalLoadLoggingId,bShowUpdatesInLog) => {
+const updateTaskCommentInDB = async (req,oTask,sRootWorkflowId,sGlobalLoadLoggingId,bShowUpdatesInLog,sLoadType) => {
 
     const { TSHeaderNormDB } = cds.entities('bpamon.db') 
 
@@ -383,12 +383,12 @@ const updateTaskCommentInDB = async (req,oTask,sRootWorkflowId,sGlobalLoadLoggin
         const sErrorMessage = "ERROR at UPDATE TSHeaderNormDB taskComment field - TS ID: " + oTask.id + " - " + e
         LOG.error(sErrorMessage)
         const sWorkflowInstanceId = oTask.workflowInstanceId
-        await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)
+        await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId,sLoadType)
     }
 
 }
 
-const writeTaskCommentsToDB = async (req,aTasks, aTaskCommentListToUse,sRootWorkflowId,sGlobalLoadLoggingId,bShowUpdatesInLog) => {
+const writeTaskCommentsToDB = async (req,aTasks, aTaskCommentListToUse,sRootWorkflowId,sGlobalLoadLoggingId,bShowUpdatesInLog,sLoadType) => {
 
     for (let index = 0; index < aTasks.length; index++) {
         const oTask = aTasks[index];
@@ -399,20 +399,20 @@ const writeTaskCommentsToDB = async (req,aTasks, aTaskCommentListToUse,sRootWork
             oTask.taskComment = sTaskComment
 
             // write to DB
-            await updateTaskCommentInDB(req,oTask,sRootWorkflowId,sGlobalLoadLoggingId,bShowUpdatesInLog)
+            await updateTaskCommentInDB(req,oTask,sRootWorkflowId,sGlobalLoadLoggingId,bShowUpdatesInLog,sLoadType)
         } 
         else {
             // 20250306 INSERT error in ERROR LOG TABLE
             const sErrorMessage = "ERROR - Task comment is missing/undefined !!! in writeTaskCommentsToDB - aTaskCommentListToUse[index] - TS ID: " + oTask.id + " - " + e
             LOG.error(sErrorMessage)
             const sWorkflowInstanceId = oTask.workflowInstanceId
-            await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId)
+            await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId,sLoadType)
         }
     }
 
 }
 
-const updateTaskComments = async (req,bpa_api,sRootWorkflowId,aFinalTaskCommentsList,sGlobalLoadLoggingId,bShowUpdatesInLog) => {
+const updateTaskComments = async (req,bpa_api,sRootWorkflowId,aFinalTaskCommentsList,sGlobalLoadLoggingId,bShowUpdatesInLog,sLoadType) => {
 
     // THIS CONTROLS COORDINATING OF THE WRITE OF TASK COMMENTS
 /*	1) Read all tasks from TSHeaderNormDB in HANA DB where ROOTWORKFLOWINSTANCEID = main WF
@@ -431,7 +431,7 @@ const updateTaskComments = async (req,bpa_api,sRootWorkflowId,aFinalTaskComments
     //console.log("aTaskCommentListToUse - entries: " + aTaskCommentListToUse.length + " , aTasks to enrich - entries: " + aTasks.length)
 
     if ( (aTaskCommentListToUse.length !== 0) && (aTasks.length !== 0) ) {
-        await writeTaskCommentsToDB(req,aTasks,aTaskCommentListToUse,sRootWorkflowId,sGlobalLoadLoggingId,bShowUpdatesInLog)
+        await writeTaskCommentsToDB(req,aTasks,aTaskCommentListToUse,sRootWorkflowId,sGlobalLoadLoggingId,bShowUpdatesInLog,sLoadType)
     } 
 /*    else {
         if (aTasks.length === 0) {
