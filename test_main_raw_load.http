@@ -13,6 +13,17 @@ Content-Type: application/json
 {
 }
 
+
+### 20250311 - PART 2 - EXECUTION LOG ERROR -  ERROR TEST LOAD - TRIGGER ERROR LOG ENTRIES
+POST http://localhost:4004/odata/bpa/customBpaMonitor/testErrorLogInitialLoad
+Content-Type: application/json
+
+{
+  "startDate" : "20241022123602",
+  "endDate"   : "20241022123604"
+}
+
+
 ### 20250311 ERROR TEST LOAD - TRIGGER ERROR LOG ENTRIES
 POST http://localhost:4004/odata/bpa/customBpaMonitor/testErrorLogInitialLoad
 Content-Type: application/json

@@ -878,7 +878,6 @@ const retrieveRootWorkflowIdFromBpa = async (req,bpa_api,sSubWorkflowId) => {
 }
 
 
-// TODO: IMPLEMENT THIS !!! 
 const testErrorLogInitialLoad = async (req,bpa_api,sStartDate,sEndDate,bDetailedLog,nIncludeWFlevels,bShowUpdatesInLog) => {
 //    const testErrorLog = async (req,bpa_api,sSubWorkflowId,nIncludeWFlevels,bShowUpdatesInLog) => {
 
@@ -1011,23 +1010,7 @@ const deltaLoadSingleWorkflow = async (req,bpa_api,sSubWorkflowId,nIncludeWFleve
 
     const [nNumberHttpCallErrors, nMaxRetriesPerformed] = await getNrHttpErrors()
     const timestampEnd  = Date.now()
-    //console.log("* deltaLoadSingleWorkflow finished! Root WF " + sMainWorkflowId + " hier. transferred. Input WF: " + sSubWorkflowId + " - HTTP errors: " + nNumberHttpCallErrors + " , max retried: " + nMaxRetriesPerformed)
     LOG.info("* deltaLoadSingleWorkflow finished! Root WF " + sMainWorkflowId + " hier. transferred. Input WF: " + sSubWorkflowId + " - HTTP errors: " + nNumberHttpCallErrors + " , max retried: " + nMaxRetriesPerformed)
-
-    
-    // TODO: REMOVE AGAIN
-    try {
-        const result = await UPDATE (TSHeaderNormDB).where({ 
-            rootWorkflowInstanceId: "123",    // sRootWorkflowId,
-            and: { status: "COMPLETED" } 
-        }).with({ taskResultThisWillCreateAnError: 1 })
-    } catch (e) {
-        const sErrorMessage = "ERROR in DeltaLoadSingleWorkflow forced at UPDATE TSHeaderNormDB for COMPLETED tasks - (part of error log test) - " + e
-        LOG.error(sErrorMessage)
-        const sLoadType = "D"  // Delta
-        await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,"123","unknown",sLoadType)
-    }
-
 
     return 0
 }
@@ -2307,6 +2290,10 @@ const transferWorkflowInstanceExecutionLogsLiveToRawDB = async (req,bpa_api,sWor
             response[k].subflowWorkflowDefinitionId = response[k].subflow.workflowDefinitionId    
             response[k].subflowBusinessKey = response[k].subflow.businessKey  
             delete response[k].subflow
+        }
+        if ((typeof response[k].recipients !== "undefined")) {
+            response[k].recipientsTo = response[k].recipients.to
+            delete response[k].recipients
         }
         if ((typeof response[k].actionTask !== "undefined")) {
             response[k].actionTaskActionIdentifier = response[k].actionTask.actionIdentifier
