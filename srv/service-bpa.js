@@ -905,6 +905,99 @@ const retrieveRootWorkflowIdFromBpa = async (req,bpa_api,sSubWorkflowId) => {
 }
 
 
+// TODO: IMPLEMENT THIS !!! 
+const testErrorLogInitialLoad = async (req,bpa_api,sStartDate,sEndDate,bDetailedLog,nIncludeWFlevels,bShowUpdatesInLog) => {
+//    const testErrorLog = async (req,bpa_api,sSubWorkflowId,nIncludeWFlevels,bShowUpdatesInLog) => {
+
+    LOG.info(" --- testErrorLogInitialLoad() Started testErrorLog API --- ")
+    
+    // --------------------------------------------------------------------------
+    // *** 1. Create LOADLOGGING table entry to get LOADLOGGING header id key ***
+    // --------------------------------------------------------------------------
+    const timestampStart = Date.now()
+    nWFHeaderMassTotalCount = 0
+    await resetErrorAndRetryCounters() // clear error counters
+
+    const [response,sFullPath] = await executeBundledBpaApiRead(req,bpa_api,sStartDate,sEndDate,false)
+
+    LOG.info("************************************************************************************************************************")     
+    let sWfLevelText = ""; let sLoadRawFromHanaDb = "";
+    const bTransferToDB = true; const bRestrictWorkflowLevel = false; const bComparisonTest = false; const bLoadRawFromHanaDb = false
+//    if (bRestrictWorkflowLevel) {  sWfLevelText = "WF Levels included: " + nIncludeWFlevels;    } 
+//    if (bLoadRawFromHanaDb) { sLoadRawFromHanaDb = "- LOADING FROM HANA DB RAW DATA " } 
+
+    const sStartLogComment = "ERROR TEST - INITIAL LOAD STARTED - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + response.length + " - " + sWfLevelText + " ***"
+    await storeWorkflowLoadLogEntry(req,sStartDate,sEndDate,"I",0,0,0,sStartLogComment,nIncludeWFlevels,"STARTED")
+
+    LOG.info("*** INITIAL LOAD WF LOG STARTED " + sLoadRawFromHanaDb + "- nr of ROOT/MAIN WF's: " + response.length + " - " + sWfLevelText)
+    LOG.info("*** Initial load with main call, for header info retrieval only: ", sFullPath)
+
+    // loop through all found main workflows and transfer everything for each
+    if (bTransferToDB) {
+        const bOnlyUpdate = false
+        let i = 0;
+        while (response[i]) {
+            let sMainWorkflowId = response[i].id
+            let sLogPrefix = "  Initial load END   for ROOT workflow i: " + (i+1) + "/" + response.length
+            LOG.info("  Initial load START for ROOT workflow i: " + (i+1) + "/" + response.length + " , ROOT WF: " + sMainWorkflowId + " - subject: '" + response[i].subject + "'" + " - " + response[i].status)
+            await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,response[i].status,bLoadRawFromHanaDb,bShowUpdatesInLog,sLogPrefix)
+            i++
+
+            // --------------------------------------------------------------------------
+            // *** 2. Trigger two errors ***
+            // --------------------------------------------------------------------------
+
+            try {
+                const result = await UPDATE (TSHeaderNormDB).where({ 
+                    rootWorkflowInstanceId: sMainWorkflowId,    // sRootWorkflowId,
+                    and: { status: "COMPLETED" } 
+                }).with({ taskResultThisWillCreateAnError: 1 })
+            } catch (e) {
+                const sErrorMessage = "ERROR 1 forced at UPDATE TSHeaderNormDB for COMPLETED tasks - (part of error log test) - " + e
+                LOG.error(sErrorMessage)
+                await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sMainWorkflowId,"unknown")
+            }    
+
+            LOG.info(" --- testErrorLogInitialLoad() Execution continues after first error --- ")
+
+            try {
+                const result = await UPDATE (TSHeaderNormDB).where({ 
+                    rootWorkflowInstanceId: sSubWorkflowId,    // sRootWorkflowId,
+                    and: { status: "COMPLETED" } 
+                }).with({ taskResultThisWillCreateAnError: 1 })
+            } catch (e) {
+                const sErrorMessage = "ERROR 2 forced at UPDATE TSHeaderNormDB for COMPLETED tasks - (part of error log test) - " + e
+                LOG.error(sErrorMessage)
+                await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sMainWorkflowId,"unknown")
+            }    
+
+            LOG.info(" --- testErrorLogInitialLoad() Execution continues after second error --- ")
+
+        }
+    }
+
+    const timestampEnd = Date.now()
+    const [nNumberHttpCallErrors, nMaxRetriesPerformed] = await getNrHttpErrors()
+    const nExecutionTimeUsed = (timestampEnd-timestampStart)
+
+    LOG.info("*** INITIAL LOAD WF LOG COMPLETED - TOTAL TIME: " + nExecutionTimeUsed + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + response.length + " - Total WFs: " + nWFHeaderMassTotalCount  + " - " + sWfLevelText + " ***")
+
+
+    // --------------------------------------------------------------------------
+    // *** 3. Write Load end statement in LOADLOGGING table  ***
+    // --------------------------------------------------------------------------
+    // Storing End of Initial load date in HANA DB log table, so it can be used in next run
+//    const sLogComment = "INITIAL LOAD COMPLETED - TOTAL TIME: " + nExecutionTimeUsed + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + response.length + " - Total WFs: " + nWFHeaderMassTotalCount  + " - " + sWfLevelText + " ***"
+//    const sLogComment = "ERROR TEST - INITIAL LOAD COMPLETED - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + response.length 
+//    await storeWorkflowLoadLogEntry(req,sStartDate,sEndDate,"I",0,0,0,sLogComment,nIncludeWFlevels,"COMPLETED")
+
+    // Storing End of Initial load date in HANA DB log table, so it can be used in next run
+    const sLogComment = "INITIAL LOAD COMPLETED - TOTAL TIME: " + nExecutionTimeUsed + " ms - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + response.length + " - Total WFs: " + nWFHeaderMassTotalCount  + " - " + sWfLevelText + " ***"
+    await storeWorkflowLoadLogEntry(req,sStartDate,sEndDate,"I",nNumberHttpCallErrors,nMaxRetriesPerformed,nExecutionTimeUsed,sLogComment,nIncludeWFlevels,"COMPLETED")
+
+}
+
+
 // To be used for delta load single workflow hierarchy when changes occur in BPA flow
 const deltaLoadSingleWorkflow = async (req,bpa_api,sSubWorkflowId,nIncludeWFlevels,bShowUpdatesInLog) => {
 
@@ -1240,7 +1333,7 @@ const updateTasksBasedOnApprovalStatus = async (sRootWorkflowId,bWorkflowApprove
             and: { status: "COMPLETED" } 
         }).with({ taskResult: 1 })
     } catch (e) {
-        const sErrorMessage = "ERROR at UPDATE TSHeaderNormDB for COMPLETED tasks in updateTasksBasedOnApprovalStatus "
+        const sErrorMessage = "ERROR at UPDATE TSHeaderNormDB for COMPLETED tasks in updateTasksBasedOnApprovalStatus - " + e
         LOG.error(sErrorMessage)
 
         const sWorkflowInstanceId = "unknown"
@@ -1268,7 +1361,7 @@ const updateTasksBasedOnApprovalStatus = async (sRootWorkflowId,bWorkflowApprove
             }      
         } catch (e) {
             // 20250306 INSERT error in ERROR LOG TABLE
-            const sErrorMessage = "ERROR at UPDATE TSHeaderNormDB for rejected task in updateTasksBasedOnApprovalStatus - task ID: " + oLatestTask.id
+            const sErrorMessage = "ERROR at UPDATE TSHeaderNormDB for rejected task in updateTasksBasedOnApprovalStatus - task ID: " + oLatestTask.id + " - " + e
             LOG.error(sErrorMessage)
     
             const sWorkflowInstanceId = "unknown"
@@ -2694,7 +2787,6 @@ module.exports = cds.service.impl(async function() {
         req.headers['x-correlation-id'] = cds.context.id
 */
 //console.log(id + " ---> is the correlation id ")
-//LOG.info("this statement is LOG command without message ... ")
 
         let bShowUpdatesInLog = false
         if (req.data.showUpdatesInLog) { bShowUpdatesInLog = true }
@@ -2703,21 +2795,17 @@ module.exports = cds.service.impl(async function() {
         let sWFLevelLimitText = ""; let sMaxRetryValue = "";
 
         if (nIncludeWFlevels === null) {
-            //console.log("deltaLoadSingleWorkflow - WF level limit not passed in API. Setting to default 3.")
             sWFLevelLimitText = "WF level limit not passed. Using default 3."
             nIncludeWFlevels = 3
         } else {
-            //console.log("deltaLoadSingleWorkflow - WF level limit set to value from API call: ", nIncludeWFlevels)
             sWFLevelLimitText = "WF level limit set to value from API call: " + nIncludeWFlevels
         }
 
         let nMaxRetryValue = req.data.maxRetryValue
         if (nMaxRetryValue === null) {
-            //console.log("deltaLoadSingleWorkflow - max retry value not passed in API. Setting to default 5.")
             sMaxRetryValue = "Max retry value not passed. Using default 5."
             nMaxRetryValue = 5
         } else {
-            //console.log("deltaLoadSingleWorkflow - max retry value set to value from API call: ", nMaxRetryValue)
             sMaxRetryValue = "Max retry value set to value from API call: " + nMaxRetryValue           
         }
         await setMaxRetryValue(nMaxRetryValue)
@@ -2827,6 +2915,22 @@ module.exports = cds.service.impl(async function() {
         return "Checksum test for single workflow hierarchy extraction of BPA logs started"
     });
 
+    // testing error log creation in table LoadLogDetails
+    this.on('testErrorLogInitialLoad', async(req)=>{
+        let sStartDate = req.data.startDate
+        let sEndDate = req.data.endDate 
+
+        const bDetailedLog = false
+        const nIncludeWFlevels = 3
+        const nMaxRetryValue = 5
+        await setMaxRetryValue(nMaxRetryValue)
+
+        testErrorLogInitialLoad(req,bpa_api,sStartDate,sEndDate,bDetailedLog,nIncludeWFlevels,false)                
+
+        return "testErrorLogInitialLoad process started. API: testErrorLogInitialLoad()"   
+    });    
+
+
     // *********************************************************
 
     this.on('initLoadBPALogDataForDateRangeWithTest', async(req)=>{
@@ -2900,6 +3004,7 @@ module.exports = cds.service.impl(async function() {
         transferTasksForWorklowInstance(req,bpa_api,"a29af7a1-fbf8-11ee-886f-eeee0a9620a6")
     });
     
+
 
     // TODO: MOVE THIS to a test code file !!!
     // ****************** MISC TESTS ****************

@@ -402,7 +402,6 @@ const writeTaskCommentsToDB = async (req,aTasks, aTaskCommentListToUse,sRootWork
             await updateTaskCommentInDB(req,oTask,sRootWorkflowId,sGlobalLoadLoggingId,bShowUpdatesInLog)
         } 
         else {
-//            console.log(" THIS TYPE IS UNDEFINED !!! aTaskCommentListToUse[index]")
             // 20250306 INSERT error in ERROR LOG TABLE
             const sErrorMessage = "ERROR - Task comment is missing/undefined !!! in writeTaskCommentsToDB - aTaskCommentListToUse[index] - TS ID: " + oTask.id + " - " + e
             LOG.error(sErrorMessage)

@@ -108,7 +108,7 @@ const storeErrorLoadLogEntry = async (req,sLoadLoggingId,sLogLevel,sLogComment,s
     const { LoadLogDetails } = cds.entities('bpamon.db') 
 
     try {
-        LOG.info("BEFORE LoadLogDetails insert nGlobalLogCounterLocalHandled: " + nGlobalLogCounterLocalHandled)
+//        LOG.info("BEFORE LoadLogDetails insert nGlobalLogCounterLocalHandled: " + nGlobalLogCounterLocalHandled)
         const result = await INSERT.into (LoadLogDetails, [wrappedJson])     
         nGlobalLogCounterLocalHandled++
     } catch (e) {

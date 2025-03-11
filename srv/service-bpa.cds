@@ -113,6 +113,8 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     // *****************************************************************************************
     // *****************************************************************************************
     // *** FOR UNIT TEST
+    action testErrorLogInitialLoad(startDate: String, endDate: String) returns String; // for testing Error log entry creation by forcing errors to happen
+
     action transferWorkflowInstanceBpaToHanaDB(bpaWorkflowId: String, rootWorkflowId: String) returns String;
     action calcChecksumSingleWorkflowObject(bpaWorkflowId: String, hanaDbWorkflowId: String) returns String;
 
