@@ -1,3 +1,9 @@
+// *****************************************************************
+// Main service implementation file - service-bpa.js
+// Covers implementation of entity and transfer actions
+// *****************************************************************
+
+
 const cds = require("@sap/cds");
 const { callGetBpaApi, getNrHttpErrors, resetErrorAndRetryCounters, setMaxRetryValue, storeErrorLoadLogEntry, resetLogErrorCounter } = require('./helper');
 const { calcChecksum, compareChecksums, getChecksumStats, calcChecksumNoJson, initChecksumCounters } = require('./checksumCalc');

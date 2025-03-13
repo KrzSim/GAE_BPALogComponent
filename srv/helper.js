@@ -1,3 +1,10 @@
+// *******************************************************************************
+// Helper implementation file - helper.js
+// Currently covers:
+// - implementation of direct BPA API calls with error handling and retry logic
+// - implementation of Error log storge in HANA DB log table
+// *******************************************************************************
+
 const LOG = cds.log('bpamoncap'); // use custom logger
 
 // calc number of HTTP errors here and provide getter 

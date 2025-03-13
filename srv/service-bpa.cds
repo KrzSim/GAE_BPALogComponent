@@ -1,9 +1,12 @@
+// *****************************************************************
+// Main external service description - service-bpa.cds
+// Covers naming of external accessible entity and transfer actions
+// *****************************************************************
+
 using { bpamon.db as db } from '../db/schema';
-//using { Workflow as external } from './external/SPA_Workflow_Runtime_API_spec';
 
 
-//service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor', requires: 'authenticated-user')
-service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
+service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor', requires: 'authenticated-user')
 {
     // *** RAW DATA Live API Read exposure *** 
     entity WorkflowInstanceRawLive as projection on db.WorkflowInstanceRawLive;

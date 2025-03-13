@@ -1,3 +1,10 @@
+// *******************************************************************************
+// Normalization mapping helper implementation file - normalizationMappings.js
+// Currently covers:
+// - implementation of read from HANA DB raw to HANA DB normalized tables
+// - implementation of task comment updates
+// *******************************************************************************
+
 const res = require('express/lib/response');
 const { callGetBpaApi, storeErrorLoadLogEntry } = require('./helper');
 const { log } = require('@sap/cds');
