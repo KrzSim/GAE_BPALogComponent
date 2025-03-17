@@ -1,7 +1,17 @@
+// *******************************************************************************
+// Helper implementation file - helper.js
+// Currently covers:
+// - implementation of direct BPA API calls with error handling and retry logic
+// - implementation of Error log storge in HANA DB log table
+// *******************************************************************************
+
+const LOG = cds.log('bpamoncap'); // use custom logger
+
 // calc number of HTTP errors here and provide getter 
 let nNumberHttpCallErrors = 0
 let nMaxRetriesPerformed = 0
 let nMaxRetries = 5         // default value
+let nGlobalLogCounterLocalHandled = 1
 
 
 const callGetBpaApi = async (req,bpa_api,sPath) => {
@@ -84,6 +94,39 @@ const setMaxRetryValue = async (nMaxRetriesToBe) => {
     });
   }
 
+const resetLogErrorCounter = async () => {
+    nGlobalLogCounterLocalHandled = 1
+}
+
+const storeErrorLoadLogEntry = async (req,sLoadLoggingId,sLogLevel,sLogComment,sRootWorkflowId,sCurrentWorkflowId,sLoadType) => {
+
+    const currentDate = new Date();
+    const sCreatedInDbAtTimestamp = currentDate.getTime();
+
+    let wrappedJson = null
+
+    wrappedJson = {
+        loadLoggingId       : sLoadLoggingId,           // key field - reference to LoadLogging table entry
+        createdInDbAt       : sCreatedInDbAtTimestamp,  // key field - log entry creation time 
+        counter             : nGlobalLogCounterLocalHandled,   
+        loadType            : sLoadType,
+        logLevel            : sLogLevel,
+        logComment          : sLogComment,
+        rootWorkflowId      : sRootWorkflowId,
+        currentWorkflowId   : sCurrentWorkflowId
+    }
+
+    const { LoadLogDetails } = cds.entities('bpamon.db') 
+
+    try {
+        const result = await INSERT.into (LoadLogDetails, [wrappedJson])     
+        nGlobalLogCounterLocalHandled++
+    } catch (e) {
+        LOG.error("ERROR INSERT.into LoadLogDetails table - " + e)
+    }
+}
+
+
 module.exports = {
-    callGetBpaApi, getNrHttpErrors, resetErrorAndRetryCounters, setMaxRetryValue
+    callGetBpaApi, getNrHttpErrors, resetErrorAndRetryCounters, setMaxRetryValue, storeErrorLoadLogEntry, resetLogErrorCounter
 }

@@ -4,10 +4,11 @@ namespace bpamon.db;
 // *******  HANA DB LOGGING TABLE FOR LOADS *******
 // Logging table for load history, to be used by delta load
 entity LoadLogging {
-  key ID : UUID;
-  createdInDbAt         : Timestamp;  // log entry creation time
+  key ID                : UUID;
+  key createdInDbAt     : Timestamp;  // log entry creation time
   loadtype              : String(1);     // (I)NITIAL vs (D)ELTA
   loadtypeDesc          : String(24);
+  loadStatus            : String(32);
   intervalStartDateTime : Timestamp; 
   intervalEndDateTime   : Timestamp; 
   loadCompletedEntry    : Boolean;
@@ -16,6 +17,18 @@ entity LoadLogging {
   executionTime         : Integer;
   logComment            : String;
   wfLevelsIncluded      : Int16;   // SMALLINT
+}
+
+entity LoadLogDetails {
+  key ID                : UUID; // necessary as counter field is not 100% safe
+  loadLoggingId         : UUID; // reference key from LoadLogging table
+  createdInDbAt         : Timestamp;  // log entry creation time
+  counter               : Integer;  // log entry creation time
+  loadType              : String(1);     // (I)NITIAL vs (D)ELTA
+  logLevel              : String(16); // INFO, ERROR
+  logComment            : String;
+  rootWorkflowId        : String(36);
+  currentWorkflowId     : String(36);
 }
 
 
@@ -31,28 +44,22 @@ entity WFHeaderRawDB {
   createdInDbAt     : Timestamp;
   updatedInDbAt     : Timestamp;
 // should we consider adding rootWorkflowId here? to make selection easier/faster?  
-  orgRawResponse    : String(5000);  // creates a NVARCHAR(5000), which is Unicode with max length 5000. TODO: Need to check if this is sufficient
+  orgRawResponse    : String(5000);  // creates a NVARCHAR(5000), which is Unicode with max length 5000. 
 }
 
 entity WFAttributesRawDB {
   @assert.integrity: false 
   key workflow    : Association to WFHeaderRawDB; 
-  key counter     : Integer;  // TODO
+  key counter     : Integer;  
   orgRawResponse  : String(5000);
 }
 
-// TODO: As context is very custom from flow to flow, consider:
-//    - for RAW: need to store generic, maybe serialized or similar?
-//    - for normalized: flow specific, from top level WF id's we know how to build 
-//      a hierarchy so we only include custom flow specific artifacts that we know how is structured...
-//      !!! Challenge is that this fixates the flow: What if new variables are added in the flow???
-//        but maybe we can make it as generic as possible in the normalized version also?
 
 entity WFContextRawDB {
   @assert.integrity: false 
   key workflow    : Association to WFHeaderRawDB;
   key counter     : Integer;   
-  orgRawResponse  : String(5000); // TODO: CHANGE BACK TO 5000 !!!
+  orgRawResponse  : String(5000); 
 }
 
 //
@@ -120,7 +127,7 @@ entity WFAttributesNormDB {
     updatedInDbAt : Timestamp;    
 } 
 
-entity WFContextNormDB { // TODO: challenge to normalize without adding custom fields directly, maybe som Key-value pair
+entity WFContextNormDB {  // This is not used anymore, see entity WFGenContextNormDB instead
   @assert.integrity: false
   key workflow            : Association to WFHeaderNormDB;
 // startEvent data:
@@ -191,6 +198,7 @@ entity WFExecutionLogsNormDB {
   taskId              : String;
   changes_update      : array of String;
   destinationSubdomain: String;
+  recipientsTo        : array of String; 
 }
 
 entity TSHeaderNormDB {
@@ -499,7 +507,7 @@ entity TaskInstanceRawLive {
 
 }
 
-// TODO: create Task attriutes and context "RawLive" entities
+// Not used? (create Task attriutes and context "RawLive" entities)
 @cds.persistence.skip
 entity TaskInstanceAttributesRawLive {
   misc: String;

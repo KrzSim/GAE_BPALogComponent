@@ -1,9 +1,12 @@
+// *****************************************************************
+// Main external service description - service-bpa.cds
+// Covers naming of external accessible entity and transfer actions
+// *****************************************************************
+
 using { bpamon.db as db } from '../db/schema';
-//using { Workflow as external } from './external/SPA_Workflow_Runtime_API_spec';
 
 
-//service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor', requires: 'authenticated-user')
-service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
+service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor', requires: 'authenticated-user')
 {
     // *** RAW DATA Live API Read exposure *** 
     entity WorkflowInstanceRawLive as projection on db.WorkflowInstanceRawLive;
@@ -53,6 +56,7 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     // ****************************************************************
     // LOAD LOGGING, used by delta load 
     entity LoadLogging as projection on db.LoadLogging;
+    entity LoadLogDetails as projection on db.LoadLogDetails;
 
 
     @open
@@ -112,6 +116,8 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     // *****************************************************************************************
     // *****************************************************************************************
     // *** FOR UNIT TEST
+    action testErrorLogInitialLoad(startDate: String, endDate: String) returns String; // for testing Error log entry creation by forcing errors to happen
+
     action transferWorkflowInstanceBpaToHanaDB(bpaWorkflowId: String, rootWorkflowId: String) returns String;
     action calcChecksumSingleWorkflowObject(bpaWorkflowId: String, hanaDbWorkflowId: String) returns String;
 

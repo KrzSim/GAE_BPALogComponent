@@ -1,5 +1,12 @@
+// *******************************************************************************
+// Normalization mapping helper implementation file - normalizationMappings.js
+// Currently covers:
+// - implementation of read from HANA DB raw to HANA DB normalized tables
+// - implementation of task comment updates
+// *******************************************************************************
+
 const res = require('express/lib/response');
-const { callGetBpaApi } = require('./helper');
+const { callGetBpaApi, storeErrorLoadLogEntry } = require('./helper');
 const { log } = require('@sap/cds');
 //const { Logger } = require('@cap-js/cds-types/apis/log');
 const LOG = cds.log('bpamoncap'); // use custom logger
@@ -115,7 +122,7 @@ const loadWorkflowAllContextHANADBJsonData = async (req,bpa_api,sWorkflowInstanc
 //    console.log(sOutput)
     return sOutput     */
 
-    // TODO: check without JSON struc ???
+    // check without JSON struc ???
 /*    let aJsonStruc = JSON.parse(sOutput)
     console.log("WF Context aJsonStruc: ", aJsonStruc)
     return aJsonStruc */
@@ -329,6 +336,8 @@ const readTasksForWorkflow = async (sRootWorkflowId) => {
         }).orderBy('createdAt desc')  // READ DESCENDING AS we only want the latest task
     })
 
+    
+
     // Read type 2 tasks
     await cds.tx (async ()=>{       
         resultType2Tasks =  await SELECT.from(TSHeaderNormDB) .where ({ rootWorkflowInstanceId: { '=': sRootWorkflowId }, and: { 
@@ -356,11 +365,6 @@ const readTasksForWorkflow = async (sRootWorkflowId) => {
  }}) */
 
 
-/*    console.log("resultSubmitTasks: ", resultSubmitTasks)
-    console.log("resultType1AllTasks: ", resultType1AllTasks)
-    console.log("resultType2Tasks: ", resultType2Tasks)
-    console.log("resultType3Tasks: ", resultType3Tasks) */
-
     if (resultSubmitTasks.length > 0)  { result.push(...resultSubmitTasks) }
     if (resultType1AllTasks.length > 0) { result.push(...[resultType1AllTasks[0]]) }   // only the latest task of type 1 is relevant 
     if (resultType2Tasks.length > 0) { result.push(...resultType2Tasks) }  
@@ -370,7 +374,7 @@ const readTasksForWorkflow = async (sRootWorkflowId) => {
 }
 
 
-const updateTaskCommentInDB = async (oTask,bShowUpdatesInLog) => {
+const updateTaskCommentInDB = async (req,oTask,sRootWorkflowId,sGlobalLoadLoggingId,bShowUpdatesInLog,sLoadType) => {
 
     const { TSHeaderNormDB } = cds.entities('bpamon.db') 
 
@@ -380,30 +384,42 @@ const updateTaskCommentInDB = async (oTask,bShowUpdatesInLog) => {
         }).with({ taskComment: oTask.taskComment })
     
         if (bShowUpdatesInLog) { console.log("updated task TSHeaderNormDB " + " with a Comment - result: ", result) }  
-        //console.log("updated task TSHeaderNormDB " + " with a Comment - result: ", result)    
+
     } catch (e) {
-        LOG.error("ERROR at UPDATE TSHeaderNormDB - ", e)        
+        // 20250306 INSERT error in ERROR LOG TABLE
+        const sErrorMessage = "ERROR at UPDATE TSHeaderNormDB taskComment field - TS ID: " + oTask.id + " - " + e
+        LOG.error(sErrorMessage)
+        const sWorkflowInstanceId = oTask.workflowInstanceId
+        await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId,sLoadType)
     }
 
 }
 
-const writeTaskCommentsToDB = async (aTasks, aTaskCommentListToUse,bShowUpdatesInLog) => {
+const writeTaskCommentsToDB = async (req,aTasks, aTaskCommentListToUse,sRootWorkflowId,sGlobalLoadLoggingId,bShowUpdatesInLog,sLoadType) => {
 
     for (let index = 0; index < aTasks.length; index++) {
         const oTask = aTasks[index];
 
-        // merge task with comment
-        sTaskComment = aTaskCommentListToUse[index].comment
-        oTask.taskComment = sTaskComment
+        if (typeof aTaskCommentListToUse[index] !== "undefined") {
+            // merge task with comment
+            sTaskComment = aTaskCommentListToUse[index].comment
+            oTask.taskComment = sTaskComment
 
-        // write to DB
-//        console.log("writeTaskCommentsToDB - oTask: ", oTask)        
-        await updateTaskCommentInDB(oTask,bShowUpdatesInLog)
+            // write to DB
+            await updateTaskCommentInDB(req,oTask,sRootWorkflowId,sGlobalLoadLoggingId,bShowUpdatesInLog,sLoadType)
+        } 
+        else {
+            // 20250306 INSERT error in ERROR LOG TABLE
+            const sErrorMessage = "ERROR - Task comment is missing/undefined !!! in writeTaskCommentsToDB - aTaskCommentListToUse[index] - TS ID: " + oTask.id + " - " + e
+            LOG.error(sErrorMessage)
+            const sWorkflowInstanceId = oTask.workflowInstanceId
+            await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId,sLoadType)
+        }
     }
 
 }
 
-const updateTaskComments = async (req,bpa_api,sRootWorkflowId,aFinalTaskCommentsList,bShowUpdatesInLog) => {
+const updateTaskComments = async (req,bpa_api,sRootWorkflowId,aFinalTaskCommentsList,sGlobalLoadLoggingId,bShowUpdatesInLog,sLoadType) => {
 
     // THIS CONTROLS COORDINATING OF THE WRITE OF TASK COMMENTS
 /*	1) Read all tasks from TSHeaderNormDB in HANA DB where ROOTWORKFLOWINSTANCEID = main WF
@@ -422,7 +438,7 @@ const updateTaskComments = async (req,bpa_api,sRootWorkflowId,aFinalTaskComments
     //console.log("aTaskCommentListToUse - entries: " + aTaskCommentListToUse.length + " , aTasks to enrich - entries: " + aTasks.length)
 
     if ( (aTaskCommentListToUse.length !== 0) && (aTasks.length !== 0) ) {
-        await writeTaskCommentsToDB(aTasks,aTaskCommentListToUse,bShowUpdatesInLog)
+        await writeTaskCommentsToDB(req,aTasks,aTaskCommentListToUse,sRootWorkflowId,sGlobalLoadLoggingId,bShowUpdatesInLog,sLoadType)
     } 
 /*    else {
         if (aTasks.length === 0) {

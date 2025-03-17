@@ -13,14 +13,90 @@ Content-Type: application/json
 {
 }
 
+
+### 20250311 - PART 2 - EXECUTION LOG ERROR -  ERROR TEST LOAD - TRIGGER ERROR LOG ENTRIES
+POST http://localhost:4004/odata/bpa/customBpaMonitor/testErrorLogInitialLoad
+Content-Type: application/json
+
+{
+  "startDate" : "20241022123602",
+  "endDate"   : "20241022123604"
+}
+
+
+### 20250311 ERROR TEST LOAD - TRIGGER ERROR LOG ENTRIES
+POST http://localhost:4004/odata/bpa/customBpaMonitor/testErrorLogInitialLoad
+Content-Type: application/json
+
+{
+  "startDate" : "20250219164000",
+  "endDate"   : "20250219164459"
+}
+
+
+### 20250305 DELTA LOAD length undefined error??? - TROUBLESHOOT TASK length undefined ERROR - Update single workflow from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId" : "4eca7f1e-f99d-11ef-982f-eeee0a84443f"
+}
+
+
+### 0a - 2 tasks, 1 uncompleted -> OK - TROUBLESHOOT TASK COMMENT undefined ERROR - Update single workflow from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId" : "a1152a1c-f27c-11ef-ad6c-eeee0a8b2c0a"
+}
+
+
+### 0b - 2 tasks, both completed -> OK - TROUBLESHOOT TASK COMMENT undefined ERROR - Update single workflow from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId" : "5537eeb0-efb6-11ef-81c4-eeee0a9dcef4"
+}
+
+
+### 1 - 2 tasks, both completed -> FAILS (for some reason there is only 1 AppendComment)- TROUBLESHOOT TASK COMMENT undefined ERROR - Update single workflow from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId" : "7cc63fe4-e9ee-11ef-8e39-eeee0a99dd92"
+}
+
+### 2 - 1 task uncompleted -> OK (no context struc. AppendComment created) - TROUBLESHOOT TASK COMMENT undefined ERROR - Update single workflow from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId" : "1b6c6c64-eee0-11ef-adce-eeee0a91659f"
+}
+
+
+### 3 - 2 tasks, 1 uncompleted -> OK (only 1 task in aTasks which is correct) - TROUBLESHOOT TASK COMMENT undefined ERROR - Update single workflow from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId" : "389e8b4d-e9ed-11ef-9738-eeee0a952e31"
+}
+
+
+
+
 ### NEW SINGLE WF DELTA LOAD - Update single workflow from API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
 Content-Type: application/json
 
 {
-  "subWorkflowId" : "08ce7b3b-e2cc-11ef-9079-eeee0a9a62a1",
-    "numberOfWorkflowLevels": 4
+  "subWorkflowId" : "08ce7b3b-e2cc-11ef-9079-eeee0a9a62a1"
 }
+
 
 ### MISSING LEVEL 3 TROUBLESHOOTING - INITIAL LOAD - Transfer with DATE RANGE - from Raw Live API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
@@ -93,11 +169,10 @@ Content-Type: application/json
 }
 
 
-
-
-
 ### Get stored LOAD LOGGING entries from DB - (GETLIST)
-GET http://localhost:4004/odata/bpa/customBpaMonitor/LoadLogging
+GET http://localhost:4004/odata/bpa/customBpaMonitor/LoadLogging?$count=true
 
+### Get stored LOAD LOGGING DETAILS entries from DB - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/LoadLogDetails?$count=true&$orderby=counter
 
 
