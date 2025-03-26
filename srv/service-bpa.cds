@@ -6,8 +6,8 @@
 using { bpamon.db as db } from '../db/schema';
 
 
-//service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor', requires: 'authenticated-user')
-service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
+service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor', requires: 'authenticated-user')
+//service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 {
     // *** RAW DATA Live API Read exposure *** 
     entity WorkflowInstanceRawLive as projection on db.WorkflowInstanceRawLive;
