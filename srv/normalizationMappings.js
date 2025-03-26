@@ -410,10 +410,10 @@ const writeTaskCommentsToDB = async (req,aTasks, aTaskCommentListToUse,sRootWork
         } 
         else {
             // 20250306 INSERT error in ERROR LOG TABLE
-            const sErrorMessage = "ERROR - Task comment is missing/undefined !!! in writeTaskCommentsToDB - aTaskCommentListToUse[index] - TS ID: " + oTask.id + " - " + e
-            LOG.error(sErrorMessage)
+            const sErrorMessage = "WARNING - Task comment is missing (func writeTaskCommentsToDB). Task ID: " + oTask.id
+            LOG.warn(sErrorMessage)
             const sWorkflowInstanceId = oTask.workflowInstanceId
-            await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId,sLoadType)
+            await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"WARNING",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId,sLoadType)
         }
     }
 
