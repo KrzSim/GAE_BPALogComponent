@@ -2158,6 +2158,9 @@ const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkfl
 
 const extractTaskCommentsFromWFContext = async (sWorkflowDefinitionId,key,obj) => {
     
+    // Extract and check the task comment list for each occurrence of structure 'process_processUtilAppendComment_' of the relevant subflows, 
+    // so we have the longest task comment list for each subflow at any given time    
+
     if (key.startsWith("process_processUtilAppendComment_")) {
             //console.log("AppendComment... NODE key: " + key + " obj[key]: " + obj[key])
             //console.log("extractTaskCommentsFromWFContext - sWorkflowDefinitionId: ", sWorkflowDefinitionId) 
@@ -2200,20 +2203,24 @@ const setTaskCommentListToUseBasedOnHighestContextType = async() => {
     console.log("setTaskCommentList... aTaskCommentsListType2: ", aTaskCommentsListType2)
     console.log("setTaskCommentList... aTaskCommentsListType1: ", aTaskCommentsListType1)  
     console.log("setTaskCommentList... aTaskCommentsListSubmitToApproval: ", aTaskCommentsListSubmitToApproval)  */
-    
+
+    // As the approve type subflows can only be processed in ascending order (f.ex. Approve Type 2 after Approve Type 1),
+    // the highest approve type subflow includes all the task comments of previous subflows.
+    // The number of the highest approve type subflow nr. is registered in variable nHighestContextTypeNr previously,
+    // during traversal of the workflow hierarchy.
+
     switch (nHighestContextTypeNr) {
         case 3:
-            // If context type 3 is empty then take nr. 2
             if (aTaskCommentsListType3.length > 0)  aFinalTaskCommentsList = aTaskCommentsListType3
-            else    aFinalTaskCommentsList = aTaskCommentsListType2
+            else    aFinalTaskCommentsList = aTaskCommentsListType2     // If context type 3 is empty then take nr. 2
             break;
         case 2:
             if (aTaskCommentsListType2.length > 0)  aFinalTaskCommentsList = aTaskCommentsListType2
-            else    aFinalTaskCommentsList = aTaskCommentsListType1
+            else    aFinalTaskCommentsList = aTaskCommentsListType1     // If context type 2 is empty then take nr. 1
             break;
         case 1:
             if (aTaskCommentsListType1.length > 0)  aFinalTaskCommentsList = aTaskCommentsListType1
-            else    aFinalTaskCommentsList = aTaskCommentsListSubmitToApproval            
+            else    aFinalTaskCommentsList = aTaskCommentsListSubmitToApproval  // If context type 1 is empty then take Submit to approval flow
             break;
         default:
             // Will reach here if there are no type X approval tasks processed yet, but there could be applicant pre-approval tasks

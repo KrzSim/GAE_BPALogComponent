@@ -60,13 +60,22 @@ Content-Type: application/json
   "subWorkflowId" : "5537eeb0-efb6-11ef-81c4-eeee0a9dcef4"
 }
 
+### NEW per 27.03.2025 - approve type 1+2, both completed -> FAILS - TROUBLESHOOT TASK COMMENT undefined ERROR - Update single workflow from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
 
+{
+  "subWorkflowId" : "a38434d2-bde7-11ef-9f95-eeee0a95262c"
+}
+
+
+# sub WF id: 7cc63fe4-e9ee-11ef-8e39-eeee0a99dd92
 ### 1 - 2 tasks, both completed -> FAILS (for some reason there is only 1 AppendComment)- TROUBLESHOOT TASK COMMENT undefined ERROR - Update single workflow from API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
 Content-Type: application/json
 
 {
-  "subWorkflowId" : "7cc63fe4-e9ee-11ef-8e39-eeee0a99dd92"
+  "subWorkflowId" : "78a7b69f-e9ee-11ef-93d2-eeee0a816e4c"
 }
 
 ### 2 - 1 task uncompleted -> OK (no context struc. AppendComment created) - TROUBLESHOOT TASK COMMENT undefined ERROR - Update single workflow from API to Raw DB storage 

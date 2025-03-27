@@ -25,7 +25,7 @@ entity LoadLogDetails {
   createdInDbAt         : Timestamp;  // log entry creation time
   counter               : Integer;  // log entry creation time
   loadType              : String(1);     // (I)NITIAL vs (D)ELTA
-  logLevel              : String(16); // INFO, ERROR
+  logLevel              : String(16); // INFO, ERROR, WARNING
   logComment            : String;
   rootWorkflowId        : String(36);
   currentWorkflowId     : String(36);
