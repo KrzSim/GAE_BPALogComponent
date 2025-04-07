@@ -6,8 +6,8 @@
 using { bpamon.db as db } from '../db/schema';
 
 
-service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor', requires: 'authenticated-user')
-//service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
+//service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor', requires: 'authenticated-user')
+service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 {
     // *** RAW DATA Live API Read exposure *** 
     entity WorkflowInstanceRawLive as projection on db.WorkflowInstanceRawLive;
@@ -118,6 +118,8 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor', requires: 'authe
     // *****************************************************************************************
     // *** FOR UNIT TEST
     action testErrorLogInitialLoad(startDate: String, endDate: String) returns String; // for testing Error log entry creation by forcing errors to happen
+
+    action testErrorLogDeltaLoad(subWorkflowId: String, numberOfWorkflowLevels: Int16, maxRetryValue: Int16, showUpdatesInLog: Boolean) returns String; // for testing Error log entry creation by forcing errors to happen
 
     action transferWorkflowInstanceBpaToHanaDB(bpaWorkflowId: String, rootWorkflowId: String) returns String;
     action calcChecksumSingleWorkflowObject(bpaWorkflowId: String, hanaDbWorkflowId: String) returns String;

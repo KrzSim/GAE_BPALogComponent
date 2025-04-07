@@ -25,6 +25,7 @@ let nWFHeaderCount = 0              // for counting all workflows part of one ma
 let nWFHeaderMassTotalCount = 0     // for counting all workflows across several main flows (f.ex. for a complete initial load)
 let nWFExecutionLogCount = 0
 let nTaskCount = 0
+
 let aTaskCommentsListSubmitToApproval = []
 let aTaskCommentsListType1 = []
 let aTaskCommentsListType2 = []
@@ -551,7 +552,7 @@ const readDisruptedBpaRootFlowsforDateRange = async (req,bpa_api,sStartDate,sEnd
     // (But still only for the date range where there is an open WF in HANA DB)
 //    let sFullPath = sPath + "&status=RUNNING,CANCELED,ERRONEOUS,SUSPENDED"  
 
-    // Also include COMPLETED workflows, becuase even though we are transferring WF changes via single WF API triggered by user changes...
+    // Also include COMPLETED workflows, because even though we are transferring WF changes via single WF API triggered by user changes...
     // ... this does not give us the last main flow status change to COMPLETED, because that happens after the user task changes.
     let sFullPath = sPath + "&status=RUNNING,CANCELED,ERRONEOUS,SUSPENDED,COMPLETED"  
 
@@ -927,32 +928,33 @@ const testErrorLogInitialLoad = async (req,bpa_api,sStartDate,sEndDate,bDetailed
             // *** 2. Trigger two errors ***
             // --------------------------------------------------------------------------
 
-            try {
-                const result = await UPDATE (TSHeaderNormDB).where({ 
-                    rootWorkflowInstanceId: sMainWorkflowId,    // sRootWorkflowId,
-                    and: { status: "COMPLETED" } 
-                }).with({ taskResultThisWillCreateAnError: 1 })
-            } catch (e) {
-                const sErrorMessage = "ERROR 1 forced at UPDATE TSHeaderNormDB for COMPLETED tasks - (part of error log test) - " + e
-                LOG.error(sErrorMessage)
-                await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sMainWorkflowId,"unknown","I")
-            }    
-
-            LOG.info(" --- testErrorLogInitialLoad() Execution continues after first error --- ")
-
-            try {
-                const result = await UPDATE (TSHeaderNormDB).where({ 
-                    rootWorkflowInstanceId: sSubWorkflowId,    // sRootWorkflowId,
-                    and: { status: "COMPLETED" } 
-                }).with({ taskResultThisWillCreateAnError: 1 })
-            } catch (e) {
-                const sErrorMessage = "ERROR 2 forced at UPDATE TSHeaderNormDB for COMPLETED tasks - (part of error log test) - " + e
-                LOG.error(sErrorMessage)
-                await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sMainWorkflowId,"unknown","I")
-            }    
-
-            LOG.info(" --- testErrorLogInitialLoad() Execution continues after second error --- ")
-
+            if (i === 1) {
+                try {
+                    const result = await UPDATE (TSHeaderNormDB).where({ 
+                        rootWorkflowInstanceId: sMainWorkflowId,    // sRootWorkflowId,
+                        and: { status: "COMPLETED" } 
+                    }).with({ taskResultThisWillCreateAnError: 1 })
+                } catch (e) {
+                    const sErrorMessage = "ERROR 1 forced in INITIAL LOAD at UPDATE TSHeaderNormDB for COMPLETED tasks - (part of error log test) - " + e
+                    LOG.error(sErrorMessage)
+                    await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sMainWorkflowId,"unknown","I")
+                }    
+    
+                LOG.info(" --- testErrorLogInitialLoad() Execution continues after first error --- ")
+    
+                /* try {
+                    const result = await UPDATE (TSHeaderNormDB).where({ 
+                        rootWorkflowInstanceId: sSubWorkflowId,    // sRootWorkflowId,
+                        and: { status: "COMPLETED" } 
+                    }).with({ taskResultThisWillCreateAnError: 1 })
+                } catch (e) {
+                    const sErrorMessage = "ERROR 2 forced at UPDATE TSHeaderNormDB for COMPLETED tasks - (part of error log test) - " + e
+                    LOG.error(sErrorMessage)
+                    await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sMainWorkflowId,"unknown","I")
+                }    
+    
+                LOG.info(" --- testErrorLogInitialLoad() Execution continues after second error --- ")    */
+            }
         }
     }
 
@@ -977,6 +979,65 @@ const testErrorLogInitialLoad = async (req,bpa_api,sStartDate,sEndDate,bDetailed
 
 }
 
+const testErrorLogDeltaLoad = async (req,bpa_api,sSubWorkflowId,nIncludeWFlevels,bShowUpdatesInLog) => {
+
+    await resetLogErrorCounter()
+    const timestampStart = Date.now()
+
+    let bOnlyUpdate = false
+    // find root workflow id for arbitrary sub workflow by reading HANA DB
+    let sMainWorkflowId = await findRootWorkflowViaSubWorkflow(req,sSubWorkflowId)
+    // if WF does not exist in HANA DB, we cannot find the root workflow id. Return error
+    if (sMainWorkflowId === null) {
+        //console.log("deltaLoadSingleWorkflow - Input workflow id " + sSubWorkflowId + " could not be found in HANA DB. retrieving root WF id via BPA API.")
+        LOG.info("deltaLoadSingleWorkflow - Input workflow id " + sSubWorkflowId + " could not be found in HANA DB. retrieving root WF id via BPA API.")
+        sMainWorkflowId = await retrieveRootWorkflowIdFromBpa(req,bpa_api,sSubWorkflowId)
+        if (!sMainWorkflowId) {
+            //console.log("deltaLoadSingleWorkflow - Root WF id is not found in BPA for input WF id: " + sSubWorkflowId + ", cannot transfer workflow logs!");
+            LOG.info("deltaLoadSingleWorkflow - Root WF id is not found in BPA for input WF id: " + sSubWorkflowId + ", cannot transfer workflow logs!");
+            return 0
+        } else {
+            //console.log("deltaLoadSingleWorkflow - Root WF id: " + sMainWorkflowId + " determined via BPA API for input WF id: " + sSubWorkflowId + " , transferring complete WF hierarchy")
+            LOG.info("deltaLoadSingleWorkflow - Root WF id: " + sMainWorkflowId + " determined via BPA API for input WF id: " + sSubWorkflowId + " , transferring complete WF hierarchy")
+        }
+    } else {
+        //console.log("deltaLoadSingleWorkflow - Root WF id: " + sMainWorkflowId + " determined in HANA DB for input WF id: " + sSubWorkflowId + " , transferring complete WF hierarchy")
+        LOG.info("deltaLoadSingleWorkflow - Root WF id: " + sMainWorkflowId + " determined in HANA DB for input WF id: " + sSubWorkflowId + " , transferring complete WF hierarchy")
+    }
+    // execute transfer BPA log 
+    const bLoadRawFromHanaDb = false
+    const bComparisonTest = false
+    const bRestrictWorkflowLevel = true
+    const bDetailedLog = false
+    const sLogPrefix = "deltaLoadSingleWorkflow"
+    const sLoadType = "D"   // DELTA LOAD
+
+    await transferWorkflowInstanceAllArtifacts(req,bpa_api,sMainWorkflowId,bDetailedLog,bRestrictWorkflowLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,"",bLoadRawFromHanaDb,bShowUpdatesInLog,sLogPrefix,sLoadType)
+
+            // --------------------------------------------------------------------------
+            // *** Trigger 1 error ***
+            // --------------------------------------------------------------------------
+
+            try {
+                const result = await UPDATE (TSHeaderNormDB).where({ 
+                    rootWorkflowInstanceId: sMainWorkflowId,    // sRootWorkflowId,
+                    and: { status: "COMPLETED" } 
+                }).with({ taskResultThisWillCreateAnError: 1 })
+            } catch (e) {
+                const sErrorMessage = "ERROR forced ind DELTA LOAD at UPDATE TSHeaderNormDB for COMPLETED tasks - (part of error log test) - " + e
+                LOG.error(sErrorMessage)
+                await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"ERROR",sErrorMessage,sMainWorkflowId,"unknown","D")
+            }    
+
+            LOG.info(" --- testErrorLogDeltaLoad() Execution continues after first error --- ")
+
+    
+    const [nNumberHttpCallErrors, nMaxRetriesPerformed] = await getNrHttpErrors()
+    const timestampEnd  = Date.now()
+    LOG.info("* deltaLoadSingleWorkflow finished! Root WF " + sMainWorkflowId + " hier. transferred. Input WF: " + sSubWorkflowId + " - HTTP errors: " + nNumberHttpCallErrors + " , max retried: " + nMaxRetriesPerformed)
+
+    return 0
+}
 
 // To be used for delta load single workflow hierarchy when changes occur in BPA flow
 const deltaLoadSingleWorkflow = async (req,bpa_api,sSubWorkflowId,nIncludeWFlevels,bShowUpdatesInLog) => {
@@ -2209,10 +2270,16 @@ const setTaskCommentListToUseBasedOnHighestContextType = async() => {
     // The number of the highest approve type subflow nr. is registered in variable nHighestContextTypeNr previously,
     // during traversal of the workflow hierarchy.
 
+    // TODO: handle scenario with only type 1 + 3 (no type 2)
+
     switch (nHighestContextTypeNr) {
         case 3:
             if (aTaskCommentsListType3.length > 0)  aFinalTaskCommentsList = aTaskCommentsListType3
-            else    aFinalTaskCommentsList = aTaskCommentsListType2     // If context type 3 is empty then take nr. 2
+            else {
+                if (aTaskCommentsListType2.length > 0)  aFinalTaskCommentsList = aTaskCommentsListType2
+                else    aFinalTaskCommentsList = aTaskCommentsListType1     // If context type 2 is empty then take nr. 1
+            } 
+
             break;
         case 2:
             if (aTaskCommentsListType2.length > 0)  aFinalTaskCommentsList = aTaskCommentsListType2
@@ -2911,7 +2978,7 @@ module.exports = cds.service.impl(async function() {
         return "Checksum test for single workflow hierarchy extraction of BPA logs started"
     });
 
-    // testing error log creation in table LoadLogDetails
+    // testing error log creation for INITIAL LOAD in table LoadLogDetails
     this.on('testErrorLogInitialLoad', async(req)=>{
         let sStartDate = req.data.startDate
         let sEndDate = req.data.endDate 
@@ -2924,6 +2991,39 @@ module.exports = cds.service.impl(async function() {
         testErrorLogInitialLoad(req,bpa_api,sStartDate,sEndDate,bDetailedLog,nIncludeWFlevels,false)                
 
         return "testErrorLogInitialLoad process started. API: testErrorLogInitialLoad()"   
+    });    
+
+    // testing error log creation for DELTA LOAD in table LoadLogDetails
+    this.on('testErrorLogDeltaLoad', async(req)=>{
+
+        let bShowUpdatesInLog = false
+        if (req.data.showUpdatesInLog) { bShowUpdatesInLog = true }
+
+        let nIncludeWFlevels = req.data.numberOfWorkflowLevels  // level 1 only transfers Main WF, and no children workflows 
+        let sWFLevelLimitText = ""; let sMaxRetryValue = "";
+
+        if (nIncludeWFlevels === null) {
+            sWFLevelLimitText = "WF level limit not passed. Using default 3."
+            nIncludeWFlevels = 3
+        } else {
+            sWFLevelLimitText = "WF level limit set to value from API call: " + nIncludeWFlevels
+        }
+
+        let nMaxRetryValue = req.data.maxRetryValue
+        if (nMaxRetryValue === null) {
+            sMaxRetryValue = "Max retry value not passed. Using default 5."
+            nMaxRetryValue = 5
+        } else {
+            sMaxRetryValue = "Max retry value set to value from API call: " + nMaxRetryValue           
+        }
+        await setMaxRetryValue(nMaxRetryValue)
+        LOG.info("deltaLoadSingleWorkflow - " + sWFLevelLimitText + " - " + sMaxRetryValue)
+
+        let sSubWorkflowId = req.data.subWorkflowId
+
+        testErrorLogDeltaLoad(req,bpa_api,sSubWorkflowId,nIncludeWFlevels,bShowUpdatesInLog)                
+
+        return "testErrorLogDeltaLoad process started. API: testErrorLogDeltaLoad()"   
     });    
 
 
