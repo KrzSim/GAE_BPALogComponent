@@ -105,25 +105,38 @@ const storeErrorLoadLogEntry = async (req,sLoadLoggingId,sLogLevel,sLogComment,s
 
     let wrappedJson = null
 
-    wrappedJson = {
-        loadLoggingId       : sLoadLoggingId,           // key field - reference to LoadLogging table entry
-        createdInDbAt       : sCreatedInDbAtTimestamp,  // key field - log entry creation time 
-        counter             : nGlobalLogCounterLocalHandled,   
-        loadType            : sLoadType,
-        logLevel            : sLogLevel,
-        logComment          : sLogComment,
-        rootWorkflowId      : sRootWorkflowId,
-        currentWorkflowId   : sCurrentWorkflowId
+    if (sLoadType === "D") { // Delta load error entry
+        wrappedJson = {
+            loadLoggingId       : null,           // reference to LoadLogging table entry
+            createdInDbAt       : sCreatedInDbAtTimestamp,  // log entry creation time 
+            counter             : 1,   
+            loadType            : sLoadType,
+            logLevel            : sLogLevel,
+            logComment          : sLogComment,
+            rootWorkflowId      : sRootWorkflowId,
+            currentWorkflowId   : sCurrentWorkflowId
+        }
+    } else {
+        wrappedJson = {
+            loadLoggingId       : sLoadLoggingId,           // reference to LoadLogging table entry
+            createdInDbAt       : sCreatedInDbAtTimestamp,  // log entry creation time 
+            counter             : nGlobalLogCounterLocalHandled,   
+            loadType            : sLoadType,
+            logLevel            : sLogLevel,
+            logComment          : sLogComment,
+            rootWorkflowId      : sRootWorkflowId,
+            currentWorkflowId   : sCurrentWorkflowId
+        }
     }
 
     const { LoadLogDetails } = cds.entities('bpamon.db') 
-
     try {
-        const result = await INSERT.into (LoadLogDetails, [wrappedJson])     
-        nGlobalLogCounterLocalHandled++
+        const result = await INSERT.into (LoadLogDetails, [wrappedJson])  
+        if (sLoadType === "I") nGlobalLogCounterLocalHandled++
     } catch (e) {
         LOG.error("ERROR INSERT.into LoadLogDetails table - " + e)
     }
+    console.log(" storeErrorLoadLogEntry - " + sLoadType + " - nGlobalLogCounterLocalHandled: " + nGlobalLogCounterLocalHandled)
 }
 
 

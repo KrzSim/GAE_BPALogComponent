@@ -5,14 +5,12 @@
 # ** INITIAL LOAD - ONE TIME: Use 
 # ** DELTA LOAD - RECURRING:  Use deltaLoadBPALogData
 
-
 ### OLD DELTA LOAD - - EXTERNAL - TIME RANGE CALCULATED INTERNALLY - FIND HANA DB OPEN WFs + TRANSFER
 POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadBPALogData
 Content-Type: application/json
 
 {
 }
-
 
 ### 20250407 - COUNTER LOGGING ID TEST 1a - INITIAL LOAD start this first - triggers 2 errors
 POST http://localhost:4004/odata/bpa/customBpaMonitor/testErrorLogInitialLoad
