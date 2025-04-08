@@ -26,12 +26,12 @@ let nWFHeaderMassTotalCount = 0     // for counting all workflows across several
 let nWFExecutionLogCount = 0
 let nTaskCount = 0
 
-let aTaskCommentsListSubmitToApproval = []
+/*let aTaskCommentsListSubmitToApproval = []
 let aTaskCommentsListType1 = []
 let aTaskCommentsListType2 = []
-let aTaskCommentsListType3 = []
-let aFinalTaskCommentsList = []
-let nHighestContextTypeNr = 0
+let aTaskCommentsListType3 = [] */
+//let aFinalTaskCommentsList = [] 
+//let nHighestContextTypeNr = 0
 
 //let nGlobalErrorLogCounter = 0
 let sGlobalLoadLoggingId = null
@@ -1255,46 +1255,52 @@ const transferMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate
 }
 
 const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanceId,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,sRootStatus,bLoadRawFromHanaDb,bShowUpdatesInLog,sLogPrefix,sLoadType) => {
-    // Traverse all children for one WF instance
+    // Traverse one complete flow including all children for one WF instance main flow id sWorkflowInstanceId
     const timestampStart = Date.now()
 
     nWFHeaderCount = 0
     nTaskCount = 0
     nWFExecutionLogCount = 0
+    let aTaskCommentsListSubmitToApproval = []; let aTaskCommentsListType1 = []; let aTaskCommentsListType2 = []; let aTaskCommentsListType3 = []; let aFinalTaskCommentsList = []
+    let nHighestContextTypeNr = 0;
+    let sWorkflowDefinitionId = "";
 
     // *** Transfer all WF related for Main WF instance ***
     let nNumSpaces = 0
     let stringWithSpaces = ""
     let sRootWorkflowId = sWorkflowInstanceId // Main workflow id = root
 
-    let nCurrentWorkflowLevel = 1   // in this method we are on root workflow level, which is WF level 1 in the hierarchy
-    let sWorkflowDefinitionId = await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nCurrentWorkflowLevel,bLoadRawFromHanaDb,bShowUpdatesInLog) // WF Attributes are also in this method
-    await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bComparisonTest,nCurrentWorkflowLevel,bLoadRawFromHanaDb,sWorkflowDefinitionId,bShowUpdatesInLog,sLoadType)
-    await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bDetailedLog,bComparisonTest,nCurrentWorkflowLevel,bLoadRawFromHanaDb,bShowUpdatesInLog,sLoadType)  
+    let nCurrentWorkflowLevel = 1;   // in this method we are on root workflow level, which is WF level 1 in the hierarchy
+    [sWorkflowDefinitionId,nHighestContextTypeNr] = await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nCurrentWorkflowLevel,bLoadRawFromHanaDb,bShowUpdatesInLog,nHighestContextTypeNr); // WF Attributes are also in this method
+    //await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bComparisonTest,nCurrentWorkflowLevel,bLoadRawFromHanaDb,sWorkflowDefinitionId,bShowUpdatesInLog,sLoadType)
+    [aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3] = await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bComparisonTest,nCurrentWorkflowLevel,bLoadRawFromHanaDb,sWorkflowDefinitionId,bShowUpdatesInLog,sLoadType,aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3);
+    await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sWorkflowInstanceId,bDetailedLog,bComparisonTest,nCurrentWorkflowLevel,bLoadRawFromHanaDb,bShowUpdatesInLog,sLoadType);
 
     // *** Transfer all Tasks related for Main WF instance ***
-    await transferTasksForWorklowInstance(req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,bDetailedLog,nNumSpaces,bComparisonTest,nCurrentWorkflowLevel,bLoadRawFromHanaDb,bShowUpdatesInLog,sLoadType)
+    //await transferTasksForWorklowInstance(req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,bDetailedLog,nNumSpaces,bComparisonTest,nCurrentWorkflowLevel,bLoadRawFromHanaDb,bShowUpdatesInLog,sLoadType);
+    [aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3] = await transferTasksForWorklowInstance(req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,bDetailedLog,nNumSpaces,bComparisonTest,nCurrentWorkflowLevel,bLoadRawFromHanaDb,bShowUpdatesInLog,sLoadType,aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3);
 
 
     // *** Find sub WF's and for each WF transfer: Header, Context,Attributes,Execution logs, Tasks
-    let nTotalWFLevelsToInclude = nIncludeWFlevels    // Total nr levels is default 3
-    let nTechIncludeWFlevels = nIncludeWFlevels - 1   // For countdown in level logic its set to 2, as we allow 2 more levels to be included 
-    await recursiveFindAndTransferWFChildren(req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,nNumSpaces,bDetailedLog,bRestrictWFLevel,nTechIncludeWFlevels,bOnlyUpdate,bComparisonTest,nTotalWFLevelsToInclude,bLoadRawFromHanaDb,bShowUpdatesInLog,sWorkflowDefinitionId,sLoadType)
+    let nTotalWFLevelsToInclude = nIncludeWFlevels;    // Total nr levels is default 3
+    let nTechIncludeWFlevels = nIncludeWFlevels - 1;   // For countdown in level logic its set to 2, as we allow 2 more levels to be included 
+//    await recursiveFindAndTransferWFChildren(req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,nNumSpaces,bDetailedLog,bRestrictWFLevel,nTechIncludeWFlevels,bOnlyUpdate,bComparisonTest,nTotalWFLevelsToInclude,bLoadRawFromHanaDb,bShowUpdatesInLog,sWorkflowDefinitionId,sLoadType)
+    [aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3,nHighestContextTypeNr] = await recursiveFindAndTransferWFChildren(req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,nNumSpaces,bDetailedLog,bRestrictWFLevel,nTechIncludeWFlevels,bOnlyUpdate,bComparisonTest,nTotalWFLevelsToInclude,bLoadRawFromHanaDb,bShowUpdatesInLog,sWorkflowDefinitionId,sLoadType,aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3,nHighestContextTypeNr);
+
+/*    console.log("2 ... aTaskCommentsListType3: ", aTaskCommentsListType3);
+    console.log("2 ... aTaskCommentsListType2: ", aTaskCommentsListType2);
+    console.log("2 ... aTaskCommentsListType1: ", aTaskCommentsListType1); 
+    console.log("2 ... aTaskCommentsListSubmitToApproval: ", aTaskCommentsListSubmitToApproval);  */
 
     // *** Update all task status -> approved/rejected based on Normalized data in DB
-    await updateTasksResultStatus(sRootWorkflowId,sLoadType)
+    await updateTasksResultStatus(sRootWorkflowId,sLoadType);
 
     // *** UPDATE TASK comments from WF contexts using only HANA DB
-    await setTaskCommentListToUseBasedOnHighestContextType()
-    await removeSystemCommentEntries()
-    await updateTaskComments(req,bpa_api,sRootWorkflowId,aFinalTaskCommentsList,sGlobalLoadLoggingId,bShowUpdatesInLog,sLoadType)
-
-    // Clear all temp arrays
-    aTaskCommentsListSubmitToApproval = []; aTaskCommentsListType1 = []; aTaskCommentsListType2 = []; aTaskCommentsListType3 = []; aFinalTaskCommentsList = []
-    nHighestContextTypeNr = 0
+    [aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3,aFinalTaskCommentsList,nHighestContextTypeNr] = await setTaskCommentListToUseBasedOnHighestContextType(aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3,aFinalTaskCommentsList,nHighestContextTypeNr);
+    aFinalTaskCommentsList = await removeSystemCommentEntries(aFinalTaskCommentsList);    
+    await updateTaskComments(req,bpa_api,sRootWorkflowId,aFinalTaskCommentsList,sGlobalLoadLoggingId,bShowUpdatesInLog,sLoadType);
 
     const timestampEnd = Date.now()
-//    console.log(" -> TIME USED: " + (timestampEnd-timestampStart) + " ms - WF's stored: " + nWFHeaderCount + " for ROOT WF: " + sWorkflowInstanceId + ", Tasks: " + nTaskCount + ", Exe.Logs: ", nWFExecutionLogCount)
     let sDisplayRootStatus = "" 
     if ((typeof sRootStatus === "undefined") || (sRootStatus === "")) { sDisplayRootStatus = "" } else { sDisplayRootStatus = ", ROOT status: " + sRootStatus }
 
@@ -1304,29 +1310,29 @@ const transferWorkflowInstanceAllArtifacts = async (req,bpa_api,sWorkflowInstanc
     return 0
 }
 
-const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,numOfSpaces,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,nTotalWFLevelsToInclude,bLoadRawFromHanaDb,bShowUpdatesInLog,sInWorkflowDefinitionId,sLoadType) => {
+const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,numOfSpaces,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,nTotalWFLevelsToInclude,bLoadRawFromHanaDb,bShowUpdatesInLog,sInWorkflowDefinitionId,sLoadType,aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3,nHighestContextTypeNr) => {
     let stringWithSpaces = ' '.repeat(numOfSpaces*4);
     numOfSpaces++
-    
+
     //LOG.info(" ")
     //LOG.info("NEW recursive function instance - nIncludeWFLevels: " + nIncludeWFlevels + " , for WF: " + sWorkflowInstanceId + " - " + sInWorkflowDefinitionId)
     if ((bRestrictWFLevel) && (nIncludeWFlevels <= 0)) {
         //let stringWithSpacesV2 = ' '.repeat(numOfSpaces*2);
         if (bDetailedLog) { LOG.info("  * WF LIMIT REACHED! SKIPPING childs for: " + sWorkflowInstanceId + " " + sInWorkflowDefinitionId) }
         //LOG.info("  * WF LIMIT REACHED! SKIPPING childs for:" + sWorkflowInstanceId + " " + sInWorkflowDefinitionId) 
-        return
+        return [aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3,nHighestContextTypeNr];
     }
     
     // for processing the WF level goes from a high number to low, for log display it makes sense to reverse it
     //nCurrentWFLevel = (nTotalWFLevelsToInclude - nIncludeWFlevels) + 1
-    let nLocalWFLevel = (nTotalWFLevelsToInclude - nIncludeWFlevels) + 1
+    let nLocalWFLevel = (nTotalWFLevelsToInclude - nIncludeWFlevels) + 1;
 
     let sPath = "/workflow/rest/v1/workflow-instances?parentInstanceId=" + sWorkflowInstanceId + "&status=RUNNING,COMPLETED,CANCELED,ERRONEOUS,SUSPENDED"
     let childrenResponse = await callGetBpaApi(req,bpa_api,sPath) 
 
     if (Object.keys(childrenResponse).length === 0) {  // end condition, something like no children left
 //        console.log(stringWithSpaces + "Current WF: " + sWorkflowInstanceId + " , '" +  "' -> NO MORE CHILDREN FOUND")  // mainFlowResponse.subject +
-        return 
+        return [aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3,nHighestContextTypeNr]
     } 
 //    console.log(stringWithSpaces + "    Current WF: " + sWorkflowInstanceId + " , '" + "' - " + " - " + childrenResponse.length + " children were found: ")  // , childrenResponse) ... mainFlowResponse.status +  mainFlowResponse.subject +
     stringWithSpaces = stringWithSpaces + "  "
@@ -1335,23 +1341,34 @@ const recursiveFindAndTransferWFChildren = async (req,bpa_api,sWorkflowInstanceI
     let i = 0;
     nIncludeWFlevels = nIncludeWFlevels - 1   // DAK 20250203: taken out of loop below as it should not be decreased for each child pass in loop
     while (childrenResponse[i]) {
+        let sWorkflowDefinitionId = ""
         let sChildWorkflowId = childrenResponse[i].id
         if (bDetailedLog) { process.stdout.write(stringWithSpaces + "LOOP i: " + i + " , childWF id: " + sChildWorkflowId + " - subject: '" + childrenResponse[i].subject + "'") }
 
         // *** Transfer all WF related for WF instance ***
 //        let response =  await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb)
-        let sWorkflowDefinitionId = await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb,bShowUpdatesInLog)
-        response =      await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sChildWorkflowId,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb,sWorkflowDefinitionId,bShowUpdatesInLog,sLoadType)
-        response =      await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sChildWorkflowId,bDetailedLog,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb,bShowUpdatesInLog,sLoadType)  
+//        let sWorkflowDefinitionId = await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb,bShowUpdatesInLog);
+        [sWorkflowDefinitionId,nHighestContextTypeNr] = await transferWorkflowInstanceLiveToRawDB(req,bpa_api,sChildWorkflowId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb,bShowUpdatesInLog,nHighestContextTypeNr);
+
+        //        response =      await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sChildWorkflowId,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb,sWorkflowDefinitionId,bShowUpdatesInLog,sLoadType)
+        [aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3] = await transferWorkflowInstanceContextLiveToRawDB(req,bpa_api,sChildWorkflowId,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb,sWorkflowDefinitionId,bShowUpdatesInLog,sLoadType,aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3);
+        response =      await transferWorkflowInstanceExecutionLogsLiveToRawDB(req,bpa_api,sChildWorkflowId,bDetailedLog,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb,bShowUpdatesInLog,sLoadType);
 
         // *** Transfer all Task related for WF instance ***
-        await transferTasksForWorklowInstance(req,bpa_api,sChildWorkflowId,sRootWorkflowId,bDetailedLog,numOfSpaces,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb,bShowUpdatesInLog,sLoadType)
+//        await transferTasksForWorklowInstance(req,bpa_api,sChildWorkflowId,sRootWorkflowId,bDetailedLog,numOfSpaces,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb,bShowUpdatesInLog,sLoadType);
+        [aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3] = await transferTasksForWorklowInstance(req,bpa_api,sChildWorkflowId,sRootWorkflowId,bDetailedLog,numOfSpaces,bComparisonTest,nLocalWFLevel,bLoadRawFromHanaDb,bShowUpdatesInLog,sLoadType,aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3);
 
 //        nIncludeWFlevels = nIncludeWFlevels - 1  // REMOVED - DAK 20250203: taken out of loop as it should not be decreased for each child pass in loop
 //        console.log(stringWithSpaces + "in loop index " + i + " - nIncludeWFlevels: " + nIncludeWFlevels + " - parent: " + sWorkflowInstanceId + " - child: " + sWorkflowDefinitionId)
-        await recursiveFindAndTransferWFChildren(req,bpa_api,childrenResponse[i].id,sRootWorkflowId,numOfSpaces,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,nTotalWFLevelsToInclude,bLoadRawFromHanaDb,bShowUpdatesInLog,sWorkflowDefinitionId,sLoadType)
+//        await recursiveFindAndTransferWFChildren(req,bpa_api,childrenResponse[i].id,sRootWorkflowId,numOfSpaces,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,nTotalWFLevelsToInclude,bLoadRawFromHanaDb,bShowUpdatesInLog,sWorkflowDefinitionId,sLoadType)
+        [aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3,nHighestContextTypeNr] = await recursiveFindAndTransferWFChildren(req,bpa_api,childrenResponse[i].id,sRootWorkflowId,numOfSpaces,bDetailedLog,bRestrictWFLevel,nIncludeWFlevels,bOnlyUpdate,bComparisonTest,nTotalWFLevelsToInclude,bLoadRawFromHanaDb,bShowUpdatesInLog,sWorkflowDefinitionId,sLoadType,aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3,nHighestContextTypeNr);
         i++
     }
+
+// TODO: REMOVE    
+//console.log("END OF... recursiveFindAndTransferWFChildren ... nHighestContextTypeNr: ", nHighestContextTypeNr);
+
+    return [aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3,nHighestContextTypeNr]
 }
 
 const updateTasksResultStatus = async (sRootWorkflowId,sLoadType) => {
@@ -1449,7 +1466,7 @@ const determineApproveReject = async (sRootWorkflowId) => {
     return [ bWorkflowApproved , bWorkflowRejected ]
 }
 
-const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,bDetailedLog,numOfSpaces,bComparisonTest,nCurrentWFLevel,bLoadRawFromHanaDb,bShowUpdatesInLog,sLoadType) => {
+const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,bDetailedLog,numOfSpaces,bComparisonTest,nCurrentWFLevel,bLoadRawFromHanaDb,bShowUpdatesInLog,sLoadType,aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3) => {
 
     let responseTasks = null
     if (bLoadRawFromHanaDb) {
@@ -1460,7 +1477,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
         responseTasks = await callGetBpaApi(req,bpa_api,sPath)
     }
     if (Object.keys(responseTasks).length === 0) {  // end condition, No tasks found
-        return 
+        return [aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3]
     } 
   
     // ------ WRITE TO DB ------ 
@@ -1635,9 +1652,10 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
             // *** TASK GENERIC CONTEXT - NORMALIZED ***
             let objContext = responseContext
             let aTSGenContextArray = []        
-            let nIterationLevel = 0
-            aTSGenContextArray = await iterateThrough(objContext,false,null,nIterationLevel,sTaskInstanceId,aTSGenContextArray,true) // boolean bTask set to true
-            await deleteAndUpdateTSGenContextData(aTSGenContextArray,sTaskInstanceId,bShowUpdatesInLog,sRootWorkflowId,sWorkflowInstanceId,sLoadType)
+            let nIterationLevel = 0;
+            //aTSGenContextArray = await iterateThrough(objContext,false,null,nIterationLevel,sTaskInstanceId,aTSGenContextArray,true) // boolean bTask set to true
+            [aTSGenContextArray,aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3] = iterateThrough(objContext,false,null,nIterationLevel,sTaskInstanceId,aTSGenContextArray,true,null,aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3);
+            await deleteAndUpdateTSGenContextData(aTSGenContextArray,sTaskInstanceId,bShowUpdatesInLog,sRootWorkflowId,sWorkflowInstanceId,sLoadType);
         }
 
 
@@ -1661,6 +1679,7 @@ const transferTasksForWorklowInstance = async (req,bpa_api,sWorkflowInstanceId,s
 
     }  // END - WHILE tasks
 
+    return [aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3]
 }
 
 const deleteAndUpdateTSGenContextData = async (aTSGenContextInputArray,sTaskInstanceId,bShowUpdatesInLog,sRootWorkflowId,sWorkflowInstanceId,sLoadType) => {
@@ -1690,7 +1709,7 @@ const deleteAndUpdateTSGenContextData = async (aTSGenContextInputArray,sTaskInst
 // *** WORKFLOW component transfers
 // ********************************
 
-const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nCurrentWFLevel,bLoadRawFromHanaDb,bShowUpdatesInLog) => {
+const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,sRootWorkflowId,stringWithSpaces,bOnlyUpdate,bComparisonTest,nCurrentWFLevel,bLoadRawFromHanaDb,bShowUpdatesInLog,nHighestContextTypeNr) => {
 //    let stringWithSpaces = ' '.repeat(numOfSpaces*3);
     let response = null
 
@@ -1702,8 +1721,8 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
             if (sRootWorkflowId === sWorkflowInstanceId) {
                 LOG.info("  Initial load HANA DB raw to HANA DB normalized table load: ROOT WF " + sWorkflowInstanceId + " not found in HANA DB. Skipping transfer.")    
             }
-
-            return 0
+            // return 0
+            return ["",nHighestContextTypeNr]
         }
 
         response.attributes = await loadWorkflowAttrHANADBJsonData(req,bpa_api,sWorkflowInstanceId)
@@ -1853,7 +1872,7 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
     // Storage of WF attributes
     // ------------------------
     if (Object.keys(sWFAttributes).length === 0) {  // end condition, No WF attributes found
-        return sWorkflowDefinitionId
+        return [sWorkflowDefinitionId,nHighestContextTypeNr]
     } 
 
     const { WFAttributesRawDB, WFAttributesNormDB } = cds.entities('bpamon.db') 
@@ -1904,11 +1923,11 @@ const transferWorkflowInstanceLiveToRawDB = async (req,bpa_api,sWorkflowInstance
     let resultUpdateAttributes = await UPSERT.into (WFAttributesNormDB, jsonArray)
     if (bShowUpdatesInLog) { LOG.info("     UPSERT WFAttributesNormDB " + sWorkflowInstanceId + " to NORM DB: ", resultUpdateAttributes) }
 
-    return sWorkflowDefinitionId
+    return [sWorkflowDefinitionId,nHighestContextTypeNr]
 
 } 
 
-const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,bComparisonTest,nCurrentWFLevel,bLoadRawFromHanaDb,sWorkflowDefinitionId,bShowUpdatesInLog,sLoadType) => {
+const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowInstanceId,bComparisonTest,nCurrentWFLevel,bLoadRawFromHanaDb,sWorkflowDefinitionId,bShowUpdatesInLog,sLoadType,aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3) => {
 
     const { WFContextRawDB, WFContextNormDB } = cds.entities('bpamon.db') 
 
@@ -2073,10 +2092,11 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
     let obj = response
     //let obj = response.process_processUtilCommentListToListOfString_5 // FOR TESTING
     let aWFGenContextArray = []
-    let nIterationLevel = 0
+    let nIterationLevel = 0;
 
-    aWFGenContextArray = await iterateThrough(obj,false,null,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray,false,sWorkflowDefinitionId) // boolean bTask set to false
-    await deleteAndUpdateWFGenContextData(aWFGenContextArray,sWorkflowInstanceId,bShowUpdatesInLog,sLoadType)
+//    aWFGenContextArray = await iterateThrough(obj,false,null,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray,false,sWorkflowDefinitionId,aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3) // boolean bTask set to false
+    [aWFGenContextArray,aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3] = iterateThrough(obj,false,null,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray,false,sWorkflowDefinitionId,aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3); // boolean bTask set to false
+    await deleteAndUpdateWFGenContextData(aWFGenContextArray,sWorkflowInstanceId,bShowUpdatesInLog,sLoadType);
             
         // TROUBLESHOOTING CODE - BEGIN:
         /* for (let index = 0; index < aWFGenContextArray.length; index++) {
@@ -2085,7 +2105,8 @@ const transferWorkflowInstanceContextLiveToRawDB = async (req,bpa_api,sWorkflowI
         } */
         // TROUBLESHOOTING CODE - END
 
-    return 0
+//    return 0
+    return [aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3];
 }
 
 const deleteAndUpdateWFGenContextData = async (aWFGenContextInputArray,sWorkflowInstanceId,bShowUpdatesInLog,sLoadType) => {
@@ -2111,12 +2132,12 @@ const deleteAndUpdateWFGenContextData = async (aWFGenContextInputArray,sWorkflow
     }
     // **** Added TRY catch - END: DAK20250204
 
-}
+};
 
 
-const isStringsArray = arr => arr.every(i => typeof i === "string")
+const isStringsArray = arr => arr.every(i => typeof i === "string");
 
-const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray,bTask,sWorkflowDefinitionId) => {
+const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray,bTask,sWorkflowDefinitionId,aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3) => {
 
     nIterationLevel++
 
@@ -2147,16 +2168,19 @@ const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkfl
 //            aWFGenContextArray = iterateThrough(obj[key],bCurrentObjectisArray,sParent,sWorkflowInstanceId,aWFGenContextArray)
 //        } else {
             if (typeof obj[key] === 'object') {  // object, navigate further down
-                bCurrentObjectisArray = Array.isArray(obj[key])
+                bCurrentObjectisArray = Array.isArray(obj[key]);
 //                console.log("NODE key: " + key + " obj[key]: " + obj[key]  + " - isArray?: " + bCurrentObjectisArray)
 
                 // *** Extract Task comments logic
-                extractTaskCommentsFromWFContext(sWorkflowDefinitionId,key,obj)
+                [aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3] = extractTaskCommentsFromWFContext(sWorkflowDefinitionId,key,obj,aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3);
 
                 oWFGenContextRow.entryType = "NODE"
                 oWFGenContextRow.name = key
                 oWFGenContextRow.value = null
                 aWFGenContextArray.push(oWFGenContextRow)
+
+//console.log(" ... iterateThrough - bCurrentObjectisArray : ", bCurrentObjectisArray)
+//console.log(" ... iterateThrough - obj[key] : ", obj[key])
 
                 // check if elements of array are all strings instead of json, then we should pass string and not drill down
                 if ((bCurrentObjectisArray) &&  (isStringsArray(obj[key]))) {
@@ -2194,7 +2218,8 @@ const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkfl
 //                        aWFGenContextArray = iterateThrough(obj[key],bCurrentObjectisArray,oWFGenContextRow.ID,sWorkflowInstanceId,aWFGenContextArray,bTask)    
 //                    }
                 } else {
-                    aWFGenContextArray = iterateThrough(obj[key],bCurrentObjectisArray,oWFGenContextRow.ID,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray,bTask,sWorkflowDefinitionId)    
+                    //aWFGenContextArray = iterateThrough(obj[key],bCurrentObjectisArray,oWFGenContextRow.ID,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray,bTask,sWorkflowDefinitionId,aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3)    
+                    [aWFGenContextArray,aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3] = iterateThrough(obj[key],bCurrentObjectisArray,oWFGenContextRow.ID,nIterationLevel,sWorkflowInstanceId,aWFGenContextArray,bTask,sWorkflowDefinitionId,aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3)                        
                 }
 
             } else {  // NOT object. STOP navigating
@@ -2214,10 +2239,12 @@ const iterateThrough = (obj,bParentObjectisArray,sParent,nIterationLevel,sWorkfl
 
     })
 
-    return aWFGenContextArray
-}
+    //return aWFGenContextArray
+    return [aWFGenContextArray,aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3];
+};
 
-const extractTaskCommentsFromWFContext = async (sWorkflowDefinitionId,key,obj) => {
+//const extractTaskCommentsFromWFContext = async (sWorkflowDefinitionId,key,obj,aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3) => {
+    const extractTaskCommentsFromWFContext = (sWorkflowDefinitionId,key,obj,aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3) => {
     
     // Extract and check the task comment list for each occurrence of structure 'process_processUtilAppendComment_' of the relevant subflows, 
     // so we have the longest task comment list for each subflow at any given time    
@@ -2256,10 +2283,13 @@ const extractTaskCommentsFromWFContext = async (sWorkflowDefinitionId,key,obj) =
             } 
         }
 
-    }    
+    }
+    
+    return [aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3]
 }
 
-const setTaskCommentListToUseBasedOnHighestContextType = async() => {
+//const setTaskCommentListToUseBasedOnHighestContextType = async() => {
+const setTaskCommentListToUseBasedOnHighestContextType = async(aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3,aFinalTaskCommentsList,nHighestContextTypeNr) => {
 /*    console.log("setTaskCommentList... aTaskCommentsListType3: ", aTaskCommentsListType3)
     console.log("setTaskCommentList... aTaskCommentsListType2: ", aTaskCommentsListType2)
     console.log("setTaskCommentList... aTaskCommentsListType1: ", aTaskCommentsListType1)  
@@ -2270,8 +2300,6 @@ const setTaskCommentListToUseBasedOnHighestContextType = async() => {
     // The number of the highest approve type subflow nr. is registered in variable nHighestContextTypeNr previously,
     // during traversal of the workflow hierarchy.
 
-    // TODO: handle scenario with only type 1 + 3 (no type 2)
-
     switch (nHighestContextTypeNr) {
         case 3:
             if (aTaskCommentsListType3.length > 0)  aFinalTaskCommentsList = aTaskCommentsListType3
@@ -2279,7 +2307,6 @@ const setTaskCommentListToUseBasedOnHighestContextType = async() => {
                 if (aTaskCommentsListType2.length > 0)  aFinalTaskCommentsList = aTaskCommentsListType2
                 else    aFinalTaskCommentsList = aTaskCommentsListType1     // If context type 2 is empty then take nr. 1
             } 
-
             break;
         case 2:
             if (aTaskCommentsListType2.length > 0)  aFinalTaskCommentsList = aTaskCommentsListType2
@@ -2299,18 +2326,22 @@ const setTaskCommentListToUseBasedOnHighestContextType = async() => {
             }
             break;
     }    
-//    console.log("nHighestContextTypeNr.:", nHighestContextTypeNr)
-//    console.log("aFinalTaskCommentsList: ", aFinalTaskCommentsList)
+//    console.log("setTaskCommentList - nHighestContextTypeNr.:", nHighestContextTypeNr)
+//    console.log("setTaskCommentList - aFinalTaskCommentsList: ", aFinalTaskCommentsList)
+
+    return [aTaskCommentsListSubmitToApproval,aTaskCommentsListType1,aTaskCommentsListType2,aTaskCommentsListType3,aFinalTaskCommentsList,nHighestContextTypeNr];
+
 }
 
 
-const removeSystemCommentEntries = async() => {
+const removeSystemCommentEntries = async(aFinalTaskCommentsList) => {
     // parse through array and check Comment prefix
     for (let i = aFinalTaskCommentsList.length - 1; i >= 0; i--) {
         if (aFinalTaskCommentsList[i].comment.startsWith("System:")) {
             aFinalTaskCommentsList.splice(i, 1);
         }
     }   
+    return aFinalTaskCommentsList
 }
 
 

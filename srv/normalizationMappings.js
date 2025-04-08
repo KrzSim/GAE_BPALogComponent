@@ -395,24 +395,24 @@ const updateTaskCommentInDB = async (req,oTask,sRootWorkflowId,sGlobalLoadLoggin
 
 }
 
-const writeTaskCommentsToDB = async (req,aTasks, aTaskCommentListToUse,sRootWorkflowId,sGlobalLoadLoggingId,bShowUpdatesInLog,sLoadType) => {
+const writeTaskCommentsToDB = async (req,aTasksInDBCompleted, aTaskCommentListToUse,sRootWorkflowId,sGlobalLoadLoggingId,bShowUpdatesInLog,sLoadType) => {
 
-    for (let index = 0; index < aTasks.length; index++) {
-        const oTask = aTasks[index];
+    for (let index = 0; index < aTasksInDBCompleted.length; index++) {
+        const oTaskInDBCompleted = aTasksInDBCompleted[index];
 
         if (typeof aTaskCommentListToUse[index] !== "undefined") {
             // merge task with comment
             sTaskComment = aTaskCommentListToUse[index].comment
-            oTask.taskComment = sTaskComment
+            oTaskInDBCompleted.taskComment = sTaskComment
 
             // write to DB
-            await updateTaskCommentInDB(req,oTask,sRootWorkflowId,sGlobalLoadLoggingId,bShowUpdatesInLog,sLoadType)
+            await updateTaskCommentInDB(req,oTaskInDBCompleted,sRootWorkflowId,sGlobalLoadLoggingId,bShowUpdatesInLog,sLoadType)
         } 
         else {
             // 20250306 INSERT error in ERROR LOG TABLE
-            const sErrorMessage = "WARNING - Task comment is missing (func writeTaskCommentsToDB). Task ID: " + oTask.id
+            const sErrorMessage = "WARNING - Task comment is missing (func writeTaskCommentsToDB). Task ID: " + oTaskInDBCompleted.id
             LOG.warn(sErrorMessage)
-            const sWorkflowInstanceId = oTask.workflowInstanceId
+            const sWorkflowInstanceId = oTaskInDBCompleted.workflowInstanceId
             await storeErrorLoadLogEntry(req,sGlobalLoadLoggingId,"WARNING",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId,sLoadType)
         }
     }
@@ -421,27 +421,28 @@ const writeTaskCommentsToDB = async (req,aTasks, aTaskCommentListToUse,sRootWork
 
 const updateTaskComments = async (req,bpa_api,sRootWorkflowId,aFinalTaskCommentsList,sGlobalLoadLoggingId,bShowUpdatesInLog,sLoadType) => {
 
-    // THIS CONTROLS COORDINATING OF THE WRITE OF TASK COMMENTS
-/*	1) Read all tasks from TSHeaderNormDB in HANA DB where ROOTWORKFLOWINSTANCEID = main WF
-	2) Read all necessary WF contexts. Q: WF contexts per type 1,2,3 ????
-	3) For each type context:
-		a) find all ApproverComments* sections
+    // OVERALL PROCESS FOR TASK COMMENTS
+/*	1) Read all completed tasks from TSHeaderNormDB in HANA DB where ROOTWORKFLOWINSTANCEID = main WF and processor != null
+	2) Read all necessary WF contexts from BPA API. WF contexts per type 1,2,3. NOTE! This is performed in main file during traversal of WF CONTEXT for building "GENCONTEXT" data
+	  2.1) For each type context:
+		a) find all AppendComments* sections
 		b) determine the one with most entries
 		c) filter out the ones with comment prefix "System:"
 		d) sort by date	
 		e) assign comments to corresponding tasks     */
 
     // 1. Read all tasks
-    let aTasks = await readTasksForWorkflow(sRootWorkflowId)
-    let aTaskCommentListToUse = aFinalTaskCommentsList
+    let aTasksInDBCompleted = await readTasksForWorkflow(sRootWorkflowId)  // sorted ascending
+    let aTaskCommentListToUse = aFinalTaskCommentsList  
 
-    //console.log("aTaskCommentListToUse - entries: " + aTaskCommentListToUse.length + " , aTasks to enrich - entries: " + aTasks.length)
+    // TODO: REMOVE AGAIN - 20250407
+    console.log("...sLoadType: " + sLoadType  + " - aTaskCommentListToUse - entries: " + aTaskCommentListToUse.length + " , aTasksInDBCompleted to enrich - entries: " + aTasksInDBCompleted.length)
 
-    if ( (aTaskCommentListToUse.length !== 0) && (aTasks.length !== 0) ) {
-        await writeTaskCommentsToDB(req,aTasks,aTaskCommentListToUse,sRootWorkflowId,sGlobalLoadLoggingId,bShowUpdatesInLog,sLoadType)
+    if ( (aTaskCommentListToUse.length !== 0) && (aTasksInDBCompleted.length !== 0) ) {
+        await writeTaskCommentsToDB(req,aTasksInDBCompleted,aTaskCommentListToUse,sRootWorkflowId,sGlobalLoadLoggingId,bShowUpdatesInLog,sLoadType)
     } 
 /*    else {
-        if (aTasks.length === 0) {
+        if (aTasksInDBCompleted.length === 0) {
             console.log("No processed tasks, skipping Task comment write")
         }
         if (aTaskCommentListToUse.length === 0) {
@@ -449,10 +450,28 @@ const updateTaskComments = async (req,bpa_api,sRootWorkflowId,aFinalTaskComments
         }
     } */
 
+    //printOutHANADBTasksForAnalysis(sRootWorkflowId)
 
 //*********************************************************************************
     
     return 0
+}
+
+const printOutHANADBTasksForAnalysis = async (sRootWorkflowId) => {
+    const { TSHeaderNormDB } = cds.entities('bpamon.db') 
+    let resultAllTasks = null
+
+    // Read submit to Approval tasks
+    await cds.tx (async ()=>{       
+        resultAllTasks =  await SELECT.from(TSHeaderNormDB) .where ({ rootWorkflowInstanceId: { '=': sRootWorkflowId }, and: { 
+                processor: { '!=': null }
+                //,
+                //and: { workflowDefinitionId: { '=': 'eu10.nn-dev-logistics.nn4014globalapprovalengine1.processLogicSubmitToApproval' } }     
+            }       
+        }).orderBy('createdAt asc')  
+    })
+    console.log(" ALL TASKS for ROOT WF " + sRootWorkflowId + " : " + resultAllTasks)
+
 }
 
 // *******************************************************
