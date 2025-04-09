@@ -435,8 +435,7 @@ const updateTaskComments = async (req,bpa_api,sRootWorkflowId,aFinalTaskComments
     let aTasksInDBCompleted = await readTasksForWorkflow(sRootWorkflowId)  // sorted ascending
     let aTaskCommentListToUse = aFinalTaskCommentsList  
 
-    // TODO: REMOVE AGAIN - 20250407
-    console.log("...sLoadType: " + sLoadType  + " - aTaskCommentListToUse - entries: " + aTaskCommentListToUse.length + " , aTasksInDBCompleted to enrich - entries: " + aTasksInDBCompleted.length)
+    //console.log("...sLoadType: " + sLoadType  + " - aTaskCommentListToUse - entries: " + aTaskCommentListToUse.length + " , aTasksInDBCompleted to enrich - entries: " + aTasksInDBCompleted.length)
 
     if ( (aTaskCommentListToUse.length !== 0) && (aTasksInDBCompleted.length !== 0) ) {
         await writeTaskCommentsToDB(req,aTasksInDBCompleted,aTaskCommentListToUse,sRootWorkflowId,sGlobalLoadLoggingId,bShowUpdatesInLog,sLoadType)

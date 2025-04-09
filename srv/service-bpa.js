@@ -1229,8 +1229,6 @@ const transferMainWorkflowsForDateRange = async (req,bpa_api,sStartDate,sEndDate
     const sStartLogComment = "INITIAL LOAD STARTED - DATE RANGE: " + sStartDate + "-" + sEndDate + " - Main WFs: " + response.length + " - " + sWfLevelText + " ***"
     sLoadLoggingId = await storeWorkflowLoadLogEntry(req,sStartDate,sEndDate,"I",0,0,0,sStartLogComment,nIncludeWFlevels,"STARTED")
 
-console.log("transferMainWorkflowsForDateRange AT START - sLoadLoggingId: " + sLoadLoggingId)
-
     LOG.info("*** INITIAL LOAD WF LOG STARTED " + sLoadRawFromHanaDb + "- nr of ROOT/MAIN WF's: " + response.length + " - " + sWfLevelText)
     LOG.info("*** Initial load with main call, for header info retrieval only: ", sFullPath)
 
