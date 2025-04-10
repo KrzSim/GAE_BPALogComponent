@@ -29,6 +29,15 @@ Content-Type: application/json
   "subWorkflowId" : "7ac8a784-0ee7-11f0-a1a4-eeee0a83d6c8"
 }
 
+### 20250410 - MAX RETRY CALL ERROR - start this first and then the test below "TASK COMMENTS GLOBAL VARIABLE TEST 1a" - triggers 2 errors
+POST http://localhost:4004/odata/bpa/customBpaMonitor/testMaxRetryCallApi
+Content-Type: application/json
+
+{
+  "startDate" : "20241022123602",
+  "endDate"   : "20241024145959"
+}
+
 
 ### 20250407 - TASK COMMENTS GLOBAL VARIABLE TEST 1a - INITIAL LOAD start this first 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange

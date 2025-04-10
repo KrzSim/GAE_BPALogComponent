@@ -14,16 +14,12 @@ let nMaxRetries = 5         // default value
 let nGlobalLogCounterLocalHandled = 1
 
 
-const callGetBpaApi = async (req,bpa_api,sPath) => {
+const callGetBpaApi = async (req,bpa_api,sPath,oApiCallStats) => {
 
     const nWaitUntilRetry = 3000 // wait 3 sec. until next retry
 
-//    if (req.headers.authorization) {
-//    console.log("BEFORE call req.headers.authorization: ", req.headers.authorization);
-//    console.log("JWT - req.attr.token: " + req.attr.token)
-//    }
-
-    let response = await callGetBpaApiInner(req,bpa_api,sPath)
+    let response = null;
+    [response,oApiCallStats] = await callGetBpaApiInner(req,bpa_api,sPath,oApiCallStats);
 
     if (response === 0) {  // -> ERROR?
         let bStillError = true
@@ -34,19 +30,19 @@ const callGetBpaApi = async (req,bpa_api,sPath) => {
             console.log("!!!   retrying call: ", sPath)
             await sleep(nWaitUntilRetry);
 
-            response = await callGetBpaApiInner(req,bpa_api,sPath)
+            [response,oApiCallStats] = await callGetBpaApiInner(req,bpa_api,sPath,oApiCallStats)
             if (response !== 0) { 
                 bStillError = false 
             } // exit loop
-            if (nRetry > nMaxRetriesPerformed) { nMaxRetriesPerformed = nRetry }
+            if (nRetry > oApiCallStats.nMaxRetriesPerformed) { oApiCallStats.nMaxRetriesPerformed = nRetry }
             nRetry++
         }        
     } 
 
-    return response
+    return [response,oApiCallStats]
 }
 
-const callGetBpaApiInner = async (req,bpa_api,sPath) => {
+const callGetBpaApiInner = async (req,bpa_api,sPath,oApiCallStats) => {
 
     try {
         const response = await bpa_api.send({
@@ -58,14 +54,15 @@ const callGetBpaApiInner = async (req,bpa_api,sPath) => {
                 "Content-Type": "application/json"
             },
         })
-        return response
+        return [response,oApiCallStats]
 
     } catch (error) {
         console.log("!!!!!!!!!!!!!!!!!!")
         console.log("!!! ERROR CATCHED: ",error)
         console.log("!!!   call that failed: ",sPath)
-        nNumberHttpCallErrors++
-        return 0
+//        nNumberHttpCallErrors++
+        oApiCallStats.nNumberHttpCallErrors++
+        return [0,oApiCallStats]
     }
 }
 
