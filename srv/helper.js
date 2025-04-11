@@ -8,9 +8,9 @@
 const LOG = cds.log('bpamoncap'); // use custom logger
 
 // calc number of HTTP errors here and provide getter 
-let nNumberHttpCallErrors = 0
-let nMaxRetriesPerformed = 0
-let nMaxRetries = 5         // default value
+//let nNumberHttpCallErrors = 0
+//let nMaxRetriesPerformed = 0
+//let nMaxRetries = 5         // default value
 let nGlobalLogCounterLocalHandled = 1
 
 
@@ -25,8 +25,9 @@ const callGetBpaApi = async (req,bpa_api,sPath,oApiCallStats) => {
         let bStillError = true
         let nRetry = 1  
         
-        while ( (bStillError) && ( nRetry <= nMaxRetries ) ) {
-            console.log("!!! RETRY nr. " + nRetry + "/" + nMaxRetries) // + " Still error?: " + bStillError)
+//        while ( (bStillError) && ( nRetry <= nMaxRetries ) ) {
+        while ( (bStillError) && ( nRetry <= oApiCallStats.nMaxRetryLimit ) ) {
+            console.log("!!! RETRY nr. " + nRetry + "/" + oApiCallStats.nMaxRetryLimit) // + " Still error?: " + bStillError)
             console.log("!!!   retrying call: ", sPath)
             await sleep(nWaitUntilRetry);
 
@@ -66,18 +67,18 @@ const callGetBpaApiInner = async (req,bpa_api,sPath,oApiCallStats) => {
     }
 }
 
-const getNrHttpErrors = async () => {
+/* const getNrHttpErrors = async () => {
     return [nNumberHttpCallErrors, nMaxRetriesPerformed]
-}
+} */
 
-const resetErrorAndRetryCounters = async () => {
+/* const resetErrorAndRetryCounters = async () => {
     nNumberHttpCallErrors = 0
     nMaxRetriesPerformed = 0
-}
+} */
 
-const setMaxRetryValue = async (nMaxRetriesToBe) => {
+/* const setMaxRetryValue = async (nMaxRetriesToBe) => {
     nMaxRetries = nMaxRetriesToBe
-}
+} */
 
 /* async function init() {
     console.log(1);
@@ -138,5 +139,6 @@ const storeErrorLoadLogEntry = async (req,sLoadLoggingId,sLogLevel,sLogComment,s
 
 
 module.exports = {
-    callGetBpaApi, getNrHttpErrors, resetErrorAndRetryCounters, setMaxRetryValue, storeErrorLoadLogEntry, resetLogErrorCounter
+//    callGetBpaApi, getNrHttpErrors, resetErrorAndRetryCounters, setMaxRetryValue, storeErrorLoadLogEntry, resetLogErrorCounter
+    callGetBpaApi, storeErrorLoadLogEntry, resetLogErrorCounter
 }
