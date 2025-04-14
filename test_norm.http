@@ -18,6 +18,10 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowExecutionLogNormDB?
 ### Get locally stored DB NORM Task Headers - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskHeaderNormDB?$count=true&$orderby=createdAt
 
+### Get COMPLETED locally stored DB NORM Task Headers - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskHeaderNormDB?$count=true&$orderby=createdAt&$filter=(status eq 'COMPLETED')
+
+
 ### Get locally stored DB NORM Task Context - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskContextNormDB?$count=true
 
@@ -33,6 +37,15 @@ GET http://localhost:4004/odata/bpa/customBpaMonitor/TaskHeaderVirtualNorm2
 
 ### Get VIRTUAL DB NORM Task Headers - (GETLIST)
 GET http://localhost:4004/odata/bpa/customBpaMonitor/testApplicant
+
+# ******************************************************
+
+
+### Get stored LOAD LOGGING entries from DB - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/LoadLogging?$count=true
+
+### Get stored LOAD LOGGING DETAILS entries from DB - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/LoadLogDetails?$count=true&$orderby=counter
 
 
 

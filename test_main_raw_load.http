@@ -5,13 +5,76 @@
 # ** INITIAL LOAD - ONE TIME: Use 
 # ** DELTA LOAD - RECURRING:  Use deltaLoadBPALogData
 
-
 ### OLD DELTA LOAD - - EXTERNAL - TIME RANGE CALCULATED INTERNALLY - FIND HANA DB OPEN WFs + TRANSFER
 POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadBPALogData
 Content-Type: application/json
 
 {
 }
+
+### 20250407 - COUNTER LOGGING ID TEST 1a - INITIAL LOAD start this first - triggers 2 errors
+POST http://localhost:4004/odata/bpa/customBpaMonitor/testErrorLogInitialLoad
+Content-Type: application/json
+
+{
+  "startDate" : "20241022123602",
+  "endDate"   : "20241024145959"
+}
+
+### 20250407 COUNTER LOGGING ID TEST 1b - DELTA start this while/or after  Initial load test 1a is running - DELTA LOAD - triggers 1 error
+POST http://localhost:4004/odata/bpa/customBpaMonitor/testErrorLogDeltaLoad
+Content-Type: application/json
+
+{
+  "subWorkflowId" : "7ac8a784-0ee7-11f0-a1a4-eeee0a83d6c8"
+}
+
+### 20250410 - MAX RETRY CALL ERROR - start this first and then the test below "TASK COMMENTS GLOBAL VARIABLE TEST 1a" - triggers 2 errors
+POST http://localhost:4004/odata/bpa/customBpaMonitor/testMaxRetryCallApi
+Content-Type: application/json
+
+{
+  "startDate" : "20241022123602",
+  "endDate"   : "20241024145959"
+}
+
+
+### 20250407 - TASK COMMENTS GLOBAL VARIABLE TEST 1a - INITIAL LOAD start this first 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20241022123602",
+  "endDate"   : "20241024095959"
+}
+
+### 20250407 TASK COMMENTS GLOBAL VARIABLE TEST 1b - DELTA LOAD, 2 COMPLETED TASKS - start this during initial load run
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId" : "5537eeb0-efb6-11ef-81c4-eeee0a9dcef4"
+}
+
+
+### 20250408 EXTRA TASK COMMENTS TEST WF with type 1,2,3 - NORM Approve/Reject task test 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20240619085000",
+  "endDate"   : "20240619090000"
+}
+
+
+### 20250404 DELTA LOAD type 1+3, task comment missing as type 3 task READY (SD_0062936375) - Update single workflow from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId" : "e4d1b575-139c-11f0-8d41-eeee0a94de27"
+}
+
 
 
 ### 20250311 - PART 2 - EXECUTION LOG ERROR -  ERROR TEST LOAD - TRIGGER ERROR LOG ENTRIES
@@ -24,6 +87,14 @@ Content-Type: application/json
 }
 
 
+### 20250402 DELTA LOAD warning/error task comment NOT missing - Update single workflow from API to Raw DB storage 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
+Content-Type: application/json
+
+{
+  "subWorkflowId" : "7ac8a784-0ee7-11f0-a1a4-eeee0a83d6c8"
+}
+
 ### 20250311 ERROR TEST LOAD - TRIGGER ERROR LOG ENTRIES
 POST http://localhost:4004/odata/bpa/customBpaMonitor/testErrorLogInitialLoad
 Content-Type: application/json
@@ -32,7 +103,6 @@ Content-Type: application/json
   "startDate" : "20250219164000",
   "endDate"   : "20250219164459"
 }
-
 
 ### 20250305 DELTA LOAD length undefined error??? - TROUBLESHOOT TASK length undefined ERROR - Update single workflow from API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadSingleWorkflow
