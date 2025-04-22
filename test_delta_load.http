@@ -11,6 +11,22 @@ Content-Type: application/json
 }
 
 
+### 20240422 PRE-LOAD for STOPPED RESUMED TEST - INITIAL LOAD - PRELOAD FOR DELTA UPDATE CANCELLED WF's TEST  
+POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
+Content-Type: application/json
+
+{
+  "startDate" : "20250207000000",
+  "endDate"   : "20250207060500"
+}
+
+### Get locally stored DB NORM Workflow Headers - (GETLIST)
+GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowHeaderNormDB?$count=true&$filter=updatedInDbAt ne null
+
+
+
+
+
 ### SMALL!!! FOR DEV TEST - INITIAL LOAD - PRELOAD FOR DELTA UPDATE CANCELLED WF's TEST  
 POST http://localhost:4004/odata/bpa/customBpaMonitor/initLoadBPALogDataForDateRange
 Content-Type: application/json

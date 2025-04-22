@@ -465,14 +465,17 @@ const readOpenHanaDbWorkflowsDateSorted = async (req,sStartDate) => {
     let result = null
     await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
         // SOLVED by reading this: https://cap.cloud.sap/docs/node.js/cds-tx#manual-transactions
-        result =  await SELECT.from(WFHeaderRawDB) .where ({         
+        result =  await SELECT.from(WFHeaderRawDB).columns('id', 'definitionId','status','startedAt') .where ({         
             status: { in: aOpenStatus}, 
             and: { 
                 parentWorkflowId: { '=': null },
                 and: { createdInDbAt: { '>=': sDateTime } }
-            }
+            } 
         }).orderBy('startedAt asc')  
     })
+
+console.log(" readOpenHanaDbWorkflowsDateSorted - ENDED ")
+
     return result
 }
 
@@ -616,23 +619,28 @@ const deltaLoadStoppedAndResumedWFs = async (req,bpa_api,nMaxRetryValue) => {
 
     // *** 1. read all open WF in HANA DB into table
     const sStartDate = "20240101000000" // hardcoded -> will include all WF's since first workflow stored in production (feb. 2024)
-    let resultOpenHanaDbFlows = await readOpenHanaDbWorkflowsDateSorted(req,sStartDate)  // NOTE: only start date is used as all entries up to current date and time are fetched
-    LOG.info("deltaLoadStoppedAndResumedWFs - nr of open/changeable (RUNNING,ERRONEOUS,SUSPENDED) WF's in HANA DB (jan. 2024 until current date): ", resultOpenHanaDbFlows.length)
+    let aResultOpenHanaDbFlows = await readOpenHanaDbWorkflowsDateSorted(req,sStartDate)  // NOTE: only start date is used as all entries up to current date and time are fetched
+    LOG.info("deltaLoadStoppedAndResumedWFs - nr of open/changeable (RUNNING,ERRONEOUS,SUSPENDED) WF's in HANA DB (jan. 2024 until current date): ", aResultOpenHanaDbFlows.length)
 
-    if (resultOpenHanaDbFlows.length > 0) {
+    // TODO: REMOVE THIS
+console.log("deltaLoadStoppedAndResumedWFs - resultOpenHanaDbFlows: ", aResultOpenHanaDbFlows)
 
-        sFirstOpenEntryInHanaDbDate = resultOpenHanaDbFlows[0].startedAt // data was date sorted in HANA DB read, so we can pick date from first WF
+    if (aResultOpenHanaDbFlows.length > 0) {
+
+// OLD STOPPED RESUMED LOGIC - BEGIN - REMOVED 20250422
+/*        sFirstOpenEntryInHanaDbDate = resultOpenHanaDbFlows[0].startedAt // data was date sorted in HANA DB read, so we can pick date from first WF
         LOG.info("deltaLoadStoppedAndResumedWFs - startedAt timestamp for first open HANA DB workflow, used for BPA API read: ", sFirstOpenEntryInHanaDbDate)
+
         let aOpenWorkflowsHanaDb = []
         for (let i = 0; i < resultOpenHanaDbFlows.length; i++) {
             aOpenWorkflowsHanaDb[i] = { ID: resultOpenHanaDbFlows[i].id , startedAt: resultOpenHanaDbFlows[i].startedAt , status: resultOpenHanaDbFlows[i].status };        
-        }
+        }  
 
         // *** 2. Determine first (oldest) open root WF date in HANA DB data
         //sFirstOpenEntryInHanaDbDate = aOpenWorkflowsHanaDb[0].startedAt // data was date sorted in HANA DB read, so we can pick date from first WF
         sEndDate = await calcCurrentDateTime();
 
-        // *** 3. read all (CANCELED, SUSPENDED, ERRONEOUS, RUNNING) root WFs from BPA API, where start date = oldest open WF entry in HANA DB 
+        // *** 3. read all (CANCELED, SUSPENDED, ERRONEOUS, RUNNING, COMPLETED) root WFs from BPA API, where start date = oldest open WF entry in HANA DB 
         [resultBpaApiFlows,oApiCallStats] = await readDisruptedBpaRootFlowsforDateRange(req,bpa_api,sFirstOpenEntryInHanaDbDate,sEndDate,oApiCallStats);
         LOG.info("deltaLoadStoppedAndResumedWFs - Nr of (CANCELED,ERRONEOUS,SUSPENDED,RUNNING,COMPLETED) BPA API flows to compare for interval " +  sFirstOpenEntryInHanaDbDate + " - " + sEndDate + " : " + resultBpaApiFlows.length)
 
@@ -651,7 +659,50 @@ const deltaLoadStoppedAndResumedWFs = async (req,bpa_api,nMaxRetryValue) => {
                     }
                 }
             })
-        })
+        })  */
+
+        // For each open workflow in HANA DB read the corresponding workflow header from BPA, and compare status
+        for (let index = 0; index < aResultOpenHanaDbFlows.length; index++) {
+            const entryHanaDb = aResultOpenHanaDbFlows[index];
+
+            // call BPA API
+            let sFullPath = "/workflow/rest/v1/workflow-instances/" + entryHanaDb.id         
+            let entryBpaApi = null;
+            [entryBpaApi,oApiCallStats] = await callGetBpaApi(req,bpa_api,sFullPath,oApiCallStats); 
+
+            if (entryHanaDb.id === entryBpaApi.id) {
+                    console.log(`  BPA API entry: ${entryBpaApi.id} - ${entryBpaApi.businessKey} - ${entryBpaApi.status} - ${entryBpaApi.startedAt}`)
+                if (entryHanaDb.status !== entryBpaApi.status) {
+                    LOG.info(`-> Matching WF id ${entryHanaDb.id} has different status. HANA DB WF: ${entryHanaDb.status}, BPA WF: ${entryBpaApi.status} -> WF will now be updated in HANA DB!`)
+                    aWorkflowsToTransfer.push(entryBpaApi)
+                } 
+            }
+        }
+
+/*        resultOpenHanaDbFlows.forEach(entryHanaDb => {
+            // call BPA API
+            let sFullPath = "/workflow/rest/v1/workflow-instances/" + entryHanaDb.id         
+            let entryBpaApi = null;
+            [entryBpaApi,oApiCallStats] = await callGetBpaApi(req,bpa_api,sFullPath,oApiCallStats); 
+
+            console.log(" BEFORE 2 - inside first loop ....")
+
+            if (entryHanaDb.id === entryBpaApi.id) {
+                    console.log(`  BPA API entry: ${entryBpaApi.id} - ${entryBpaApi.businessKey} - ${entryBpaApi.status} - ${entryBpaApi.startedAt}`)
+//                if (entryHanaDb.status !== entryBpaApi.status) {
+                if (entryHanaDb.status === entryBpaApi.status) {
+                        LOG.info(`-> Matching WF id ${entryHanaDb.ID} has different status. HANA DB WF: ${entryHanaDb.status}, BPA WF: ${entryBpaApi.status} -> WF will now be updated in HANA DB!`)
+                    aWorkflowsToTransfer.push(entryBpaApi)
+                } 
+                // TODO: REMOVE
+                else {
+                    console.log("Status was equal for WF: ", entryBpaApi.id)
+                }
+            }
+
+        })  */
+
+// OLD STOPPED RESUMED LOGIC - END - REMOVED 20250422
     }
 
     // *** 5. Transfer workflows from internal BPA API data to HANA DB
