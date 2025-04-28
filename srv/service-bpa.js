@@ -10,7 +10,8 @@ const { calcChecksum, compareChecksums, getChecksumStats, calcChecksumNoJson, in
 const { loadAllTaskHeaderHANADBJsonData,loadWorkflowAllExeLogsHANADBJsonData,loadWorkflowAllContextHANADBJsonData,loadWorkflowHeaderHANADBJsonData,
         transferSingleWfHanaDbRawToNorm, transferWorkflowHeaderLiveToNormDB, transferWorkflowAttributesLiveToNormDB, transferWorkflowExecutionLogsLiveToNormDB, transferTaskHeaderLiveToNormDB,
         updateTaskComments, fetchWFContextFromDB } = require('./normalizationMappings');
-const { getTaskHeaderVirtualNorm } = require('./getSingleEntities')
+const { getTaskHeaderVirtualNorm } = require('./getSingleEntities');
+const { getDbPoolStatsInfo } = require('./dbpool-check');
 
 const dotenv = require('dotenv');  
 const req = require("express/lib/request");
@@ -474,8 +475,6 @@ const readOpenHanaDbWorkflowsDateSorted = async (req,sStartDate) => {
         }).orderBy('startedAt asc')  
     })
 
-console.log(" readOpenHanaDbWorkflowsDateSorted - ENDED ")
-
     return result
 }
 
@@ -617,51 +616,15 @@ const deltaLoadStoppedAndResumedWFs = async (req,bpa_api,nMaxRetryValue) => {
         nMaxRetryLimit: nMaxRetryValue
     }
 
+    LOG.info("*** deltaLoadStoppedAndResumedWFs - STARTED ***")
     // *** 1. read all open WF in HANA DB into table
     const sStartDate = "20240101000000" // hardcoded -> will include all WF's since first workflow stored in production (feb. 2024)
     let aResultOpenHanaDbFlows = await readOpenHanaDbWorkflowsDateSorted(req,sStartDate)  // NOTE: only start date is used as all entries up to current date and time are fetched
-    LOG.info("deltaLoadStoppedAndResumedWFs - nr of open/changeable (RUNNING,ERRONEOUS,SUSPENDED) WF's in HANA DB (jan. 2024 until current date): ", aResultOpenHanaDbFlows.length)
-
-    // TODO: REMOVE THIS
-console.log("deltaLoadStoppedAndResumedWFs - resultOpenHanaDbFlows: ", aResultOpenHanaDbFlows)
+    LOG.info("*** deltaLoadStoppedAndResumedWFs - nr of open/changeable (RUNNING,ERRONEOUS,SUSPENDED) WF's in HANA DB (jan. 2024 until current date): ", aResultOpenHanaDbFlows.length)
 
     if (aResultOpenHanaDbFlows.length > 0) {
 
-// OLD STOPPED RESUMED LOGIC - BEGIN - REMOVED 20250422
-/*        sFirstOpenEntryInHanaDbDate = resultOpenHanaDbFlows[0].startedAt // data was date sorted in HANA DB read, so we can pick date from first WF
-        LOG.info("deltaLoadStoppedAndResumedWFs - startedAt timestamp for first open HANA DB workflow, used for BPA API read: ", sFirstOpenEntryInHanaDbDate)
-
-        let aOpenWorkflowsHanaDb = []
-        for (let i = 0; i < resultOpenHanaDbFlows.length; i++) {
-            aOpenWorkflowsHanaDb[i] = { ID: resultOpenHanaDbFlows[i].id , startedAt: resultOpenHanaDbFlows[i].startedAt , status: resultOpenHanaDbFlows[i].status };        
-        }  
-
-        // *** 2. Determine first (oldest) open root WF date in HANA DB data
-        //sFirstOpenEntryInHanaDbDate = aOpenWorkflowsHanaDb[0].startedAt // data was date sorted in HANA DB read, so we can pick date from first WF
-        sEndDate = await calcCurrentDateTime();
-
-        // *** 3. read all (CANCELED, SUSPENDED, ERRONEOUS, RUNNING, COMPLETED) root WFs from BPA API, where start date = oldest open WF entry in HANA DB 
-        [resultBpaApiFlows,oApiCallStats] = await readDisruptedBpaRootFlowsforDateRange(req,bpa_api,sFirstOpenEntryInHanaDbDate,sEndDate,oApiCallStats);
-        LOG.info("deltaLoadStoppedAndResumedWFs - Nr of (CANCELED,ERRONEOUS,SUSPENDED,RUNNING,COMPLETED) BPA API flows to compare for interval " +  sFirstOpenEntryInHanaDbDate + " - " + sEndDate + " : " + resultBpaApiFlows.length)
-
-        // REMOVED AGAIN - ONLY FOR LOCAL TEST - SIMULATE TEST by setting a WF which is RUNNING in the HANA DB, to CANCELED IN BPA list
-        // -> QUICKEST TEST -> JUST OVERWRITE WF ID from RUNNING HANA DB WF id to first WF in BPA LIST
-//        aOpenWorkflowsHanaDb[0].ID = resultBpaApiFlows[0].id // ONLY FOR TEST
-
-        // *** 4. Loop through internal table with HANA DB entries from step 1, and update differences
-        aOpenWorkflowsHanaDb.forEach(entryHanaDb => {
-            resultBpaApiFlows.forEach(entryBpaApi => {
-                if (entryHanaDb.ID === entryBpaApi.id) {
-//                    console.log(`  BPA API entry: ${entryBpaApi.id} - ${entryBpaApi.businessKey} - ${entryBpaApi.status} - ${entryBpaApi.startedAt}`)
-                    if (entryHanaDb.status !== entryBpaApi.status) {
-                        //LOG.info(`-> Matching WF id ${entryHanaDb.ID} has different status. HANA DB WF: ${entryHanaDb.status}, BPA WF: ${entryBpaApi.status} -> WF will now be updated in HANA DB!`)
-                        aWorkflowsToTransfer.push(entryBpaApi)
-                    }
-                }
-            })
-        })  */
-
-        // For each open workflow in HANA DB read the corresponding workflow header from BPA, and compare status
+        // *** 2. For each open workflow in HANA DB read the corresponding workflow header from BPA, and compare status
         for (let index = 0; index < aResultOpenHanaDbFlows.length; index++) {
             const entryHanaDb = aResultOpenHanaDbFlows[index];
 
@@ -671,55 +634,69 @@ console.log("deltaLoadStoppedAndResumedWFs - resultOpenHanaDbFlows: ", aResultOp
             [entryBpaApi,oApiCallStats] = await callGetBpaApi(req,bpa_api,sFullPath,oApiCallStats); 
 
             if (entryHanaDb.id === entryBpaApi.id) {
-                    console.log(`  BPA API entry: ${entryBpaApi.id} - ${entryBpaApi.businessKey} - ${entryBpaApi.status} - ${entryBpaApi.startedAt}`)
+//                    console.log(`  BPA API entry: ${entryBpaApi.id} - ${entryBpaApi.businessKey} - ${entryBpaApi.status} - ${entryBpaApi.startedAt}`)
                 if (entryHanaDb.status !== entryBpaApi.status) {
-                    LOG.info(`-> Matching WF id ${entryHanaDb.id} has different status. HANA DB WF: ${entryHanaDb.status}, BPA WF: ${entryBpaApi.status} -> WF will now be updated in HANA DB!`)
+                    LOG.info(`  deltaLoadStoppedAndResumedWFs -> Matching WF id ${entryHanaDb.id} has different status. HANA DB WF: ${entryHanaDb.status}, BPA WF: ${entryBpaApi.status} -> WF will now be updated in HANA DB!`)
                     aWorkflowsToTransfer.push(entryBpaApi)
-                } 
-            }
-        }
-
-/*        resultOpenHanaDbFlows.forEach(entryHanaDb => {
-            // call BPA API
-            let sFullPath = "/workflow/rest/v1/workflow-instances/" + entryHanaDb.id         
-            let entryBpaApi = null;
-            [entryBpaApi,oApiCallStats] = await callGetBpaApi(req,bpa_api,sFullPath,oApiCallStats); 
-
-            console.log(" BEFORE 2 - inside first loop ....")
-
-            if (entryHanaDb.id === entryBpaApi.id) {
-                    console.log(`  BPA API entry: ${entryBpaApi.id} - ${entryBpaApi.businessKey} - ${entryBpaApi.status} - ${entryBpaApi.startedAt}`)
-//                if (entryHanaDb.status !== entryBpaApi.status) {
-                if (entryHanaDb.status === entryBpaApi.status) {
-                        LOG.info(`-> Matching WF id ${entryHanaDb.ID} has different status. HANA DB WF: ${entryHanaDb.status}, BPA WF: ${entryBpaApi.status} -> WF will now be updated in HANA DB!`)
-                    aWorkflowsToTransfer.push(entryBpaApi)
-                } 
-                // TODO: REMOVE
-                else {
-                    console.log("Status was equal for WF: ", entryBpaApi.id)
+                } else {
+                    const quotient = Math.floor(index/50);
+                    const remainder = index % 50;
+                    if ((remainder === 0) && (quotient > 0)) {
+                        LOG.info("  deltaLoadStoppedAndResumedWFs - " + (quotient*50) + "/" + aResultOpenHanaDbFlows.length + " WF comparisons processed.")
+                    }
                 }
-            }
 
-        })  */
-
-// OLD STOPPED RESUMED LOGIC - END - REMOVED 20250422
+            } 
+        }
     }
 
-    // *** 5. Transfer workflows from internal BPA API data to HANA DB
-    aWorkflowsToTransfer.forEach(async entryWfToTransfer => {
-//        console.log(`  STOPPED root WF (status: ${entryWfToTransfer.status}) to be transferred again: ${entryWfToTransfer.id}`)
+    // *** 3. Transfer workflows from internal BPA API data to HANA DB
+
+    // TODO: REMOVE THIS as this causes updates to be processed after COMPLETED LOg
+    /*    aWorkflowsToTransfer.forEach(async entryWfToTransfer => {
         // We already have the BPA API workflow data in memory that we can pass (so we dont need to read BPA API again) 
         const sLoadType = "R"   // Resume
         await storeWorkflowHeaderRawAndNormDataInDb(req,entryWfToTransfer,sLoadType) 
-    })
-    if (aWorkflowsToTransfer.length == 0) LOG.info("deltaLoadStoppedAndResumedWFs - No status differences found between HANA DB and BPA.")
+    })  */
 
+    for (let index2 = 0; index2 < aWorkflowsToTransfer.length; index2++) {
+        const entryWfToTransfer = aWorkflowsToTransfer[index2];
+        const sLoadType = "R"   // Resume
+        await storeWorkflowHeaderRawAndNormDataInDb(req,entryWfToTransfer,sLoadType)     
+    }
+
+
+// TODO: REMOVE again - stress test - BEGIN
+/*
+//await getDbPoolStatsInfo(req);
+
+// TODO: REMOVE this stress test
+            const entryWfToTransfer = aWorkflowsToTransfer[0];
+            for (let index3 = 0; index3 < 20; index3++) {
+//                const entryWfToTransfer = aWorkflowsToTransfer[0];                     
+//                const sLoadType = "R"   // Resume
+//                await storeWorkflowHeaderRawAndNormDataInDb(req,entryWfToTransfer,sLoadType)     
+                aWorkflowsToTransfer.push(entryWfToTransfer)
+            }
+
+            aWorkflowsToTransfer.forEach(async entryWfToTransfer => {
+                // We already have the BPA API workflow data in memory that we can pass (so we dont need to read BPA API again) 
+                const sLoadType = "R"   // Resume
+                await storeWorkflowHeaderRawAndNormDataInDb(req,entryWfToTransfer,sLoadType) 
+            })  
+            
+//            await getDbPoolStatsInfo(req);
+*/
+// TODO: REMOVE again - stress test - END
+
+
+    if (aWorkflowsToTransfer.length == 0) LOG.info("deltaLoadStoppedAndResumedWFs - No status differences found between HANA DB and BPA.")
 
     const timestampEnd = Date.now()
     const nNumberHttpCallErrors = oApiCallStats.nNumberHttpCallErrors; 
     const nMaxRetriesPerformed = oApiCallStats.nMaxRetriesPerformed;
 
-    LOG.info("*** deltaLoadStoppedAndResumedWFs COMPLETED - TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - DATE RANGE: " + sFirstOpenEntryInHanaDbDate + "-" + sEndDate + " - Main WFs: " + aWorkflowsToTransfer.length + " ***")
+    LOG.info("*** deltaLoadStoppedAndResumedWFs - COMPLETED - TOTAL TIME: " + (timestampEnd-timestampStart) + " ms - Main WFs updated with new status: " + aWorkflowsToTransfer.length + " ***")
     LOG.info("*** deltaLoadStoppedAndResumedWFs - Nr HTTP call errors: " + nNumberHttpCallErrors + " , max retries performed: " + nMaxRetriesPerformed)
 
 }
@@ -839,8 +816,18 @@ const storeWorkflowHeaderRawAndNormDataInDb = async (req,oWorkflowHeader,sLoadTy
             orgRawResponse  : JSON.stringify(oWorkflowHeader)
         }    */
 
-        resultUpdate =  await UPDATE (WFHeaderNormDB,sWorkflowInstanceId) .with(wrappedJsonNormalized) 
-        LOG.info("UPDATE with WFHeaderNormDB " + sWorkflowInstanceId + " to NORM DB: ", resultUpdate)
+        try {    
+            resultUpdate =  await UPDATE (WFHeaderNormDB,sWorkflowInstanceId) .with(wrappedJsonNormalized) 
+            LOG.info("UPDATE with WFHeaderNormDB " + sWorkflowInstanceId + " to NORM DB: ", resultUpdate)
+        } catch (e) {
+            // 20250306 INSERT error in ERROR LOG TABLE
+            const sErrorMessage = "ERROR at UPDATE with WFHeaderNormDB " + sWorkflowInstanceId + " to NORM DB - " + e
+            LOG.error(sErrorMessage)
+    
+            const sRootWorkflowId = "unknown"
+            await storeErrorLoadLogEntry(req,sLoadLoggingId,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId,sLoadType)            
+        }
+
     } else {  // CREATE scenario
         sCreatedInDbAt = req.timestamp
         sUpdatedInDbAt = null    
@@ -875,8 +862,18 @@ const storeWorkflowHeaderRawAndNormDataInDb = async (req,oWorkflowHeader,sLoadTy
             updatedInDbAt       : sUpdatedInDbAt,
             environmentId       : oWorkflowHeader.environmentId
         }
-        resultUpdate = await UPSERT.into (WFHeaderNormDB, [wrappedJsonNormalized]) 
-        LOG.info("UPSERT with WFHeaderNormDB " + sWorkflowInstanceId + " to NORM DB: ", resultUpdate)
+
+        try {
+            resultUpdate = await UPSERT.into (WFHeaderNormDB, [wrappedJsonNormalized]) 
+            LOG.info("UPSERT with WFHeaderNormDB " + sWorkflowInstanceId + " to NORM DB: ", resultUpdate)    
+        } catch (e) {
+            // 20250306 INSERT error in ERROR LOG TABLE
+            const sErrorMessage = "ERROR at UPSERT with WFHeaderNormDB " + sWorkflowInstanceId + " to NORM DB - " + e
+            LOG.error(sErrorMessage)
+    
+            const sRootWorkflowId = "unknown"
+            await storeErrorLoadLogEntry(req,sLoadLoggingId,"ERROR",sErrorMessage,sRootWorkflowId,sWorkflowInstanceId,sLoadType)            
+        }
 
     }
 
@@ -3274,6 +3271,84 @@ module.exports = cds.service.impl(async function() {
         transferTasksForWorklowInstance(req,bpa_api,"a29af7a1-fbf8-11ee-886f-eeee0a9620a6")
     });
     
+//************************************************************* 
+
+    /**
+     * Event handler for 'getInfo' pool information function
+     */
+    this.on("getDbPoolInfo", async (req) => {
+
+        console.log("entered this.on getDbPoolInfo")
+
+        await getDbPoolStatsInfo(req);
+
+/*      // Only execute if database is HANA
+      if (cds.env.requires.db.kind == "hana") {
+        // Create a transaction bracket
+        let tx = db.tx();
+
+        // Execute a dummy query - you must run a query to get the connection pool info!
+        await tx.run("SELECT * FROM DUMMY");
+
+        // Get reference to connection pool
+        const pool = tx.dbc._pool;
+
+        //
+        const allocatedResources = [];
+
+        pool._allObjects instanceof Set &&
+          pool._allObjects.forEach((resource) => {
+            resource.state === "ALLOCATED" && allocatedResources.push(resource);
+          });
+
+        const { available, borrowed, size, pending, min, max } = pool;
+
+        const poolStats = {
+          level: "info",
+          message: "generic pool statistics",
+          technicalInformation: {
+            available,
+            borrowed,
+            size,
+            pending,
+            min,
+            max,
+            allocatedResources: allocatedResources.map((resource) => {
+              let connectionId = null;
+              if (
+                resource.obj &&
+                resource.obj._connection &&
+                resource.obj._connection.connectOptions
+              ) {
+                connectionId =
+                  resource.obj._connection.connectOptions.connectionId;
+              }
+              return {
+                connectionId,
+                creationTime: new Date(resource.creationTime).toISOString(),
+                lastBorrowTime: new Date(resource.lastBorrowTime).toISOString(),
+                lastIdleTime: new Date(resource.lastIdleTime).toISOString(),
+                lastReturnTime: new Date(resource.lastReturnTime).toISOString(),
+              };
+            }),
+          },
+          fieldValues: { quantity: borrowed },
+        };
+        await tx.commit();
+        return poolStats;
+      } else {
+        await tx.rollback();
+        return (
+          "Connection pool info not supported for db type " +
+          cds.env.requires.db.kind
+        );
+      }
+
+*/
+
+    });
+
+
 
 
     // TODO: MOVE THIS to a test code file !!!

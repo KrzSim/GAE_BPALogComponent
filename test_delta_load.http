@@ -3,6 +3,14 @@
 GET http://localhost:4004/odata/bpa/customBpaMonitor/WorkflowInstanceRawDB?$count=true&$filter=parentWorkflowId eq null
 
 
+### 20250425 - GET DB POOL STATS INFO 
+POST http://localhost:4004/odata/bpa/customBpaMonitor/getDbPoolInfo
+Content-Type: application/json
+
+{
+}
+
+
 ### DELTA LOAD - CANCELED WORKFLOWS - Update relevant workflows from API to Raw DB storage 
 POST http://localhost:4004/odata/bpa/customBpaMonitor/deltaLoadStoppedAndResumedWFs
 Content-Type: application/json
