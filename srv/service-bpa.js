@@ -606,9 +606,7 @@ const deltaLoadStoppedAndResumedWFs = async (req,bpa_api,nMaxRetryValue) => {
     const timestampStart = Date.now()
 
     let aWorkflowsToTransfer = []
-    let resultBpaApiFlows = []
-    let sFirstOpenEntryInHanaDbDate = ""
-    let sEndDate = ""
+
     // Initialize error count structure
     let oApiCallStats = {
         nNumberHttpCallErrors: 0,
@@ -645,49 +643,16 @@ const deltaLoadStoppedAndResumedWFs = async (req,bpa_api,nMaxRetryValue) => {
                         LOG.info("  deltaLoadStoppedAndResumedWFs - " + (quotient*50) + "/" + aResultOpenHanaDbFlows.length + " WF comparisons processed.")
                     }
                 }
-
             } 
         }
     }
 
     // *** 3. Transfer workflows from internal BPA API data to HANA DB
-
-    // TODO: REMOVE THIS as this causes updates to be processed after COMPLETED LOg
-    /*    aWorkflowsToTransfer.forEach(async entryWfToTransfer => {
-        // We already have the BPA API workflow data in memory that we can pass (so we dont need to read BPA API again) 
-        const sLoadType = "R"   // Resume
-        await storeWorkflowHeaderRawAndNormDataInDb(req,entryWfToTransfer,sLoadType) 
-    })  */
-
     for (let index2 = 0; index2 < aWorkflowsToTransfer.length; index2++) {
         const entryWfToTransfer = aWorkflowsToTransfer[index2];
         const sLoadType = "R"   // Resume
         await storeWorkflowHeaderRawAndNormDataInDb(req,entryWfToTransfer,sLoadType)     
     }
-
-
-// TODO: REMOVE again - stress test - BEGIN
-/*
-//await getDbPoolStatsInfo(req);
-
-// TODO: REMOVE this stress test
-            const entryWfToTransfer = aWorkflowsToTransfer[0];
-            for (let index3 = 0; index3 < 20; index3++) {
-//                const entryWfToTransfer = aWorkflowsToTransfer[0];                     
-//                const sLoadType = "R"   // Resume
-//                await storeWorkflowHeaderRawAndNormDataInDb(req,entryWfToTransfer,sLoadType)     
-                aWorkflowsToTransfer.push(entryWfToTransfer)
-            }
-
-            aWorkflowsToTransfer.forEach(async entryWfToTransfer => {
-                // We already have the BPA API workflow data in memory that we can pass (so we dont need to read BPA API again) 
-                const sLoadType = "R"   // Resume
-                await storeWorkflowHeaderRawAndNormDataInDb(req,entryWfToTransfer,sLoadType) 
-            })  
-            
-//            await getDbPoolStatsInfo(req);
-*/
-// TODO: REMOVE again - stress test - END
 
 
     if (aWorkflowsToTransfer.length == 0) LOG.info("deltaLoadStoppedAndResumedWFs - No status differences found between HANA DB and BPA.")
