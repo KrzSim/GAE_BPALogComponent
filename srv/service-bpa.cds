@@ -155,8 +155,10 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
 
 
     // ****************************************************************
-    // *** Actions for troubleshooting checksum test
+    // *** Misc. actions 
     
+    action getDbPoolInfo() returns String;
+
     function userInfo() returns String; // using req.user approach (user attribute - of class cds.User - from the request object)
     function userInfoUAA() returns String; // using the XSUAA API
 

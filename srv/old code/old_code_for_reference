@@ -3,9 +3,40 @@
 // -----------------------------------------
 
 
+// from deltaLoadStoppedAndResumedWFs()
+// OLD STOPPED RESUMED LOGIC - BEGIN - REMOVED 20250422
+sFirstOpenEntryInHanaDbDate = resultOpenHanaDbFlows[0].startedAt // data was date sorted in HANA DB read, so we can pick date from first WF
+LOG.info("deltaLoadStoppedAndResumedWFs - startedAt timestamp for first open HANA DB workflow, used for BPA API read: ", sFirstOpenEntryInHanaDbDate)
+let aOpenWorkflowsHanaDb = []
+for (let i = 0; i < resultOpenHanaDbFlows.length; i++) {
+    aOpenWorkflowsHanaDb[i] = { ID: resultOpenHanaDbFlows[i].id , startedAt: resultOpenHanaDbFlows[i].startedAt , status: resultOpenHanaDbFlows[i].status };        
+}
 
+// *** 2. Determine first (oldest) open root WF date in HANA DB data
+//sFirstOpenEntryInHanaDbDate = aOpenWorkflowsHanaDb[0].startedAt // data was date sorted in HANA DB read, so we can pick date from first WF
+sEndDate = await calcCurrentDateTime();
 
+// *** 3. read all (CANCELED, SUSPENDED, ERRONEOUS, RUNNING, COMPLETED) root WFs from BPA API, where start date = oldest open WF entry in HANA DB 
+[resultBpaApiFlows,oApiCallStats] = await readDisruptedBpaRootFlowsforDateRange(req,bpa_api,sFirstOpenEntryInHanaDbDate,sEndDate,oApiCallStats);
+LOG.info("deltaLoadStoppedAndResumedWFs - Nr of (CANCELED,ERRONEOUS,SUSPENDED,RUNNING,COMPLETED) BPA API flows to compare for interval " +  sFirstOpenEntryInHanaDbDate + " - " + sEndDate + " : " + resultBpaApiFlows.length)
 
+// REMOVED AGAIN - ONLY FOR LOCAL TEST - SIMULATE TEST by setting a WF which is RUNNING in the HANA DB, to CANCELED IN BPA list
+// -> QUICKEST TEST -> JUST OVERWRITE WF ID from RUNNING HANA DB WF id to first WF in BPA LIST
+//        aOpenWorkflowsHanaDb[0].ID = resultBpaApiFlows[0].id // ONLY FOR TEST
+
+// *** 4. Loop through internal table with HANA DB entries from step 1, and update differences
+aOpenWorkflowsHanaDb.forEach(entryHanaDb => {
+    resultBpaApiFlows.forEach(entryBpaApi => {
+        if (entryHanaDb.ID === entryBpaApi.id) {
+//                    console.log(`  BPA API entry: ${entryBpaApi.id} - ${entryBpaApi.businessKey} - ${entryBpaApi.status} - ${entryBpaApi.startedAt}`)
+            if (entryHanaDb.status !== entryBpaApi.status) {
+                //LOG.info(`-> Matching WF id ${entryHanaDb.ID} has different status. HANA DB WF: ${entryHanaDb.status}, BPA WF: ${entryBpaApi.status} -> WF will now be updated in HANA DB!`)
+                aWorkflowsToTransfer.push(entryBpaApi)
+            }
+        }
+    })
+})
+// OLD STOPPED RESUMED LOGIC - END - REMOVED 20250422
 
 
 /* ************************************ */
@@ -227,6 +258,9 @@ async function _getWorkflowInstances(req) {
 
 
 // ********************************************
+
+
+
 
 
 
