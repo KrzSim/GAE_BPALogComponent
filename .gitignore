@@ -36,6 +36,7 @@ mta_archives/
 
 # IDEs
 # .vscode
+.vscode/
 # .idea
 
 # @cap-js/cds-typer
