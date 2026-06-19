@@ -8,5 +8,30 @@
     "tab"
   ],
   "SAP HANA Database Explorer.Objects Definition For SQL Generation Retention Time": 7,
-  "SAP HANA Database Explorer.Use Objects Definition For SQL Generation": false
+  "SAP HANA Database Explorer.Use Objects Definition For SQL Generation": false,
+  
+  // Jest Configuration
+  "jest.runMode": "on-demand",
+  "jest.showCoverageOnLoad": false,
+  
+  // Editor Settings
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "[javascript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[json]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  
+  // Git Configuration
+  "git.path": "C:\\dev\\git\\cmd\\git.exe",
+  "git.enabled": true,
+  "git.ignoreLimitWarning": true,
+  
+  // Integrated Terminal
+  "terminal.integrated.env.windows": {
+    "NODE_PATH": "..\\..\\nodejs",
+    "PATH": "C:\\dev\\git\\cmd;C:\\dev\\nodejs;${env:PATH}"
+  }
 }
+

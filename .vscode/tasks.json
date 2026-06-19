@@ -5,6 +5,21 @@
   "tasks": [
     {
       "type": "shell",
+      "label": "npm install (Setup Project)",
+      "command": "npm",
+      "args": [
+        "install"
+      ],
+      "group": {
+        "kind": "build"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always"
+      }
+    },
+    {
+      "type": "shell",
       "label": "cds watch",
       "command": "cds",
       "args": [
@@ -14,7 +29,10 @@
         "kind": "build",
         "isDefault": true
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always"
+      }
     },
     {
       "type": "shell",
@@ -25,7 +43,106 @@
         "--with-mocks",
         "--in-memory?"
       ],
-      "problemMatcher": []
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always"
+      }
+    },
+    {
+      "type": "shell",
+      "label": "Test: Development (Jest - Silent)",
+      "command": "npm",
+      "args": [
+        "run",
+        "test:development"
+      ],
+      "group": {
+        "kind": "test"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always"
+      }
+    },
+    {
+      "type": "shell",
+      "label": "Test: Jest Verbose",
+      "command": "npm",
+      "args": [
+        "run",
+        "jest:loud"
+      ],
+      "group": {
+        "kind": "test"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always"
+      }
+    },
+    {
+      "type": "shell",
+      "label": "Test: Jest (Silent)",
+      "command": "npm",
+      "args": [
+        "run",
+        "jest"
+      ],
+      "group": {
+        "kind": "test"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always"
+      }
+    },
+    {
+      "type": "shell",
+      "label": "Test: Hybrid Profile",
+      "command": "npm",
+      "args": [
+        "run",
+        "test:hybrid"
+      ],
+      "group": {
+        "kind": "test"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always"
+      }
+    },
+    {
+      "type": "shell",
+      "label": "Test: Hybrid (Verbose)",
+      "command": "npm",
+      "args": [
+        "run",
+        "test:hybrid-loud"
+      ],
+      "group": {
+        "kind": "test"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always"
+      }
+    },
+    {
+      "type": "shell",
+      "label": "Lint",
+      "command": "npm",
+      "args": [
+        "run",
+        "lint"
+      ],
+      "group": {
+        "kind": "test"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always"
+      }
     }
   ]
 }

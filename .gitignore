@@ -44,3 +44,23 @@ mta_archives/
 
 # auto generated wildcard
 db/.env
+
+# Local Testing & Coverage
+coverage/
+.nyc_output/
+jest-coverage/
+*.coverage
+.jestcache/
+
+# Jest
+test-results.json
+test-report.html
+
+# Temporary test files
+test/**/*.tmp.js
+test/**/*.test.bak.js
+
+# Build artifacts
+build/
+out/
+dist/
