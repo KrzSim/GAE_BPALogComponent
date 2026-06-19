@@ -47,6 +47,29 @@ function test-verbose {
     & $nodeExe $jestPath --config jest-local.config.js --verbose @args
 }
 
+function load-mock-data {
+    Write-Host "=== Mock Data Available ===" -ForegroundColor Cyan
+    Write-Host ""
+    Write-Host "Workflows: 5 items" -ForegroundColor Yellow
+    Write-Host "  - ProcurementProcess (RUNNING)" -ForegroundColor Gray
+    Write-Host "  - ApprovalWorkflow (COMPLETED)" -ForegroundColor Gray
+    Write-Host "  - OnboardingProcess (RUNNING)" -ForegroundColor Gray
+    Write-Host "  - LeaveApproval (COMPLETED)" -ForegroundColor Gray
+    Write-Host "  - InvoiceProcessing (RUNNING)" -ForegroundColor Gray
+    Write-Host ""
+    Write-Host "Tasks: 3 items" -ForegroundColor Yellow
+    Write-Host "  - ApproveRequest (READY, HIGH)" -ForegroundColor Gray
+    Write-Host "  - SubmitDocuments (READY, MEDIUM)" -ForegroundColor Gray
+    Write-Host "  - ReviewInvoice (IN_PROGRESS, HIGH)" -ForegroundColor Gray
+    Write-Host ""
+    Write-Host "Execution Logs: 4 items" -ForegroundColor Yellow
+    Write-Host ""
+    Write-Host "Usage in tests:" -ForegroundColor Cyan
+    Write-Host "  const { getMockWorkflows } = require('./test/test-utils')" -ForegroundColor Gray
+    Write-Host "  const workflows = getMockWorkflows()" -ForegroundColor Gray
+    Write-Host ""
+}
+
 # npm shortcuts
 function npm-install {
     Write-Host "Installing dependencies..." -ForegroundColor Cyan
@@ -175,6 +198,7 @@ TEST COMMANDS:
   test-local [pat]    - Run Jest tests
   test-metadata       - Metadata tests only
   test-verbose        - Verbose output
+  load-mock-data      - Show available mock data
 
 NPM COMMANDS:
   npm-install         - Install dependencies

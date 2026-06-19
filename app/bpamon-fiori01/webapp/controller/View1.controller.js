@@ -3,9 +3,10 @@ sap.ui.define([
 	"sap/ui/model/json/JSONModel",	
 	"sap/ui/model/Filter",
 	"sap/ui/model/FilterOperator",
+	"sap/ui/model/FilterType",
 	"sap/ui/model/Sorter"
 ],
-function (Controller,JSONModel,Filter,FilterOperator,Sorter) {
+function (Controller,JSONModel,Filter,FilterOperator,FilterType,Sorter) {
     "use strict";
 
     return Controller.extend("bpamonfiori01.controller.View1", {
@@ -42,75 +43,90 @@ function (Controller,JSONModel,Filter,FilterOperator,Sorter) {
 		},
 
 		onSearch: function (oEvent) {
-			console.log("entered onSearch...: ", oEvent)
-			var aNewFilter = []
-			var aStatusTableFilters = this.oFilterBar.getFilterGroupItems().reduce(function (aResult, oFilterGroupItem) {
-/*				console.log("getFilterGroupItems - oFilterGroupItem: ", oFilterGroupItem)
-				console.log("getFilterGroupItems - oFilterGroupItemgetName: ", oFilterGroupItem.getName())				
-				console.log("getFilterGroupItems - aResult: ", aResult) */
-
-				var oControl = oFilterGroupItem.getControl()
-				var aSelectedKeys = oControl.getSelectedKeys()
-				var aFilters = aSelectedKeys.map(function (sSelectedKey) {
-						return new Filter({
-							path: oFilterGroupItem.getName(),
-//							path: "taskStatus",
-							operator: FilterOperator.Contains,
-							value1: sSelectedKey
-						});
-					});  
-
+			console.log("entered onSearch, event:", oEvent ? oEvent.getId() : "none");
+			
+			// Collect all active filters from FilterBar
+			var aFilters = [];
+			var oFilterBar = this.oFilterBar;
+			
+			// Get all filter group items
+			var aFilterGroupItems = oFilterBar.getFilterGroupItems();
+			
+			aFilterGroupItems.forEach(function(oFilterGroupItem){
+				var oControl = oFilterGroupItem.getControl();
+				var aSelectedKeys = oControl.getSelectedKeys();
+				var sFilterName = oFilterGroupItem.getName();
+				
+				console.log("Filter '" + sFilterName + "' selected keys:", aSelectedKeys);
+				
 				if (aSelectedKeys.length > 0) {
-//					console.log("in if - aSelectedKeys: ", aSelectedKeys)
-					aNewFilter = aFilters
+					// Create individual filters for each selected value
+					// Multiple selections are OR'd together within the same filter field
+					var aFieldFilters = aSelectedKeys.map(function(sValue) {
+						return new Filter({
+							path: sFilterName,
+							operator: FilterOperator.EQ,
+							value1: sValue
+						});
+					});
+					
+					// Add all selected values as OR condition for this field
+					if (aFieldFilters.length > 1) {
+						aFilters.push(new Filter({
+							filters: aFieldFilters,
+							and: false  // OR condition for multiple values in same field
+						}));
+					} else {
+						aFilters.push(aFieldFilters[0]);
+					}
 				}
-				aResult.push.apply(aResult,aNewFilter)
-				return aResult;
-//				return aNewFilter;
-			}, []);
-
-			var aDocFilter = []
-
-			if (oEvent !== undefined) {
-				console.log("oEvent.getId: ", oEvent.getId())
-			}
-
-			if ((oEvent !== undefined) && (oEvent.getId() === 'liveChange')) {
-				var sDocQuery = oEvent.getSource().getValue();  // "0300000634"
+			});
+			
+			// Add document number filter if provided
+			if (oEvent && oEvent.getId && oEvent.getId() === 'liveChange') {
+				var sDocQuery = oEvent.getSource().getValue();
 				if (sDocQuery && sDocQuery.length > 0) {
-					aDocFilter.push(new Filter("documentNr", FilterOperator.Contains, sDocQuery))
-					this.sDocumentFilterValue = sDocQuery
-				}	
-			} else { // not liveChange
-				if (this.sDocumentFilterValue.length !== 0) {
-					console.log("... this.sDocumentFilterValue is not empty, also use this in filtering: ", this.sDocumentFilterValue)
-					aDocFilter.push(new Filter("documentNr", FilterOperator.Contains, this.sDocumentFilterValue))
+					aFilters.push(new Filter("documentNr", FilterOperator.Contains, sDocQuery));
+					this.sDocumentFilterValue = sDocQuery;
 				}
+			} else if (this.sDocumentFilterValue && this.sDocumentFilterValue.length > 0) {
+				aFilters.push(new Filter("documentNr", FilterOperator.Contains, this.sDocumentFilterValue));
 			}
-
-			console.log("aStatusTableFilters.length: ", aStatusTableFilters.length); 
-			console.log("aDocFilter.length: ", aDocFilter.length)
-			if (aStatusTableFilters.length > 0) {
-				aDocFilter.push.apply(aDocFilter,aStatusTableFilters)
+			
+			console.log("Final filters to apply:", aFilters.length, "filter(s)");
+			
+			// Rebuild the table binding with the new filters
+			// For OData v4 server-mode, we need to temporarily set the filters and rebind
+			var oBinding = this.oTable.getBinding("items");
+			if (oBinding) {
+				// Clear any existing filters first
+				oBinding.filter([], "Control");
+				
+				// Now apply the new filters - they will be sent as OData $filter parameters
+				if (aFilters.length > 0) {
+					oBinding.filter(aFilters);
+					console.log("✅ Filters applied to OData binding");
+				} else {
+					console.log("✅ All filters cleared");
+				}
+				
+				// Refresh the binding to fetch data from backend with new filters
+				oBinding.refresh();
+			} else {
+				console.warn("⚠️ No table binding found");
 			}
-
-			console.log("aDocFilter: ", aDocFilter)
-			this.oTable.getBinding("items").filter(aDocFilter)
-
-// ************************
-
-			//this.oTable.getBinding("items").filter(aTableFilters);
-			this.oTable.setShowOverlay(false)
+			
+			this.oTable.setShowOverlay(false);
 		},
 
 		onSelectionChange: function (oEvent) {
-//			this.oSmartVariantManagement.currentVariantSetModified(true);
-			this.oFilterBar.fireFilterChange(oEvent);
+			console.log("onSelectionChange fired");
+			// Trigger search whenever filter selection changes
+			this.onSearch();
 		},
 		onFilterChange: function () {
-			console.log("onFilterChange entered....")
-//			this._updateLabelsAndTable();
-			this.onSearch()
+			console.log("onFilterChange entered - triggering search");
+			this.onSearch();
 		},
 		_updateLabelsAndTable: function () {
 			console.log("_updateLabelsAndTable entered...")

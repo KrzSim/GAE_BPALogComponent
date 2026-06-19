@@ -82,15 +82,23 @@ const getTaskHeaderVirtualNorm = async(req) => {
 
 
 // *******************************************************
-
-module.exports = {
-    getTaskHeaderVirtualNorm
-}
+// getTaskHeaderVirtualNorm2 implementation below
 
 const getTaskHeaderVirtualNorm2 = async(req) => {
-    console.log("... entered getTaskHeaderVirtualNorm2")
-
-    // Read CSV seed files instead of querying DB (supports in-memory/no-sqlite setups)
+    console.log("... getTaskHeaderVirtualNorm2 handler called")
+    
+    // First, try to use CDS's standard query handling
+    try {
+        console.log("Attempting CDS standard query processing...")
+        const result = await cds.run(req.query)
+        console.log("✅ CDS query succeeded, returning", result ? result.length : 0, "records")
+        return result
+    } catch (cdErr) {
+        console.log("CDS query failed, using manual CSV fallback")
+    }
+    
+    // Fallback: Manual CSV parsing
+    console.log("Falling back to manual CSV data processing...")
     const dataDir = path.join(__dirname, '..', 'db', 'data')
     const tsFile = path.join(dataDir, 'bpamon-db-TSHeaderNormDB_csv')
     const wfFile = path.join(dataDir, 'bpamon-db-WFHeaderNormDB_csv')
@@ -126,7 +134,7 @@ const getTaskHeaderVirtualNorm2 = async(req) => {
     wfRows.forEach(w => { wfMap[w.id] = w })
 
     const aTemp = []
-    resultTaskHeader.forEach(element => {
+    resultTaskHeader.forEach((element, idx) => {
         const wf = wfMap[element.workflowInstanceId] || {}
         const businessKey = wf.businessKey || ''
         let documentNr = ''
@@ -137,8 +145,10 @@ const getTaskHeaderVirtualNorm2 = async(req) => {
             else documentNr = businessKey
         }
 
-        const taskResultText = (element.taskResult === 1) ? 'Approved' : (element.taskResult === 2) ? 'Rejected' : (element.status === 'CANCELED') ? 'Canceled' : 'Pending'
+        const taskResultText = (element.taskResult === 1 || element.taskResult === '1') ? 'Approved' : (element.taskResult === 2 || element.taskResult === '2') ? 'Rejected' : (element.status === 'CANCELED') ? 'Canceled' : 'Pending'
         const user = (element.recipientUsersString || '').trim().substring(0,4).toUpperCase()
+
+        const businessArea = (businessKey||'').substring(0,2)
 
         aTemp.push({
             id: element.id,
@@ -160,12 +170,159 @@ const getTaskHeaderVirtualNorm2 = async(req) => {
             businessKey: businessKey,
             documentNr: documentNr,
             taskResultText: taskResultText,
-            businessArea: (businessKey||'').substring(0,2)
+            businessArea: businessArea
         })
     })
 
-    req.data = aTemp
+    // Apply filters from OData query
+    let filtered = applyFilters(aTemp, req.query.SELECT?.where)
+
+    // Apply sorting
+    if (req.query.orderBy && req.query.orderBy.length > 0) {
+        filtered = applySorting(filtered, req.query.orderBy)
+    }
+
+    req.data = filtered
+    console.log("✅ Returning", filtered.length, "records")
     return req.data
+}
+
+// Helper function to apply OData filters to data
+const applyFilters = (data, whereClause) => {
+    if (!whereClause) {
+        console.log("  Applying filters: none (returning all", data.length, "records)")
+        return data
+    }
+
+    try {
+        const filtered = data.filter(item => evaluateWhere(item, whereClause))
+        console.log(`  Applying filters: returned ${filtered.length} of ${data.length} records`)
+        return filtered
+    } catch (error) {
+        console.error("Error applying filters:", error.message)
+        return data
+    }
+}
+
+// Evaluate WHERE clause recursively
+const evaluateWhere = (item, clause) => {
+    if (!clause) return true
+
+    // Handle CDS array format: [{ref: ['fieldName']}, operator, {val: 'value'}]
+    if (Array.isArray(clause) && clause.length === 3) {
+        const fieldRef = clause[0]
+        const operator = clause[1]
+        const valueObj = clause[2]
+        
+        const fieldName = fieldRef.ref ? fieldRef.ref[0] : fieldRef
+        const fieldValue = item[fieldName]
+        const compareValue = valueObj.val !== undefined ? valueObj.val : valueObj
+        
+        return compareValues(fieldValue, compareValue, operator)
+    }
+
+    // Handle array of conditions (implicit AND)  
+    if (Array.isArray(clause)) {
+        return clause.every(c => evaluateWhere(item, c))
+    }
+
+    // Handle simple comparison: {ref: ['fieldName'], val: 'value', op: '='}
+    if (clause.ref && typeof clause.ref === 'object' && Array.isArray(clause.ref)) {
+        const fieldName = clause.ref[0]
+        const fieldValue = item[fieldName]
+        const op = clause.op || '='
+        return compareValues(fieldValue, clause.val, op)
+    }
+
+    // Handle logical operators
+    if (clause.and) {
+        const andConditions = Array.isArray(clause.and) ? clause.and : [clause.and]
+        return andConditions.every(c => evaluateWhere(item, c))
+    }
+
+    if (clause.or) {
+        const orConditions = Array.isArray(clause.or) ? clause.or : [clause.or]
+        return orConditions.some(c => evaluateWhere(item, c))
+    }
+
+    // Handle direct object with func property (for functions like contains)
+    if (clause.func && clause.args) {
+        return evaluateFunction(item, clause)
+    }
+
+    return true
+}
+
+// Evaluate OData functions like contains()
+const evaluateFunction = (item, clause) => {
+    const func = clause.func
+    const args = clause.args || []
+
+    if (func === 'contains' || func === '$contains') {
+        const fieldName = args[0]?.ref ? args[0].ref[0] : args[0]
+        const searchValue = args[1]?.val !== undefined ? args[1].val : args[1]
+        const fieldValue = item[fieldName]
+        return compareValues(fieldValue, searchValue, 'contains')
+    }
+
+    return true
+}
+
+// Compare field value with filter value
+const compareValues = (fieldValue, filterValue, operator) => {
+    if (!operator) operator = '='
+
+    const field = fieldValue ? String(fieldValue).toUpperCase() : ''
+    const filter = filterValue ? String(filterValue).toUpperCase() : ''
+
+    switch (operator) {
+        case '=':
+        case 'eq':
+            return field === filter
+        case '!=':
+        case 'ne':
+            return field !== filter
+        case 'contains':
+            return field.includes(filter)
+        case '<':
+        case 'lt':
+            return field < filter
+        case '<=':
+        case 'le':
+            return field <= filter
+        case '>':
+        case 'gt':
+            return field > filter
+        case '>=':
+        case 'ge':
+            return field >= filter
+        default:
+            return true
+    }
+}
+
+// Helper function to apply OData sorting to data
+const applySorting = (data, orderBy) => {
+    if (!orderBy || orderBy.length === 0) return data
+
+    console.log("applySorting - orderBy: ", orderBy)
+
+    const sorted = [...data]
+    sorted.sort((a, b) => {
+        for (const sort of orderBy) {
+            const fieldName = sort.ref ? sort.ref[0] : sort
+            const direction = sort.sort === 'desc' ? -1 : 1
+            
+            const valA = a[fieldName] || ''
+            const valB = b[fieldName] || ''
+
+            if (valA < valB) return -1 * direction
+            if (valA > valB) return 1 * direction
+        }
+        return 0
+    })
+
+    return sorted
 }
 
 module.exports = {

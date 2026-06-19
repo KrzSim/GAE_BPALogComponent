@@ -16,7 +16,8 @@
     "@sap/xsenv": "^5.1.0",
     "@sap/xssec": "^3",
     "dotenv": "^16",
-    "express": "^4"
+    "express": "^4",
+    "sql.js": "^1.14.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.1.0",
