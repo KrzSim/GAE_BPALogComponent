@@ -54,7 +54,10 @@
   },
   "cds": {
     "requires": {
-      "auth": "xsuaa",
+      "auth": 
+      {
+        "kind": "mocked"
+      },
       "[production]": {
         "auth": "xsuaa",
         "db": "hana"

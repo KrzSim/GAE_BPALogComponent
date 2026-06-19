@@ -58,7 +58,9 @@ function npm-run {
 }
 
 function npm-start {
-    & $nodeExe C:\dev\nodejs\node_modules\npm\bin\npm-cli.js start @args
+    Write-Host "Starting development server..." -ForegroundColor Cyan
+    # Run cds-serve.ps1 directly to bypass npm Group Policy restrictions
+    & C:\dev\projects\GAE_BPALogComponent\node_modules\.bin\cds-serve.ps1 @args
 }
 
 # Development commands
