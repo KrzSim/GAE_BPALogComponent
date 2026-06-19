@@ -341,9 +341,9 @@ key workflow    : Association to WFHeaderNormDB;
   value           : String(512);   */
 
 
-/* @cds.persistence.skip
-entity TSHeaderVirtualNorm2 as 
-  SELECT from TSHeaderNormDB 
+@cds.persistence.skip
+entity TSHeaderVirtualNorm2 as
+  SELECT from TSHeaderNormDB
   INNER JOIN WFHeaderNormDB on TSHeaderNormDB.workflowInstanceId = WFHeaderNormDB.id
   {
     key TSHeaderNormDB.id,
@@ -353,19 +353,17 @@ entity TSHeaderVirtualNorm2 as
         TSHeaderNormDB.createdBy as taskCreatedBy: String,
         TSHeaderNormDB.createdAt as taskCreatedAt: String,
         TSHeaderNormDB.processor as taskProcessor: String,
-//        TSHeaderNormDB.rootWorkflowInstanceId as rootWorkflowInstanceId: String,
         TSHeaderNormDB.workflowInstanceId as workflowInstanceId: String,
 
         TSHeaderNormDB.recipientUsersString as taskRecipientUsersString: String,
         TSHeaderNormDB.recipientGroupsString as taskRecipientGroupsString: String,
         TSHeaderNormDB.recipientUsers,
         TSHeaderNormDB.recipientGroups,
-        UPPER(substring(ltrim(TSHeaderNormDB.recipientUsersString,' '),1,4)) as user: String, 
+        UPPER(substring(ltrim(TSHeaderNormDB.recipientUsersString,' '),1,4)) as user: String,
 
         TSHeaderNormDB.taskResult as taskResult: String,
 
         substring(WFHeaderNormDB.subject,18,50) as workflowSubject: String,
-//        WFHeaderNormDB.subject as workflowSubject: String,
         WFHeaderNormDB.startedBy as workflowStartedBy: String,
         WFHeaderNormDB.businessKey as businessKey: String,
         case
@@ -374,32 +372,20 @@ entity TSHeaderVirtualNorm2 as
           when substring(WFHeaderNormDB.businessKey,1,2) = 'MM' then substring(WFHeaderNormDB.businessKey,6,30)
         end as documentNr: String,
 
-//        case 
-//          when TSHeaderNormDB.status = 'READY' then 'Ready'
-//          when TSHeaderNormDB.status = 'CANCELED' then 'Cancelled'
-//          when TSHeaderNormDB.status = 'COMPLETED' then 'Completed'
-//        end as taskResultText: String,  
-        case 
+        case
           when TSHeaderNormDB.taskResult = '1' then 'Approved'
           when TSHeaderNormDB.taskResult = '2' then 'Rejected'
           when TSHeaderNormDB.status = 'CANCELED' then 'Canceled'
-          else 'Pending'       
+          else 'Pending'
         end as taskResultText: String,
 
-        case 
+        case
           when substring(WFHeaderNormDB.businessKey,1,2) = 'FI' then 'FI'
           when substring(WFHeaderNormDB.businessKey,1,2) = 'SD' then 'SD'
           when substring(WFHeaderNormDB.businessKey,1,2) = 'MM' then 'MM'
         end as businessArea: String
 
-//        workflow : Association to WFHeaderNormDB
-
-//  workflowStartedBy : String;
-//  workflowSubject : String;
-//  taskResultText : String;
-
   };
-*/
 
 
 

@@ -10,7 +10,7 @@ const { calcChecksum, compareChecksums, getChecksumStats, calcChecksumNoJson, in
 const { loadAllTaskHeaderHANADBJsonData,loadWorkflowAllExeLogsHANADBJsonData,loadWorkflowAllContextHANADBJsonData,loadWorkflowHeaderHANADBJsonData,
         transferSingleWfHanaDbRawToNorm, transferWorkflowHeaderLiveToNormDB, transferWorkflowAttributesLiveToNormDB, transferWorkflowExecutionLogsLiveToNormDB, transferTaskHeaderLiveToNormDB,
         updateTaskComments, fetchWFContextFromDB } = require('./normalizationMappings');
-const { getTaskHeaderVirtualNorm } = require('./getSingleEntities');
+const { getTaskHeaderVirtualNorm, getTaskHeaderVirtualNorm2 } = require('./getSingleEntities');
 const { getDbPoolStatsInfo } = require('./dbpool-check');
 
 const dotenv = require('dotenv');  
@@ -2836,6 +2836,10 @@ module.exports = cds.service.impl(async function() {
     this.on('READ', 'TaskHeaderVirtualNorm', async req => {
         return await getTaskHeaderVirtualNorm(req)
     });    
+
+    this.on('READ', 'TaskHeaderVirtualNorm2', async req => {
+        return await getTaskHeaderVirtualNorm2(req)
+    });
 
 
     // *****************   TRANSFER METHODS TO RAW DB  *****************

@@ -1,4 +1,16 @@
 workflow_ID,startEvent,custom,misc
-1,teststartevent,dettecustom, resten af context skal være her i misc feltet
-2,start2,custom: { customername: 'Jensen Engineering' },decision_setInitialFormVariables_1: { CustomerNameVal: 'Jensen Engineering' }
-3,start3,custom: {"customername":"Hansen Engineering"},mere misc data
+1,ProcurementInitiated,"{""vendorName"":""Global Supplies Inc"",""purchaseAmount"":15000,""category"":""Office Supplies""}",requestId: PO-2024-001; priority: High
+2,ExpenseSubmitted,"{""expenseCategory"":""Travel"",""expenseAmount"":2500.50,""department"":""Marketing""}",approvalChain: Manager->Finance; deadline: 2024-06-30
+3,EmployeeOnboarded,"{""firstName"":""John"",""lastName"":""Smith"",""department"":""Engineering"",""startDate"":""2024-06-15""}",officeLocation: Building A; equipment: Laptop; startDate: 2024-06-15
+4,LeaveRequested,"{""leaveType"":""Annual"",""startDate"":""2024-07-01"",""endDate"":""2024-07-10"",""duration"":10}",status: Pending; backupPerson: Jane Doe
+5,InvoiceReceived,"{""invoiceNumber"":""INV-2024-0892"",""vendor"":""Tech Solutions"",""amount"":45000,""invoiceDate"":""2024-06-15""}",paymentTerms: Net30; poNumber: PO-2024-5678
+6,ContractInitiated,"{""contractType"":""Service Agreement"",""vendor"":""ABC Consulting"",""value"":250000,""duration"":""12 months""}",negotiationPhase: In Progress; legalReview: Pending
+7,ClaimSubmitted,"{""claimNumber"":""CLM-2024-567"",""claimType"":""Auto"",""amount"":8500,""incidentDate"":""2024-06-10""}",policynumber: POL-123456; coverageType: Comprehensive
+8,RequisitionCreated,"{""equipmentType"":""Laptop"",""quantity"":1,""model"":""Dell XPS 15"",""budget"":1500}",deliveryAddress: Building A; budgetCode: IT-2024-Q2
+9,ServiceRequested,"{""issueType"":""Preventive Maintenance"",""system"":""HVAC Unit 3"",""location"":""Floor 2""}",frequencyRequired: Monthly; lastService: 2024-05-15
+10,ProjectProposal,"{""projectName"":""Marketing Initiative"",""budget"":500000,""timeline"":""6 months"",""team"":""Marketing""}",scopeReview: Approved; stakeholders: Marketing Manager; Finance Director
+11,MigrationInitiated,"{""sourceSystem"":""Legacy ERP"",""targetSystem"":""SAP"",""dataVolume"":""5GB""}",backupSchedule: Daily; rollbackPlan: Available
+12,ChangeRequested,"{""systemAffected"":""Production DB"",""changeType"":""Security Patch"",""environment"":""Production""}",maintenanceWindow: 2024-06-25 22:00; rollback: Yes
+13,BudgetPlanning,"{""quarter"":""Q4"",""year"":2024,""targetBudget"":10000000}",currencyCode: USD; approvalLevel: Executive
+14,CustomerSetup,"{""customerName"":""TechCorp Inc"",""customerType"":""Enterprise"",""region"":""North America""}",accountManager: Bob Johnson; contractTerms: Net30
+15,QAReview,"{""productVersion"":""2.5.0"",""testCoverage"":""92%"",""defectsFound"":3}",releaseDate: 2024-07-01; severity: Low

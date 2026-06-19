@@ -13,13 +13,12 @@
     "@sap-cloud-sdk/resilience": "^3.14.0",
     "@sap/cds": "^7",
     "@sap/cds-hana": "^2",
+    "@sap/xsenv": "^5.1.0",
     "@sap/xssec": "^3",
     "dotenv": "^16",
-    "express": "^4",
-    "@sap/xsenv": "^5.1.0"
+    "express": "^4"
   },
   "devDependencies": {
-    "@cap-js/sqlite": "^1",
     "@eslint/eslintrc": "^3.1.0",
     "@eslint/js": "^9.5.0",
     "@sap/cds-dk": "^7",
@@ -39,6 +38,7 @@
   },
   "scripts": {
     "start": "cds-serve",
+    "seed:check": "node srv/seed-data.js",
     "lint": "eslint .",
     "jest": "npx jest --silent",
     "jest:loud": "npx jest",
@@ -54,8 +54,7 @@
   },
   "cds": {
     "requires": {
-      "auth": 
-      {
+      "auth": {
         "kind": "mocked"
       },
       "[production]": {

@@ -46,7 +46,7 @@ service customBpaMonitor @(path: '/odata/bpa/customBpaMonitor')
     entity TaskGenContextNormDB as projection on db.TSGenContextNormDB;
 
     entity TaskHeaderVirtualNorm as projection on db.TSHeaderVirtualNorm;
-//    entity TaskHeaderVirtualNorm2 as projection on db.TSHeaderVirtualNorm2 order by documentNr asc, taskCreatedAt asc;
+    entity TaskHeaderVirtualNorm2 as projection on db.TSHeaderVirtualNorm2 order by documentNr asc, taskCreatedAt asc;
     entity ViewContextType1 as projection on db.ViewContextType1;
     entity ViewContextType2 as projection on db.ViewContextType2;
     entity ViewContextType3 as projection on db.ViewContextType3;

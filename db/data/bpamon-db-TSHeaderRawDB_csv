@@ -1,0 +1,11 @@
+id,workflowId,orgRawResponse
+1001,1,"{""activityId"":""form_procurement_1"",""definitionId"":""ProcurementProcess"",""description"":""Fill in purchase order details"",""subject"":""PO Form Submission"",""status"":""RUNNING"",""processor"":""David""}"
+1002,2,"{""activityId"":""approval_manager"",""definitionId"":""ApprovalWorkflow"",""description"":""Manager approval for expense"",""subject"":""Expense Approval"",""status"":""COMPLETED"",""processor"":""Sarah""}"
+1003,3,"{""activityId"":""form_onboarding"",""definitionId"":""OnboardingProcess"",""description"":""Enter employee information"",""subject"":""Employee Information Form"",""status"":""RUNNING"",""processor"":""Alice""}"
+1004,3,"{""activityId"":""approval_hr"",""definitionId"":""OnboardingProcess"",""description"":""HR review and approval"",""subject"":""HR Approval"",""status"":""RUNNING"",""processor"":""Maria""}"
+1005,4,"{""activityId"":""form_leave"",""definitionId"":""LeaveApproval"",""description"":""Submit leave request details"",""subject"":""Leave Request Form"",""status"":""COMPLETED"",""processor"":""John""}"
+1006,4,"{""activityId"":""approval_manager_leave"",""definitionId"":""LeaveApproval"",""description"":""Manager approval for leave"",""subject"":""Leave Approval"",""status"":""COMPLETED"",""processor"":""Manager_Tom""}"
+1007,5,"{""activityId"":""form_invoice"",""definitionId"":""InvoiceProcessing"",""description"":""Enter invoice details"",""subject"":""Invoice Details Form"",""status"":""RUNNING"",""processor"":""Kevin""}"
+1008,5,"{""activityId"":""validation"",""definitionId"":""InvoiceProcessing"",""description"":""Validate invoice amounts"",""subject"":""Invoice Validation"",""status"":""RUNNING"",""processor"":""Validator_Lisa""}"
+1009,6,"{""activityId"":""form_contract"",""definitionId"":""ContractReview"",""description"":""Review contract terms"",""subject"":""Contract Review"",""status"":""SUSPENDED"",""processor"":""Attorney""}"
+1010,6,"{""activityId"":""risk_assessment"",""definitionId"":""ContractReview"",""description"":""Assess contract risks"",""subject"":""Risk Assessment"",""status"":""SUSPENDED"",""processor"":""RiskMgr_Paul""}"

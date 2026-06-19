@@ -1,0 +1,11 @@
+workflow_id,counter,orgRawResponse
+1,1,"{""startEvent"":""ProcurementInitiated"",""vendorName"":""Global Supplies Inc"",""purchaseAmount"":15000,""category"":""Office Supplies"",""requestId"":""PO-2024-001"",""priority"":""High""}"
+2,1,"{""startEvent"":""ExpenseSubmitted"",""expenseCategory"":""Travel"",""expenseAmount"":2500.50,""department"":""Marketing"",""approvalChain"":""Manager->Finance"",""deadline"":""2024-06-30""}"
+3,1,"{""startEvent"":""EmployeeOnboarded"",""firstName"":""John"",""lastName"":""Smith"",""department"":""Engineering"",""startDate"":""2024-06-15"",""officeLocation"":""Building A""}"
+4,1,"{""startEvent"":""LeaveRequested"",""leaveType"":""Annual"",""startDate"":""2024-07-01"",""endDate"":""2024-07-10"",""duration"":10,""status"":""Pending"",""backupPerson"":""Jane Doe""}"
+5,1,"{""startEvent"":""InvoiceReceived"",""invoiceNumber"":""INV-2024-0892"",""vendor"":""Tech Solutions"",""amount"":45000,""invoiceDate"":""2024-06-15"",""paymentTerms"":""Net30""}"
+6,1,"{""startEvent"":""ContractInitiated"",""contractType"":""Service Agreement"",""vendor"":""ABC Consulting"",""value"":250000,""duration"":""12 months"",""negotiationPhase"":""In Progress""}"
+7,1,"{""startEvent"":""ClaimSubmitted"",""claimNumber"":""CLM-2024-567"",""claimType"":""Auto"",""amount"":8500,""incidentDate"":""2024-06-10"",""policyNumber"":""POL-123456""}"
+8,1,"{""startEvent"":""RequisitionCreated"",""equipmentType"":""Laptop"",""quantity"":1,""model"":""Dell XPS 15"",""budget"":1500,""deliveryAddress"":""Building A""}"
+9,1,"{""startEvent"":""ServiceRequested"",""issueType"":""Preventive Maintenance"",""system"":""HVAC Unit 3"",""location"":""Floor 2"",""frequencyRequired"":""Monthly""}"
+10,1,"{""startEvent"":""ProjectProposal"",""projectName"":""Marketing Initiative"",""budget"":500000,""timeline"":""6 months"",""scopeReview"":""Approved""}"

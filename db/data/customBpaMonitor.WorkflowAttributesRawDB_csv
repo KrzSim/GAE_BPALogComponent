@@ -1,6 +1,48 @@
 workflow_ID,id,label,type,value
-1,createdBy,CreatedBy,string,ZDVR
-1,areacode,AreaCode,string,MMPO
-1,businessKey,BusinessKey,string,MMPO_12345678
-2,createdBy,CreatedBy,string,XPRY
-2,businessKey,BusinessKey,string,MMPO_99345699
+1,createdBy,CreatedBy,string,procurement@company.com
+1,areacode,AreaCode,string,PROC_001
+1,businessKey,BusinessKey,string,PO_2024_001
+1,amount,Amount,decimal,15000.00
+1,vendor,Vendor,string,Global Supplies Inc
+2,createdBy,CreatedBy,string,finance@company.com
+2,areacode,AreaCode,string,FIN_002
+2,businessKey,BusinessKey,string,ER_2024_105
+2,amount,Amount,decimal,2500.50
+2,department,Department,string,Marketing
+3,createdBy,CreatedBy,string,hr@company.com
+3,areacode,AreaCode,string,HR_003
+3,businessKey,BusinessKey,string,EMP_2024_1001
+3,employeeName,EmployeeName,string,John Smith
+3,position,Position,string,Senior Developer
+4,createdBy,CreatedBy,string,john@company.com
+4,areacode,AreaCode,string,HR_004
+4,businessKey,BusinessKey,string,LEAVE_2024_456
+4,leaveType,LeaveType,string,Vacation
+4,duration,Duration,string,10 days
+5,createdBy,CreatedBy,string,accounting@company.com
+5,areacode,AreaCode,string,FIN_005
+5,businessKey,BusinessKey,string,INV_2024_892
+5,invoiceNumber,InvoiceNumber,string,INV-2024-0892
+5,amount,Amount,decimal,45000.00
+6,createdBy,CreatedBy,string,legal@company.com
+6,areacode,AreaCode,string,LEGAL_006
+6,businessKey,BusinessKey,string,CONT_2024_234
+6,contractType,ContractType,string,Service Agreement
+6,vendor,Vendor,string,ABC Consulting
+7,createdBy,CreatedBy,string,claims@company.com
+7,areacode,AreaCode,string,CLAIMS_007
+7,businessKey,BusinessKey,string,CLM_2024_567
+7,claimAmount,ClaimAmount,decimal,8500.00
+7,claimType,ClaimType,string,Auto Insurance
+8,createdBy,CreatedBy,string,itadmin@company.com
+8,areacode,AreaCode,string,IT_008
+8,businessKey,BusinessKey,string,REQ_2024_089
+8,equipmentType,EquipmentType,string,Laptop
+9,createdBy,CreatedBy,string,maintenance@company.com
+9,areacode,AreaCode,string,MAINT_009
+9,businessKey,BusinessKey,string,SR_2024_340
+9,issueType,IssueType,string,Preventive Maintenance
+10,createdBy,CreatedBy,string,project@company.com
+10,areacode,AreaCode,string,PROJ_010
+10,businessKey,BusinessKey,string,PROJ_2024_010
+10,projectName,ProjectName,string,Marketing Initiative

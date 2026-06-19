@@ -1,2 +1,16 @@
 id,activityId,definitionId,definitionVersion,description,subject,status,processor,workflowInstanceId,workflowDefinitionId,workflow_ID
-10001,form1,taskdef_abc,1.0.0,description text,subject text,RUNNING,David,1,456,2
+10001,form_procurement_1,ProcurementProcess,1.0.1,Fill in purchase order details,PO Form Submission,RUNNING,David,1,456,1
+10002,approval_manager,ApprovalWorkflow,2.0.0,Manager approval for expense report,Expense Approval,COMPLETED,Sarah,2,457,2
+10003,form_onboarding_info,OnboardingProcess,1.5.2,Enter new employee information,Employee Information Form,RUNNING,Alice,3,458,3
+10004,approval_hr,OnboardingProcess,1.5.2,HR review and approval,HR Approval,RUNNING,Maria,3,458,3
+10005,form_leave_request,LeaveApproval,3.1.0,Submit leave request details,Leave Request Form,COMPLETED,John,4,459,4
+10006,approval_manager_leave,LeaveApproval,3.1.0,Manager approval for leave,Leave Approval,COMPLETED,Manager_Tom,4,459,4
+10007,form_invoice_details,InvoiceProcessing,2.2.1,Enter invoice details,Invoice Details Form,RUNNING,Kevin,5,460,5
+10008,validation_step,InvoiceProcessing,2.2.1,Validate invoice amounts,Invoice Validation,RUNNING,Validator_Lisa,5,460,5
+10009,form_contract_review,ContractReview,1.8.0,Review contract terms and conditions,Contract Review,SUSPENDED,Attorney,6,461,6
+10010,risk_assessment,ContractReview,1.8.0,Assess contract risks,Risk Assessment,SUSPENDED,RiskMgr_Paul,6,461,6
+10011,form_claim_info,ClaimProcessing,2.0.5,Enter claim information,Claim Details,COMPLETED,Adjuster_Emma,7,462,7
+10012,claim_verification,ClaimProcessing,2.0.5,Verify claim documentation,Claim Verification,COMPLETED,Verifier_Mike,7,462,7
+10013,form_it_equipment,RequisitionApproval,1.3.0,Specify IT equipment needed,Equipment Request,RUNNING,Tech_Alex,8,463,8
+10014,budget_check,RequisitionApproval,1.3.0,Check budget availability,Budget Verification,RUNNING,Finance_Rachel,8,463,8
+10015,form_maintenance,ServiceRequest,2.1.2,Describe maintenance issue,Service Details,RUNNING,Operator_Chris,9,464,9
